@@ -167,7 +167,7 @@ export async function report(el, id) {
 /** Phần tư thế của báo cáo: phương pháp xác nhận, tư thế tham chiếu, ngưỡng và tổng hợp cả buổi. */
 function postureSection(s) {
   const cs = s.postures || [], c = cs.at(-1), sum = sessPosture(s), f1 = (v, u) => v == null ? '—' : fmt(v, 1) + u;
-  if (!cs.length && !sum) return html`<section class="card stack s"><h2>Tư thế</h2><p class="muted">Buổi này không có kiểm tra tư thế (buổi tạo trước phiên bản 2.0 hoặc chưa thực hiện).</p></section>`;
+  if (!cs.length && !sum) return html`<section class="card stack s"><h2>Tư thế</h2><p class="muted">Buổi này không có kiểm tra tư thế (buổi tạo trước khi có tính năng tư thế hoặc chưa thực hiện).</p></section>`;
   const t = c?.thr;
   return html`<section class="card stack"><h2>Tư thế</h2>
     ${c ? html`<div class="scroll"><table><tr><td class="muted">Phương pháp xác nhận trước buổi</td><td>${c.method === 'camera' ? `Camera nhận diện đầu và vai${c.saved === false ? ' (người dùng chọn không lưu chỉ số)' : ''}` : 'Người hướng dẫn xác nhận thủ công'} · ${date(c.at)}${cs.length > 1 ? ` · ${cs.length} lần kiểm tra trong buổi` : ''}</td></tr>

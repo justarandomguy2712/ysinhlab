@@ -1,6 +1,6 @@
 # Đưa ARMOTION lên Vercel
 
-Website chỉ gồm các tệp tĩnh. Không cần cơ sở dữ liệu, không cần biến môi trường. Bản 2.0 có thêm khoảng 21 MB tệp MediaPipe và mô hình nhận diện tư thế trong `public/vendor`, nên lần đưa lên đầu tiên sẽ lâu hơn một chút.
+Website chỉ gồm các tệp tĩnh. Không cần cơ sở dữ liệu, không cần biến môi trường. Dự án có khoảng 21 MB tệp MediaPipe và mô hình nhận diện tư thế trong `public/vendor`, nên lần đưa lên đầu tiên sẽ lâu hơn một chút.
 
 ## Các bước
 

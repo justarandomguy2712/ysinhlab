@@ -1,11 +1,11 @@
-# ARMOTION V2.0 – Đánh giá và phục hồi vận động tay
+# ARMOTION – Đánh giá và phục hồi vận động tay
+
+> Muốn biết cách dùng trang web? Xem [Hướng dẫn sử dụng](QUY-TRINH.md).
 
 ARMOTION (Arm Movement Assessment & Rehabilitation) là hệ thống hỗ trợ đánh giá và phục hồi chức năng vận động tay. Website đọc chuyển động trái–phải của một tay cầm trượt chế từ chuột USB, qua chế độ giữ chuột (Pointer Lock) của trình duyệt. Webcam nhận diện tư thế đầu và vai bằng MediaPipe Pose, chạy ngay trong trình duyệt.
 
 - **Bệnh nhân** đi qua 8 bước: kiểm tra chuột, kiểm tra tư thế, hiệu chỉnh tâm, hiệu chỉnh phạm vi trái–phải, đánh giá, trò chơi, kết quả, rồi bác sĩ xem báo cáo.
 - **Bác sĩ** xem thẻ chỉ số, phân tích tư thế, so sánh các buổi, đặt kế hoạch tập và ngưỡng tư thế, xuất CSV hoặc PDF.
-
-Đại học Bách khoa Hà Nội – Hanoi University of Science and Technology.
 
 > Đây là **dự án học tập thuộc lĩnh vực Kỹ thuật Y sinh**, không phải sản phẩm y tế chính thức và chưa được nhà trường chứng nhận. Hệ thống **không tự động chẩn đoán**. Các ngưỡng vận động và tư thế là ngưỡng kỹ thuật thử nghiệm, chưa được kiểm chứng lâm sàng.
 
@@ -57,7 +57,7 @@ Mọi số đo là tỷ lệ trên ảnh 2D. Website không quy đổi pixel web
 - **Tỷ lệ đạt:** tính trên thời gian có dữ liệu camera hợp lệ. Thời gian mất nhận diện được hiện riêng.
 - **Máy yếu:** bác sĩ hoặc bệnh nhân có thể tắt theo dõi, khi đó chỉ kiểm tra tư thế trước khi tập.
 
-## Hiệu chỉnh chuột (giữ nguyên từ bản 1)
+## Hiệu chỉnh chuột
 
 - **Trước mỗi buổi:** đưa tay cầm về giữa, giữ yên 3 giây để đo độ ổn định và vùng chết. Con trỏ ảo được đặt về giữa (mốc 0). Sau đó ghi giới hạn trái, phải và trở về giữa để kiểm tra sai lệch.
 - **Mốc 0 khi đang tập:** không bao giờ tự đặt lại. Mất Pointer Lock, tạm dừng hoặc trình duyệt khựng thì bài tập dừng và phải lấy lại mốc.
@@ -76,9 +76,7 @@ Mọi số đo là tỷ lệ trên ảnh 2D. Website không quy đổi pixel web
 ```
 public/                    Toàn bộ website (phần đưa lên Vercel)
   index.html
-  css/app.css              Giao diện đỏ – vàng – trắng
-  img/logo-bach-khoa.webp  Logo Đại học Bách khoa Hà Nội (tệp gốc, không chỉnh sửa)
-  fonts/                   Font Be Vietnam Pro (giấy phép SIL OFL, xem OFL.txt)
+  css/app.css              Giao diện (màu xanh, menu ngang trên cùng)
   vendor/mediapipe/        MediaPipe Tasks Vision 1.4.0 và mô hình pose_landmarker_lite (giấy phép Apache 2.0)
   js/app.js                Khung trang, điều hướng, đăng nhập
   js/posture.js            Webcam, tải MediaPipe khi cần, lớp phủ, màn hình kiểm tra tư thế
@@ -87,7 +85,7 @@ public/                    Toàn bộ website (phần đưa lên Vercel)
   js/seed.js               Tài khoản và dữ liệu demo (mô phỏng)
   js/motion.js             Đọc tay cầm (Pointer Lock) và tay cầm mô phỏng
   js/device.js             Kiểm tra thiết bị, hiệu chuẩn thước, hiệu chỉnh tâm và phạm vi
-  js/activities.js         Ba bài đánh giá và trò chơi Hứng quả
+  js/activities.js         Ba bài đánh giá và trò chơi Thu hoạch trái cây
   js/runner.js             Khung chạy bài tập, theo dõi tư thế trong lúc tập
   js/signal.js, metrics.js Lọc tín hiệu và tính chỉ số vận động
   js/charts.js             Biểu đồ
@@ -97,6 +95,7 @@ test/                      Kiểm thử tự động
 server.js, start.bat       Chạy trên máy (dùng cùng header bảo mật với Vercel)
 vercel.json                Cấu hình Vercel
 DEPLOY.md                  Hướng dẫn đưa lên Vercel
+QUY-TRINH.md               Hướng dẫn sử dụng
 ```
 
 ## Về công nghệ
