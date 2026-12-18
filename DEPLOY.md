@@ -5,7 +5,7 @@ Website chỉ gồm các tệp tĩnh. Không cần cơ sở dữ liệu, không 
 ## Các bước
 
 1. Tạo tài khoản tại https://vercel.com/signup.
-2. Mở PowerShell tại thư mục dự án (nơi có `vercel.json`) và đăng nhập:
+2. Mở PowerShell tại thư mục dự án, tức là thư mục có tệp `vercel.json`, rồi đăng nhập:
 
    ```powershell
    npx.cmd vercel@latest login
@@ -25,7 +25,7 @@ Sửa mã xong, chạy lại lệnh ở bước 3 để cập nhật. Dữ liệ
 
 ## Kiểm tra webcam sau khi đưa lên
 
-Webcam chỉ hoạt động qua **https** (Vercel có sẵn) hoặc `localhost`. Sau khi đưa lên:
+Webcam chỉ hoạt động khi trang web chạy qua **https** hoặc `localhost`. Vercel đã có sẵn https nên không cần cài thêm gì. Sau khi đưa lên:
 
 1. Mở `https://<địa-chỉ-của-bạn>/vendor/mediapipe/pose_landmarker_lite.task`. Trình duyệt phải tải về một tệp khoảng 5,5 MB. Nếu báo 404 thì thư mục `public/vendor` chưa được đưa lên.
 2. Đăng nhập **Bệnh nhân Demo A** → **Tư thế** → **Bật camera**. Lần đầu mô hình tải mất vài giây. Sau đó các điểm nhận diện hiện trên hình.
