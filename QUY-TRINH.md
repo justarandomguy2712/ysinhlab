@@ -66,6 +66,94 @@ Vài điều nên biết khi tập:
 - Giữa các bài có thể nghỉ bao lâu cũng được.
 - Trong lúc tập, nhấn phím **C** để thu nhỏ hoặc ẩn khung camera.
 
+## Các con số trong kết quả nghĩa là gì?
+
+Làm xong mỗi bài, trang web hiện ra một bảng các con số. Phần này giải thích từng con số nói lên điều gì và thế nào thì được xem là tốt.
+
+### Đơn vị đo
+
+Nếu bác sĩ đã đo tay cầm bằng thước ở mục **Thiết bị**, khoảng cách sẽ tính bằng cm và tốc độ tính bằng cm/s, tức là số cm đi được trong một giây.
+
+Nếu chưa đo bằng thước, trang web dùng đơn vị **count**. Đây là đơn vị riêng của chuột máy tính, không đổi ra cm được. Số count vẫn dùng để so sánh giữa các buổi tập được, miễn là vẫn dùng đúng tay cầm đó.
+
+Kết quả có nhãn **Mô phỏng** là kết quả tập bằng bàn phím, chỉ để thử chứ không phải số đo thật của người bệnh.
+
+### Bài Phạm vi vận động
+
+Bài này cho biết tay đưa được xa đến đâu.
+
+| Con số | Nói lên điều gì | Thế nào là tốt |
+|---|---|---|
+| Tổng phạm vi vận động | Cộng khoảng xa nhất bên trái với khoảng xa nhất bên phải. Trên màn hình còn gọi là ROM | Càng lớn càng tốt |
+| Xa nhất sang trái | Lần tay đưa sang trái xa nhất, tính từ điểm giữa | Càng lớn càng tốt |
+| Xa nhất sang phải | Lần tay đưa sang phải xa nhất, tính từ điểm giữa | Càng lớn càng tốt |
+| Chênh lệch phải − trái | Lấy bên phải trừ bên trái. Số dương nghĩa là bên phải đi xa hơn, số âm nghĩa là bên trái đi xa hơn | Càng gần 0 thì hai bên càng đều nhau |
+| Số lần lặp | Số lần đã làm đủ cả hai bên | Đủ số lần bác sĩ đặt ra |
+| Độ lệch chuẩn bên trái và bên phải | Cho biết các lần đưa tay về cùng một bên có đều nhau không | Số nhỏ là lần nào cũng xa gần như nhau. Số lớn là lúc xa lúc gần |
+
+### Bài Tốc độ vận động
+
+Bài này cho biết tay phản ứng và di chuyển nhanh đến đâu.
+
+| Con số | Nói lên điều gì | Thế nào là tốt |
+|---|---|---|
+| Tốc độ trung bình | Quãng đường chia cho thời gian di chuyển, lấy trung bình các lượt làm được | Càng lớn càng tốt |
+| Tốc độ lớn nhất | Khoảnh khắc tay đi nhanh nhất trong cả bài | Càng lớn càng tốt |
+| Quãng đường mỗi lượt | Đoạn đường tay thực sự đi từ A đến B. Nếu tay đi quá đà rồi quay lại thì con số này sẽ dài hơn khoảng cách A–B | Càng gần khoảng cách A–B càng gọn |
+| Thời gian hoàn thành | Từ lúc tay bắt đầu nhúc nhích đến lúc tới được B | Càng ngắn càng tốt |
+| Thời gian phản hồi | Từ lúc điểm B sáng lên đến lúc tay bắt đầu nhúc nhích. Lượt nào dưới 0,1 giây sẽ bị bỏ qua vì đó là đoán trước chứ không phải phản xạ thật | Càng ngắn càng tốt |
+| Độ mượt | Luôn là số âm. Tay đi một mạch thì số gần 0, tay đi giật cục, khựng lại nhiều lần thì số âm hơn. Ví dụ −1,6 mượt hơn −3,0. Trên màn hình còn ghi kèm chữ SPARC | Càng gần 0 càng tốt |
+| Số lượt hoàn thành | Số lượt tới được B trong vòng 10 giây, trên tổng số 6 lượt | Càng nhiều càng tốt |
+
+### Bài Kiểm soát vận động
+
+Bài này cho biết tay đưa vào đúng chỗ và giữ yên được tốt đến đâu.
+
+| Con số | Nói lên điều gì | Thế nào là tốt |
+|---|---|---|
+| Độ chính xác | Phần trăm số vòng tròn hoàn thành trên tổng 10 vòng. Một vòng được tính là hoàn thành khi tay vào trong vòng và giữ yên được 0,6 giây trước khi hết 6 giây | Càng cao càng tốt |
+| Mục tiêu hoàn thành | Số vòng tròn làm được | Càng nhiều càng tốt |
+| Mục tiêu bỏ lỡ | Số vòng tròn hết giờ mà chưa làm được | Càng ít càng tốt |
+| Thời gian phản hồi | Từ lúc vòng tròn hiện ra đến lúc tay bắt đầu di chuyển | Càng ngắn càng tốt |
+| Dao động khi giữ đích | Tay còn rung nhẹ bao nhiêu trong lúc giữ yên, đo ở 0,4 giây cuối | Càng nhỏ thì tay càng vững |
+| Độ mượt | Giống như ở bài Tốc độ | Càng gần 0 càng tốt |
+
+### Trò chơi Thu hoạch trái cây
+
+Trò chơi giúp tập luyện vui hơn và cũng ghi lại vài con số để theo dõi.
+
+| Con số | Nói lên điều gì | Thế nào là tốt |
+|---|---|---|
+| Điểm số | Mỗi trái hứng được 10 điểm, hứng đúng giữa giỏ được 15 điểm | Càng cao càng tốt |
+| Mục tiêu hoàn thành | Số trái cây hứng được | Càng nhiều càng tốt |
+| Mục tiêu bỏ lỡ | Số trái cây rơi ra ngoài giỏ | Càng ít càng tốt |
+| Độ chính xác | Phần trăm số trái hứng được trên tổng số trái đã rơi | Càng cao càng tốt |
+| Thời gian phản hồi | Từ lúc trái cây xuất hiện đến lúc tay bắt đầu di chuyển về phía nó | Càng ngắn càng tốt |
+| Tổng quãng đường | Cộng tất cả đoạn đường tay đã đi trong lượt chơi | Chỉ để theo dõi, không có tốt hay xấu |
+| Tốc độ trung bình | Tốc độ của tay, chỉ tính những lúc tay đang di chuyển | Càng lớn càng tốt |
+| Tốc độ lớn nhất | Khoảnh khắc tay đi nhanh nhất | Càng lớn càng tốt |
+| Thời gian tay chuyển động | Số giây tay thực sự di chuyển, không tính lúc đứng yên | Chỉ để theo dõi, không có tốt hay xấu |
+
+### Các con số về tư thế
+
+Những con số này chỉ có khi buổi tập dùng webcam. Mọi thứ đều được so với tư thế chuẩn đã ghi ở bước 2, nên mỗi người được so với chính mình chứ không so với người khác.
+
+| Con số | Nói lên điều gì | Thế nào là tốt |
+|---|---|---|
+| Thời gian tư thế đạt | Trong những lúc camera nhìn rõ, người tập ngồi đúng tư thế được bao nhiêu phần trăm thời gian | Càng cao càng tốt |
+| Thời gian có dữ liệu camera hợp lệ | Bao nhiêu phần trăm thời gian camera nhìn rõ mặt và hai vai | Càng cao càng tốt. Nếu thấp, hãy kiểm tra ánh sáng và chỗ ngồi |
+| Số lần cần điều chỉnh | Số lần người tập ngồi lệch liên tục quá 3 giây và được nhắc | Càng ít càng tốt |
+| Mất nhận diện | Số giây camera không nhìn thấy rõ người tập | Càng ít càng tốt |
+| Lệch góc đầu trung bình | Đầu nghiêng sang một bên bao nhiêu độ so với tư thế chuẩn. Mặc định cho phép tới 5 độ | Càng nhỏ càng tốt |
+| Lệch góc vai trung bình | Hai vai lệch nhau, bên cao bên thấp bao nhiêu độ so với tư thế chuẩn. Mặc định cho phép tới 5 độ | Càng nhỏ càng tốt |
+| Lệch ngang đầu | Đầu dịch sang trái hoặc phải bao nhiêu so với điểm giữa hai vai, tính theo phần trăm bề ngang hai vai. Mặc định cho phép tới 10%. Con số này hiện trong báo cáo của bác sĩ | Càng nhỏ càng tốt |
+
+Các mức cho phép ở trên là mức mặc định để thử nghiệm, bác sĩ có thể chỉnh lại cho từng người. Đây không phải tiêu chuẩn y khoa. Góc đo được là góc nhìn trên hình của webcam, không phải góc thật của cổ.
+
+### Nên xem các con số thế nào?
+
+Đừng chỉ nhìn một buổi. Hãy so nhiều buổi với nhau trên cùng một máy và cùng một tay cầm. Nếu tổng phạm vi vận động tăng dần, thời gian phản hồi ngắn dần và độ mượt nhích dần về gần 0 thì tay đang tiến bộ. Mục **Bệnh nhân** của bác sĩ có sẵn biểu đồ tiến triển và chức năng so sánh hai buổi để xem việc này dễ hơn.
+
 ## Bác sĩ dùng những gì?
 
 Bác sĩ đăng nhập bằng tài khoản của mình, hoặc bấm **Bác sĩ Demo** nếu chỉ muốn xem thử. Thanh menu trên cùng có các mục sau:
