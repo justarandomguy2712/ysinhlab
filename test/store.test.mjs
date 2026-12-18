@@ -1,0 +1,60 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+// Giả lập bộ nhớ trình duyệt, có giới hạn dung lượng như thật.
+class FakeStorage {
+  constructor(limit) { Object.defineProperties(this, { limit: { value: limit, writable: true } }); }
+  getItem(k) { return Object.hasOwn(this, k) ? this[k] : null; }
+  setItem(k, v) { v = String(v); const n = Object.keys(this).reduce((a, x) => a + (x === k ? 0 : x.length + this[x].length), k.length + v.length); if (n > this.limit) throw new Error('QuotaExceededError'); this[k] = v; }
+  removeItem(k) { delete this[k]; }
+  clear() { for (const k of Object.keys(this)) delete this[k]; }
+}
+Object.defineProperty(globalThis, 'localStorage', { value: new FakeStorage(5 * 1024 * 1024), configurable: true });
+Object.defineProperty(globalThis, 'sessionStorage', { value: new FakeStorage(1e6), configurable: true });
+const { db, thin } = await import('../public/js/store.js');
+const { DEMO_PASSWORD: password } = await import('../public/js/seed.js');
+const as = (username) => db.login({ username, password });
+const game = { type: 'game', level: 2, score: 30, duration: 60, complete: true, unit: 'count', metrics: { accuracy: 50 }, samples: [[0, 1, 0], [0.1, 2, 0]] };
+const start = { arm: 'L', source: 'device', device: {}, calibration: { left: 5, right: 5 } };
+
+test('mẫu lưu trữ thưa về 20 Hz và giữ đầu mỗi đoạn ghi', () => {
+  const s = Array.from({ length: 800 }, (_, i) => [i / 80, i, i < 405 ? 0 : 1]), o = thin(s);
+  assert.ok(Math.abs(o.length - 201) <= 2, String(o.length)); assert.equal(o.find((x) => x[2] === 1)[1], 405);
+});
+
+test('toàn bộ luồng: tài khoản, phân quyền, buổi tập, CSV, sao lưu', async () => {
+  await db.init(); console.log('dung lượng ban đầu (KB):', Math.round(db.usage().used / 1024));
+  assert.deepEqual(await db.me(), { user: null, patient: null });
+  await assert.rejects(db.login({ username: 'bacsi', password: 'sai' })); await assert.rejects(db.overview());
+  assert.ok(!JSON.stringify(localStorage).includes(password), 'không lưu mật khẩu dạng chữ');
+
+  const a = await as('BenhNhan'), idA = a.user.id; assert.equal(a.patient.hash, undefined);
+  const hist = await db.patient(idA); assert.equal(hist.sessions.length, 8); assert.ok(hist.sessions.every((s) => s.source === 'simulated'));
+  await assert.rejects(db.overview()); await assert.rejects(db.updatePlan(idA, {}));
+  const s = await db.startSession(start);
+  await assert.rejects(db.addActivity(s.id, { ...game, level: 3 }), /giới hạn bác sĩ/);
+  await db.addActivity(s.id, game); await db.endSession(s.id, 'ổn'); await assert.rejects(db.addActivity(s.id, game), /đã kết thúc/);
+  assert.deepEqual((await db.session(s.id)).session.activities[0].samples, [[0, 1, 0], [0.1, 2, 0]]);
+
+  await as('benhnhan2'); await assert.rejects(db.patient(idA)); await assert.rejects(db.session(s.id)); await assert.rejects(db.startSession(start), /đồng ý/);
+  await db.consent(); assert.ok((await db.startSession(start)).code);
+
+  await as('bacsi'); assert.equal((await db.overview()).totals.real, 2);
+  const [name, body] = await db.motionCsv(s.id); assert.match(name, /^BN0002_BT.*chuyen-dong\.csv$/); assert.match(body, /do_that,game,0\.1,2,count/);
+  await db.addNote(idA, { text: 'riêng' }); await db.addNote(idA, { text: 'chia sẻ', shared: '1', session_id: s.id });
+  await assert.rejects(db.updatePlan(idA, { level: 3, maxLevel: 2, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60 }), /vượt quá/);
+  const { id } = await db.addPatient({ name: 'Thử', username: 'thu.1', password: '12345678', arm: 'R' }); await assert.rejects(db.addPatient({ name: 'Thử', username: 'THU.1', password: '12345678' }), /đã được sử dụng/);
+  const [, file] = await db.backup(), keysBefore = Object.keys(localStorage).length;
+  await db.deletePatient(idA); assert.ok(Object.keys(localStorage).length < keysBefore - 30); await assert.rejects(db.patient(idA));
+  await assert.rejects(db.restore('{}')); await db.restore(file); assert.equal(Object.keys(localStorage).length, keysBefore);
+  await as('benhnhan'); assert.deepEqual((await db.patient(idA)).notes.map((n) => n.text), ['chia sẻ']);
+  await db.login({ username: 'thu.1', password: '12345678' }); assert.equal((await db.me()).user.id, id);
+  await as('bacsi'); await db.changePassword({ current: password, next: 'mat-khau-moi' }); await assert.rejects(as('bacsi')); assert.ok(!(await db.demoAccounts()).some((u) => u.username === 'bacsi'));
+});
+
+test('bộ nhớ đầy: báo lỗi rõ ràng, không hỏng dữ liệu cũ', async () => {
+  await as('benhnhan'); const s = await db.startSession(start), before = localStorage.getItem('armotion.db'), n = Object.keys(localStorage).length;
+  localStorage.limit = db.usage().used + 100;
+  await assert.rejects(db.addActivity(s.id, { ...game, samples: Array.from({ length: 4000 }, (_, i) => [i / 80, i, 0]) }), /đã đầy/);
+  assert.equal(localStorage.getItem('armotion.db'), before); assert.equal(Object.keys(localStorage).length, n); localStorage.limit = 5 * 1024 * 1024;
+});

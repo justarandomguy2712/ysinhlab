@@ -1,0 +1,66 @@
+// Điều hướng, khung trang, trang giới thiệu và đăng nhập.
+import { html, mount, $, $$, onSubmit, Rail } from './ui.js';
+import { db } from './store.js';
+import { DEMO_PASSWORD } from './seed.js';
+import { S, setUser } from './state.js';
+import * as P from './patient.js';
+import * as D from './doctor.js';
+import { toggleCam, stopCam, camOn } from './webcam.js';
+
+const app = $('#app');
+const NAV = {
+  patient: [['#/p', 'Trang chủ'], ['#/p/device', 'Thiết bị'], ['#/p/assess', 'Kiểm tra'], ['#/p/game', 'Trò chơi'], ['#/p/history', 'Lịch sử'], ['#/p/profile', 'Cá nhân']],
+  doctor: [['#/d', 'Tổng quan'], ['#/d/patients', 'Bệnh nhân'], ['#/d/device', 'Thiết bị'], ['#/d/data', 'Dữ liệu'], ['#/d/account', 'Tài khoản']],
+};
+const ROUTES = [
+  [/^#\/p$/, 'patient', P.home], [/^#\/p\/device$/, 'patient', P.device], [/^#\/p\/calib$/, 'patient', P.calib], [/^#\/p\/assess$/, 'patient', P.assess], [/^#\/p\/game$/, 'patient', P.gamePage],
+  [/^#\/p\/finish$/, 'patient', P.finish], [/^#\/p\/history$/, 'patient', P.history], [/^#\/p\/profile$/, 'patient', P.profile], [/^#\/p\/result\/(\d+)$/, 'patient', D.report],
+  [/^#\/d$/, 'doctor', D.overview], [/^#\/d\/patients$/, 'doctor', D.patients], [/^#\/d\/patient\/(\d+)$/, 'doctor', D.patientDetail], [/^#\/d\/session\/(\d+)$/, 'doctor', D.report], [/^#\/d\/device$/, 'doctor', P.device], [/^#\/d\/data$/, 'doctor', D.data], [/^#\/d\/account$/, 'doctor', D.account],
+];
+const homeOf = () => S.user.role === 'doctor' ? '#/d' : '#/p';
+const brand = html`<a class="brand" href="#/"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b5fa8"/><path d="M5 21h22" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/><rect x="12" y="8" width="8" height="13" rx="3" fill="#fff"/></svg>ARMOTION</a>`;
+
+function shell(inner) {
+  const u = S.user;
+  mount(app, html`<div class="top"><div class="in">${brand}${u && html`<nav aria-label="Chính">${NAV[u.role].map(([h, l]) => html`<a href="${h}" ${location.hash === h && 'aria-current=page'}>${l}</a>`)}</nav>`}<div class="me">${u ? html`${u.role === 'patient' && html`<button class="btn plain sm" id="cam"></button>`}<span>${u.name}</span><button class="btn plain sm" id="out">Đăng xuất</button>` : location.hash !== '#/login' && html`<a class="btn p sm" href="#/login">Đăng nhập</a>`}</div></div><div class="ruler"></div></div><main id="main">${inner}</main>`);
+  if ($('#out')) $('#out').onclick = async () => { stopCam(); await db.logout(); setUser({ user: null }); location.hash = '#/'; };
+  if ($('#cam')) { $('#cam').onclick = toggleCam; camLabel(); }
+  return $('#main');
+}
+const camLabel = () => { if ($('#cam')) $('#cam').textContent = camOn() ? 'Tắt webcam' : 'Bật webcam'; };
+addEventListener('cam', camLabel);
+
+function landing() {
+  const el = shell(html`<div class="stack l"><section class="hero"><h1>Đo từng chuyển động của tay, tập qua trò chơi</h1><p>ARMOTION đọc chuyển động của một tay cầm trượt, giúp bệnh nhân luyện tập và giúp bác sĩ theo dõi phạm vi, tốc độ, độ chính xác qua từng buổi.</p><div id="r" style="width:100%"></div><div class="row"><a class="btn p xl" href="${S.user ? homeOf() : '#/login'}">${S.user ? 'Vào trang của tôi' : 'Đăng nhập'}</a></div></section>
+    <section class="card stack l"><h2>Một buổi tập diễn ra thế nào</h2><ol class="flow"><li><h3>Hiệu chỉnh</h3><p>Lấy mốc giữa, đo độ rung, ghi giới hạn trái và phải.</p></li><li><h3>Kiểm tra</h3><p>Ba bài ngắn: phạm vi vận động, tốc độ và kiểm soát.</p></li><li><h3>Trò chơi</h3><p>Thu hoạch trái cây trong phạm vi thoải mái của từng người.</p></li><li><h3>Theo dõi</h3><p>Bác sĩ xem biểu đồ, so sánh các buổi và ghi nhận xét.</p></li></ol></section>
+    <p class="muted small">ARMOTION hỗ trợ theo dõi vận động. Hệ thống không chẩn đoán bệnh và không thay thế chỉ định của bác sĩ.</p></div>`);
+  const r = new Rail($('#r', el)); r.set({ span: 10 });
+  $('#r', el).onpointermove = (e) => { const b = e.currentTarget.getBoundingClientRect(); r.set({ pos: ((e.clientX - b.left) / b.width * 1000 - 500) / 43 }); };
+}
+async function login() {
+  const demo = await db.demoAccounts();
+  const el = shell(html`<div class="stack" style="max-width:480px;margin:24px auto"><form class="card stack"><h1>Đăng nhập</h1><p class="muted">Dùng tài khoản bệnh nhân hoặc bác sĩ của bạn.</p><label class="f">Tên đăng nhập<input name="username" required autocomplete="username" autofocus></label><label class="f">Mật khẩu<input name="password" type="password" required autocomplete="current-password"></label><div class="err"></div><button class="btn p" type="submit">Đăng nhập</button><p class="muted small">Chưa có tài khoản? Bác sĩ phụ trách sẽ tạo hồ sơ cho bạn.</p></form>${demo.length > 0 && html`<section class="card stack"><h2>Vào thử ngay</h2><p class="muted small">Tài khoản trình diễn, không cần mật khẩu.</p>${demo.map((u) => html`<button class="btn" data-u="${u.username}">${u.name}</button>`)}</section>`}</div>`);
+  onSubmit($('form', el), async (f) => { setUser(await db.login(f)); location.hash = homeOf(); });
+  $$('[data-u]', el).forEach((b) => { b.onclick = async () => { setUser(await db.login({ username: b.dataset.u, password: DEMO_PASSWORD })); location.hash = homeOf(); }; });
+}
+
+let seq = 0;
+async function route() {
+  const h = location.hash || '#/', my = ++seq; scrollTo(0, 0);
+  if (h === '#/') return landing();
+  if (!S.user) { if (h !== '#/login') { location.hash = '#/login'; return; } return login(); }
+  const r = ROUTES.find(([re, role]) => role === S.user.role && re.test(h)); if (!r) { location.hash = homeOf(); return; }
+  const el = shell(html`<p class="muted">Đang tải…</p>`), page = document.createElement('div');
+  try {
+    if (S.user.role === 'patient' && !S.patient.consent_at) P.consent(page);
+    else { if (S.user.role === 'patient' && h === '#/p') setUser(await db.me()); el.replaceChildren(page); await r[2](page, ...(r[0].exec(h).slice(1))); }
+    if (my === seq) el.replaceChildren(page);
+  } catch (e) {
+    if (my !== seq) return;
+    mount(el, html`<div class="card stack"><h2>Không tải được trang</h2><p>${e.message}</p><div><button class="btn" id="again">Thử lại</button></div></div>`); $('#again', el).onclick = route;
+  }
+}
+addEventListener('hashchange', route);
+await db.init();
+setUser(await db.me());
+route();

@@ -1,0 +1,11 @@
+{
+  "name": "armotion",
+  "version": "1.1.0",
+  "private": true,
+  "type": "module",
+  "description": "ARMOTION - Arm Movement Assessment & Rehabilitation",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.mjs"
+  }
+}

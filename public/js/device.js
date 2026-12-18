@@ -1,0 +1,174 @@
+// Module 1 và 2: kiểm tra thiết bị, hiệu chuẩn thước đo, hiệu chỉnh trung tâm và giới hạn.
+import { html, mount, $, $$, toast, Rail, Stage, SIM_KEYS, armName } from './ui.js';
+import { motion } from './motion.js';
+import { db } from './store.js';
+import { stability, mean, sd } from './signal.js';
+import { fmt } from './metrics.js';
+import { S, saveSession } from './state.js';
+
+const simKeys = () => motion.source === 'simulated' ? [SIM_KEYS] : [];
+const signalText = () => {
+  if (!motion.connected) return ['Chưa kết nối', 'warn'];
+  if (!motion.lastSignal) return ['Đang chờ tín hiệu', 'warn'];
+  const s = (performance.now() - motion.lastSignal) / 1000;
+  return s < 1.5 ? ['Đang nhận tín hiệu', 'good'] : s < 6 ? ['Tay cầm đứng yên', 'blue'] : [`Không có tín hiệu ${Math.round(s)} giây. Nếu tay vẫn di chuyển, kiểm tra cáp USB`, 'bad'];
+};
+
+export async function loadScale() { motion.scale = await db.device(); }
+
+/** Kiểm tra thiết bị: xác định trục, chiều và xem tín hiệu theo thời gian thực. */
+export function testDevice(done) {
+  const st = new Stage('Kiểm tra thiết bị'); st.onclose = done;
+  mount(st.main, html`<div class="center"><span class="tag" id="sig"></span><canvas id="scope" style="position:static;width:min(1000px,90vw);height:300px"></canvas><div class="muted num" id="dx"></div></div>`);
+  const cv = $('#scope', st.el), g = cv.getContext('2d'), hist = []; let phase = 0, ext = 0;
+  const restart = () => st.panel(html`<h2>Kiểm tra tín hiệu chuột</h2><p>Trình duyệt sẽ giữ con trỏ để đọc chuyển động tương đối. Vị trí con trỏ trên màn hình không ảnh hưởng kết quả. Trong lúc kiểm tra, đừng chạm vào chuột khác hay bàn di chuột vì máy tính cộng dồn tín hiệu của mọi chuột.</p>
+    <div class="row"><button class="btn p" data-b="go">Bắt đầu kiểm tra</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
+    go: async () => { await motion.connect(); st.unpanel(); phase = 1; hist.length = 0; motion.axis = 'x'; motion.sign = 1; motion.setDeadZone(2); step(); }, x: () => st.close() });
+  const step = () => {
+    st.progress((phase - 1) / 2);
+    if (phase === 1) st.say('Di chuyển tay cầm sang PHẢI', 'Hệ thống nhận biết trục và chiều lắp của chuột.');
+    if (phase === 2) st.say('Di chuyển tay cầm sang TRÁI');
+    if (phase === 3) st.say('Thiết bị hoạt động tốt', 'Thử di chuyển qua lại, rồi nhấn Space để hoàn tất.');
+    st.keys([...simKeys(), ...(phase === 3 ? [['Space', 'hoàn tất']] : []), ['Esc', 'dừng']]);
+  };
+  const fail = () => { if (phase) { phase = 0; restart(); } };
+  st.on({ ok: () => { if (phase === 3) { motion.tested = true; motion.save(); st.close(); toast('Đã xác nhận thiết bị.'); } }, esc: fail, lost: fail });
+  st.listen(motion, 'frame', (e) => {
+    const [dx, dy] = motion.dxy;
+    if (phase === 1 && (motion.source === 'simulated' ? dx : Math.max(Math.abs(dx), Math.abs(dy))) > 80) {
+      motion.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'; motion.sign = Math.sign(motion.axis === 'x' ? dx : dy);
+      motion.raw = Math.max(Math.abs(dx), Math.abs(dy)); ext = motion.raw; hist.length = 0; phase = 2; step();
+    } else if (phase === 2) { ext = Math.max(ext, motion.raw); if (motion.raw < ext - 80) { phase = 3; step(); } }
+    const [txt, cls] = signalText(), sig = $('#sig', st.el); sig.textContent = txt; sig.className = 'tag ' + cls;
+    $('#dx', st.el).textContent = `Độ dời tích lũy: ${fmt(motion.raw, 0)} count · trục ${motion.axis.toUpperCase()}${motion.sign < 0 ? ', đảo chiều' : ''} · ${motion.source === 'simulated' ? 'tín hiệu mô phỏng' : motion.rawInput ? 'chuyển động thô, không gia tốc' : 'có gia tốc con trỏ của hệ điều hành'}`;
+    hist.push([e.detail.now, motion.raw]); while (hist[0][0] < e.detail.now - 6000) hist.shift();
+    const d = devicePixelRatio, W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
+    g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
+    const m = Math.max(200, ...hist.map((p) => Math.abs(p[1]))) * 1.1;
+    g.strokeStyle = '#d5dfe7'; g.strokeRect(.5, .5, W - 1, H - 1); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+    g.fillStyle = '#4b6377'; g.font = '15px Segoe UI'; g.fillText('Phải ↑', 10, 22); g.fillText('Trái ↓', 10, H - 12); g.fillText('6 giây gần nhất', W - 120, H - 12);
+    g.strokeStyle = '#1f6fc4'; g.lineWidth = 2.5; g.beginPath(); hist.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](W - (e.detail.now - p[0]) / 6000 * W, H / 2 - p[1] / m * H / 2)); g.stroke(); g.lineWidth = 1;
+  });
+  restart();
+}
+
+/** Hiệu chuẩn count/cm bằng thước thật: 6 lượt A↔B, kiểm tra độ lặp lại. */
+export function rulerCalibration(D, name, done) {
+  const st = new Stage('Hiệu chuẩn thước đo'), N = 6; st.onclose = done; let d = [], phase = 0;
+  mount(st.main, html`<div class="center"><div id="r" style="width:min(1000px,92vw)"></div><table style="width:auto" id="t"></table></div>`);
+  const rail = new Rail($('#r', st.el)); rail.set({ span: D * 1.3 / 2, step: D / 10, zero: false, left: D / 2, right: D / 2, pos: -D / 2 });
+  $$('text', st.el).forEach((t) => { t.textContent = t.textContent === 'Trái' ? 'Vạch A' : 'Vạch B'; });
+  const table = () => mount($('#t', st.el), html`<tr>${Array.from({ length: N }, (_, i) => html`<th class="n" style="padding:6px 16px">Lượt ${i + 1}</th>`)}</tr><tr>${Array.from({ length: N }, (_, i) => html`<td class="n" style="padding:6px 16px">${d[i] ? fmt(d[i], 0) : '—'}</td>`)}</tr>`);
+  const step = () => {
+    table(); st.progress(d.length / N);
+    if (phase === 1) st.say('Đặt tay cầm đúng vạch A (bên trái), rồi nhấn Space', `Hai vạch A và B cách nhau ${fmt(D)} cm theo thước thật.`);
+    else { const toB = d.length % 2 === 0; st.say(`Đưa tay cầm đến đúng vạch ${toB ? 'B' : 'A'}, rồi nhấn Space`, `Lượt ${d.length + 1}/${N}. Thử lúc nhanh, lúc chậm để kiểm tra độ lặp lại.`); rail.set({ pos: toB ? D / 2 : -D / 2 }); }
+    st.keys([...simKeys(), ['Space', 'xác nhận tới vạch'], ['Esc', 'dừng']]);
+  };
+  const intro = (msg) => { phase = 0; st.panel(html`<h2>Hiệu chuẩn bằng thước</h2>${msg && html`<div class="note warn">${msg}</div>`}
+    <p>Dán hai vạch A và B trên thanh trượt, cách nhau đúng ${fmt(D)} cm đo bằng thước. Bạn sẽ đưa tay cầm qua lại giữa hai vạch ${N} lượt. Hệ thống tính số count trên mỗi cm và chỉ chấp nhận khi các lượt lệch nhau không quá 5%.</p>
+    <div class="row"><button class="btn p" data-b="go">Bắt đầu</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
+    go: async () => { await motion.connect(); if (!motion.rawInput) { intro('Trình duyệt không hỗ trợ đọc chuyển động thô nên không thể hiệu chuẩn cm đáng tin cậy. Hãy dùng Chrome hoặc Edge bản mới trên Windows.'); return; } d = []; phase = 1; st.unpanel(); step(); }, x: () => st.close() }); };
+  const finish = () => {
+    phase = 0; st.progress(1); const m = mean(d), cv = sd(d) / m * 100, k = m / D, ok = cv <= 5;
+    st.panel(html`<h2>${ok ? 'Hiệu chuẩn đạt yêu cầu' : 'Chưa đạt độ lặp lại'}</h2>
+      <div class="tiles"><div><b>${fmt(k, 1)}</b><span>count trên mỗi cm</span></div><div><b>${fmt(cv, 1)}<small> %</small></b><span>sai số lặp lại (CV)</span></div><div><b>${fmt(Math.max(...d.map((x) => Math.abs(x - m))) / k, 2)}<small> cm</small></b><span>lệch lớn nhất</span></div></div>
+      <p>${ok ? (cv <= 2 ? 'Các lượt rất đồng đều.' : 'Các lượt khá đồng đều. Có thể làm lại để giảm sai số.') : 'Các lượt lệch nhau quá 5% nên không lưu. Kiểm tra chuột có trượt trên bề mặt, rồi đặt tay cầm thật khớp vạch và làm lại.'}</p>
+      <div class="row">${ok && html`<button class="btn p" data-b="save">Lưu hiệu chuẩn</button>`}<button class="btn" data-b="re">Làm lại</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
+      save: async () => { await db.saveDevice({ name, countsPerCm: k, cv, raw: true, dpr: devicePixelRatio, distance: D, trials: d }); await loadScale(); st.close(); toast('Đã lưu hiệu chuẩn thước đo.'); }, re: () => intro(), x: () => st.close() });
+  };
+  const halt = () => { if (phase) intro('Đã dừng giữa chừng. Cần làm lại từ lượt đầu.'); };
+  st.on({ ok: () => {
+    if (phase === 1) { motion.zero(); phase = 2; step(); return; }
+    if (phase !== 2) return;
+    const c = motion.raw * (d.length % 2 ? -1 : 1);
+    if (c < 50) { st.alert('Quãng di chuyển quá nhỏ hoặc sai chiều. Đưa tay cầm tới đúng vạch rồi nhấn Space.'); return; }
+    st.alert(''); d.push(c); motion.zero(); if (d.length === N) { table(); finish(); } else step();
+  }, esc: halt, lost: halt });
+  table(); intro();
+}
+
+const GRADE = { good: ['Ổn định tốt', 'good'], fair: ['Chấp nhận được', 'warn'], fail: ['Không đạt', 'bad'] };
+export const calibSummary = (c) => {
+  const d = c.unit === 'cm' ? 1 : 0, u = c.unit === 'cm' ? 'cm' : 'count', [gt, gc] = GRADE[c.grade] || GRADE.fail;
+  return html`<div class="tiles"><div><b>${fmt(c.left, d)}<small> ${u}</small></b><span>Giới hạn trái</span></div><div><b>${fmt(c.right, d)}<small> ${u}</small></b><span>Giới hạn phải</span></div><div><b>${fmt(c.range, d)}<small> ${u}</small></b><span>Tổng phạm vi</span></div></div>
+    <table><tr><td>Trung tâm</td><td>0 ${u}</td></tr><tr><td>Độ ổn định khi đứng yên</td><td><span class="tag ${gc}">${gt}</span></td></tr><tr><td>Vùng chết (Dead Zone)</td><td>±${fmt(c.deadZone, d + 1)} ${u}</td></tr><tr><td>Sai lệch khi trở về giữa</td><td>${fmt(c.closingError, d + 1)} ${u} (${fmt(100 * c.closingError / c.range, 1)}% phạm vi)</td></tr></table>`;
+};
+
+/** Hiệu chỉnh bắt buộc trước buổi tập. */
+export function calibrate(arm, onDone) {
+  const st = new Stage(`Hiệu chỉnh · ${armName(arm)}`);
+  mount(st.main, html`<div class="center"><div id="r" style="width:min(1080px,94vw)"></div><div class="big num" id="v" style="min-height:110px"></div></div>`);
+  const rail = new Rail($('#r', st.el)), V = $('#v', st.el); let phase = '', k = null, left = 0, right = 0, buf = [], t0 = 0, res, dz = 2;
+  const u = () => k || 1, unit = () => k ? 'cm' : 'count', show = (c) => fmt(c / u(), k ? 1 : 0);
+  const PH = {
+    center: ['Đưa tay cầm về chính giữa, rồi nhấn Space', 'Đặt tay lên tay cầm, ngồi thẳng, thả lỏng vai.', 0],
+    still: ['Giữ yên tay trong 3 giây', 'Hệ thống đang đo độ rung và độ trôi của tín hiệu.', 1],
+    left: ['Di chuyển sang TRÁI đến mức còn thoải mái, rồi nhấn Space', 'Dừng lại ngay nếu thấy đau.', 2],
+    right: ['Di chuyển sang PHẢI đến mức còn thoải mái, rồi nhấn Space', 'Dừng lại ngay nếu thấy đau.', 3],
+    back: ['Đưa tay cầm trở về chính giữa, rồi nhấn Space', 'Bước này kiểm tra sai lệch của tín hiệu.', 4],
+  };
+  const go = (p) => {
+    phase = p; const [a, b, i] = PH[p]; st.say(a, b); st.progress(i / 5); st.alert('');
+    st.stat(html`Bước ${i + 1}/5`); st.keys([...simKeys(), ...(p === 'still' ? [] : [['Space', 'xác nhận']]), ['Esc', 'dừng ngay']]);
+    if (p === 'center') { rail.set({ pos: 0, left: null, right: null, span: 10, step: 1 }); V.textContent = ''; }
+    if (p === 'still') { buf = []; t0 = performance.now(); }
+  };
+  const intro = (msg) => { phase = ''; const sc = motion.scaleStatus(); st.panel(html`<h2>Hiệu chỉnh trước buổi tập</h2>${msg && html`<div class="note warn">${msg}</div>`}
+    <p>Có năm bước ngắn: lấy mốc giữa, giữ yên, sang trái, sang phải và trở về giữa. Chỉ di chuyển trong phạm vi thoải mái.</p>
+    ${!sc.k && html`<div class="note warn">${sc.reason} Kết quả sẽ tính bằng count (đơn vị thô của chuột), không hiển thị cm.</div>`}
+    ${motion.source === 'simulated' && html`<div class="note warn">Đang dùng tay cầm mô phỏng. Buổi tập sẽ được gắn nhãn “Mô phỏng”.</div>`}
+    <div class="row"><button class="btn p xl" data-b="go">Bắt đầu hiệu chỉnh</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
+    go: async () => { motion.setDeadZone(2); await motion.connect(); k = motion.scaleStatus().k; st.unpanel(); go('center'); }, x: () => st.close() }); };
+  const unstable = () => { phase = ''; st.panel(html`<h2>Tín hiệu chưa ổn định</h2><p>${res.continuous || Math.abs(res.drift) > res.limit / 2 ? 'Chuột vẫn phát sinh chuyển động dù tay cầm đứng yên.' : 'Tay cầm bị xê dịch trong lúc đo.'} Dao động đo được là ${show(res.p2p)} ${unit()}, mức cho phép là ${show(res.limit)} ${unit()}.</p>
+    <p class="muted">Kiểm tra đế có bị rung, mắt đọc chuột có sạch và bề mặt trượt có bóng quá không. Dữ liệu rung không được tính là chuyển động của bệnh nhân.</p><div class="row"><button class="btn p" data-b="go">Làm lại từ đầu</button><button class="btn plain" data-b="x">Đóng</button></div>`, { go: () => intro(), x: () => st.close() }); };
+  const review = () => {
+    phase = ''; const range = left + right, close = Math.abs(motion.pos), e = close / range, round = (c) => Math.round(c / u() * 1000) / 1000;
+    const cal = { unit: unit(), k, left: round(left), right: round(right), range: round(range), deadZone: round(dz), deadZoneCounts: dz, p2p: round(res.p2p), drift: round(res.drift), grade: res.grade, closingError: round(close), countsLeft: left, countsRight: right };
+    const bad = e > 0.15; st.progress(1);
+    st.panel(html`<h2>Kết quả hiệu chỉnh</h2>${calibSummary(cal)}
+      ${bad ? html`<div class="note bad">Tay cầm lệch quá 15% phạm vi khi trở về giữa. Chuột có thể bị trượt hoặc mất tín hiệu. Cần hiệu chỉnh lại.</div>` : e > 0.05 && html`<div class="note warn">Sai lệch khi trở về giữa trên 5%. Nên hiệu chỉnh lại để kết quả chính xác hơn.</div>`}
+      <div class="row">${!bad && html`<button class="btn p" data-b="ok">Xác nhận và tiếp tục</button>`}<button class="btn ${bad && 'p'}" data-b="re">Hiệu chỉnh lại</button></div>`, {
+      re: () => intro(), ok: async () => { await store(arm, cal); st.close(); onDone(); } });
+  };
+  const need = () => Math.max(6 * dz, k ? k : 60);
+  st.on({ ok: () => {
+    if (phase === 'center') { motion.zero(); go('still'); }
+    else if (phase === 'left' || phase === 'right') {
+      if ((phase === 'left' ? left : right) < need()) { st.alert(`Cần di chuyển ít nhất ${show(need())} ${unit()} để phân biệt với nhiễu.`); return; }
+      if (phase === 'left') { rail.set({ left }); go('right'); } else { rail.set({ right }); go('back'); }
+    } else if (phase === 'back') review();
+  }, esc: () => phase && intro('Đã dừng. Mốc trung tâm không còn hiệu lực nên cần làm lại từ đầu.'), lost: () => phase && intro('Đã dừng hoặc mất kết nối chuột. Cần làm lại từ đầu.') });
+  st.listen(motion, 'frame', (e) => {
+    if (phase === 'still') {
+      const s = (e.detail.now - t0) / 1000; V.textContent = Math.max(1, Math.ceil(3 - s)); st.progress((1 + s / 3) / 5);
+      if (s > 0.2) buf.push([s, motion.raw]);
+      if (s >= 3) {
+        const limit = k ? 0.3 * k : 80; res = { ...stability(buf, limit), limit };
+        if (!res.ok) return unstable();
+        // Tay vẫn đang giữ yên ở mốc giữa: chốt mốc 0 và áp vùng chết vừa đo.
+        dz = res.deadZone; motion.setDeadZone(dz); motion.zero(); left = right = 0; rail.set({ span: k ? 8 * k : 500, step: k || 100 }); go('left');
+      }
+    } else if (phase === 'left' || phase === 'right' || phase === 'back') {
+      const p = motion.pos;
+      if (phase === 'left') left = Math.max(left, -p); if (phase === 'right') right = Math.max(right, p);
+      if (phase !== 'back' && (phase === 'left' ? left : right) >= need()) st.alert('');
+      const span = Math.max(rail.s.span, Math.abs(p) * 1.15);
+      rail.set({ pos: p, ...(span !== rail.s.span && { span, step: k || span / 5 }) }); V.textContent = `${show(Math.abs(p))} ${unit()}`;
+      if (motion.lastSignal && e.detail.now - motion.lastSignal > 10000) st.alert('Không nhận tín hiệu từ tay cầm. Kiểm tra cáp USB nếu tay vẫn đang di chuyển.');
+    }
+  });
+  intro();
+}
+
+async function store(arm, cal) {
+  const source = motion.source, cur = S.session;
+  if (cur && cur.arm === arm && cur.source === source && cur.cal.unit === cal.unit) { await db.addCalibration(cur.id, cal); cur.cal = cal; }
+  else {
+    if (cur) await db.endSession(cur.id).catch(() => {});
+    const device = source === 'simulated' ? { name: 'Tay cầm mô phỏng', rawInput: true, countsPerCm: cal.k } : { name: motion.scale?.name || 'Chuột USB', rawInput: motion.rawInput, countsPerCm: cal.k, cv: cal.k ? motion.scale.cv : null, dpr: devicePixelRatio, axis: motion.axis, sign: motion.sign };
+    const s = await db.startSession({ arm, source, device, calibration: cal });
+    S.session = { ...s, arm, source, cal, done: {} };
+  }
+  saveSession();
+}

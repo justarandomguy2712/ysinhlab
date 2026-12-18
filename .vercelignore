@@ -1,0 +1,14 @@
+node_modules
+.git
+.vercel
+.env*
+data
+*.db
+*.db-*
+du-lieu-cu.json
+armotion_sao-luu_*.json
+test
+.claude
+start.bat
+server.js
+*.md

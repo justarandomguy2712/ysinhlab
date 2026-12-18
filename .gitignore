@@ -1,0 +1,12 @@
+data/
+node_modules/
+.vercel/
+.env*
+du-lieu-cu.json
+armotion_sao-luu_*.json
+
+.vercel
+.claude/
+*.zip
+*.db
+*.db-*
