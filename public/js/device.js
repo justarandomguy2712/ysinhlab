@@ -45,9 +45,9 @@ export function testDevice(done) {
     const d = devicePixelRatio, W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const m = Math.max(200, ...hist.map((p) => Math.abs(p[1]))) * 1.1;
-    g.strokeStyle = '#d5dfe7'; g.strokeRect(.5, .5, W - 1, H - 1); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
-    g.fillStyle = '#4b6377'; g.font = '15px Segoe UI'; g.fillText('Phải ↑', 10, 22); g.fillText('Trái ↓', 10, H - 12); g.fillText('6 giây gần nhất', W - 120, H - 12);
-    g.strokeStyle = '#1f6fc4'; g.lineWidth = 2.5; g.beginPath(); hist.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](W - (e.detail.now - p[0]) / 6000 * W, H / 2 - p[1] / m * H / 2)); g.stroke(); g.lineWidth = 1;
+    g.strokeStyle = '#E5E7EB'; g.strokeRect(.5, .5, W - 1, H - 1); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
+    g.fillStyle = '#64748B'; g.font = '15px "Be Vietnam Pro", "Segoe UI", sans-serif'; g.fillText('Phải ↑', 10, 22); g.fillText('Trái ↓', 10, H - 12); g.fillText('6 giây gần nhất', W - 120, H - 12);
+    g.strokeStyle = '#C8102E'; g.lineWidth = 2.5; g.beginPath(); hist.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](W - (e.detail.now - p[0]) / 6000 * W, H / 2 - p[1] / m * H / 2)); g.stroke(); g.lineWidth = 1;
   });
   restart();
 }
@@ -110,12 +110,12 @@ export function calibrate(arm, onDone) {
   };
   const go = (p) => {
     phase = p; const [a, b, i] = PH[p]; st.say(a, b); st.progress(i / 5); st.alert('');
-    st.stat(html`Bước ${i + 1}/5`); st.keys([...simKeys(), ...(p === 'still' ? [] : [['Space', 'xác nhận']]), ['Esc', 'dừng ngay']]);
+    st.stat(html`<span><small>${i < 2 ? 'Bước 3 · Tâm chuột' : 'Bước 4 · Phạm vi trái – phải'}</small>${i + 1}/5</span>`); st.keys([...simKeys(), ...(p === 'still' ? [] : [['Space', 'xác nhận']]), ['Esc', 'dừng ngay']]);
     if (p === 'center') { rail.set({ pos: 0, left: null, right: null, span: 10, step: 1 }); V.textContent = ''; }
     if (p === 'still') { buf = []; t0 = performance.now(); }
   };
   const intro = (msg) => { phase = ''; const sc = motion.scaleStatus(); st.panel(html`<h2>Hiệu chỉnh trước buổi tập</h2>${msg && html`<div class="note warn">${msg}</div>`}
-    <p>Có năm bước ngắn: lấy mốc giữa, giữ yên, sang trái, sang phải và trở về giữa. Chỉ di chuyển trong phạm vi thoải mái.</p>
+    <p>Có năm bước ngắn. <b>Tâm chuột:</b> đưa tay cầm về giữa thanh trượt, giữ yên 3 giây để đo độ ổn định, rồi con trỏ ảo được đặt về chính giữa và quy ước là 0. <b>Phạm vi:</b> sang trái, sang phải đến mức thoải mái, rồi trở về giữa. Chỉ di chuyển trong phạm vi thoải mái.</p>
     ${!sc.k && html`<div class="note warn">${sc.reason} Kết quả sẽ tính bằng count (đơn vị thô của chuột), không hiển thị cm.</div>`}
     ${motion.source === 'simulated' && html`<div class="note warn">Đang dùng tay cầm mô phỏng. Buổi tập sẽ được gắn nhãn “Mô phỏng”.</div>`}
     <div class="row"><button class="btn p xl" data-b="go">Bắt đầu hiệu chỉnh</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
@@ -167,7 +167,7 @@ async function store(arm, cal) {
   else {
     if (cur) await db.endSession(cur.id).catch(() => {});
     const device = source === 'simulated' ? { name: 'Tay cầm mô phỏng', rawInput: true, countsPerCm: cal.k } : { name: motion.scale?.name || 'Chuột USB', rawInput: motion.rawInput, countsPerCm: cal.k, cv: cal.k ? motion.scale.cv : null, dpr: devicePixelRatio, axis: motion.axis, sign: motion.sign };
-    const s = await db.startSession({ arm, source, device, calibration: cal });
+    const s = await db.startSession({ arm, source, device, calibration: cal, posture: S.posture });
     S.session = { ...s, arm, source, cal, done: {} };
   }
   saveSession();

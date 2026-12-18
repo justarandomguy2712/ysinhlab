@@ -1,6 +1,6 @@
 # Đưa ARMOTION lên Vercel
 
-Website chỉ gồm các tệp tĩnh. Không cần cơ sở dữ liệu, không cần biến môi trường.
+Website chỉ gồm các tệp tĩnh. Không cần cơ sở dữ liệu, không cần biến môi trường. Bản 2.0 có thêm khoảng 21 MB tệp MediaPipe và mô hình nhận diện tư thế trong `public/vendor`, nên lần đưa lên đầu tiên sẽ lâu hơn một chút.
 
 ## Các bước
 
@@ -23,6 +23,14 @@ Website chỉ gồm các tệp tĩnh. Không cần cơ sở dữ liệu, không 
 
 Sửa mã xong, chạy lại lệnh ở bước 3 để cập nhật. Dữ liệu trong trình duyệt của người dùng không bị mất.
 
+## Kiểm tra webcam sau khi đưa lên
+
+Webcam chỉ hoạt động qua **https** (Vercel có sẵn) hoặc `localhost`. Sau khi đưa lên:
+
+1. Mở `https://<địa-chỉ-của-bạn>/vendor/mediapipe/pose_landmarker_lite.task`. Trình duyệt phải tải về một tệp khoảng 5,5 MB. Nếu báo 404 thì thư mục `public/vendor` chưa được đưa lên.
+2. Đăng nhập **Bệnh nhân Demo A** → **Tư thế** → **Bật camera**. Lần đầu mô hình tải mất vài giây. Sau đó các điểm nhận diện hiện trên hình.
+3. Nếu trình duyệt hỏi quyền dùng camera, chọn **Cho phép**. Nếu lỡ chặn, bấm biểu tượng camera trên thanh địa chỉ để cho phép lại.
+
 ## Dữ liệu nằm ở đâu
 
 Trong trình duyệt của từng máy, không nằm trên Vercel. Vì vậy:
@@ -40,3 +48,5 @@ Trong trình duyệt của từng máy, không nằm trên Vercel. Vì vậy:
 | “Cửa sổ này không cho phép giữ chuột” | Mở bằng cửa sổ Chrome hoặc Edge thường, không mở trong khung nhúng |
 | Không thấy dữ liệu cũ | Đang dùng trình duyệt, máy hoặc địa chỉ khác. Khôi phục từ tệp sao lưu |
 | “Bộ nhớ trình duyệt đã đầy” | Sao lưu, rồi xóa bớt hồ sơ cũ |
+| “Không tải được mô hình nhận diện tư thế” | Kiểm tra bước 1 ở mục Kiểm tra webcam. Tải lại trang |
+| “Trình duyệt chưa cho phép dùng camera” | Cho phép camera ở biểu tượng trên thanh địa chỉ, hoặc chọn xác nhận tư thế thủ công |

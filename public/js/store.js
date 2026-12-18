@@ -1,12 +1,15 @@
 // Kho dữ liệu trong LocalStorage của trình duyệt. Không có máy chủ, không gửi gì qua mạng.
 //   armotion.db            tài khoản, hồ sơ, buổi tập, chỉ số, nhận xét
-//   armotion.samples.<id>  chuỗi vị trí của từng bài, thưa về 20 mẫu/giây để tiết kiệm chỗ
+//   armotion.samples.<id>  chuỗi vị trí của từng bài [giây, vị trí sau vùng chết, đoạn, vị trí thô], thưa về 20 mẫu/giây
+//   armotion.samples.<id>p chuỗi tư thế của bài đó (2 mẫu/giây), chỉ khi người dùng đồng ý lưu chỉ số tư thế
 // Lưu ý: ai dùng được trình duyệt này đều có thể đọc dữ liệu. Đăng nhập chỉ để tách giao diện hai vai trò.
+
+import { DEFAULT_POSTURE, postureOf } from './posture-math.js';
 
 const KEY = 'armotion.db', SAMPLES = 'armotion.samples.', USER = 'armotion.user';
 const LIMIT = 5 * 1024 * 1024; // Chrome và Edge cho khoảng 5 triệu ký tự mỗi trang
 const STEP = 0.05;
-export const DEFAULT_PLAN = { level: 1, maxLevel: 1, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60 };
+export const DEFAULT_PLAN = { level: 1, maxLevel: 1, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60, posture: DEFAULT_POSTURE };
 
 const fail = (m) => { throw new Error(m); };
 const now = () => new Date().toISOString();
@@ -22,7 +25,15 @@ const infoOf = (b) => ({ name: text(b.name, 80, 'họ tên'), birth_year: b.birt
 const planOf = (b) => {
   const level = int(b.level, 1, 3, 'Mức độ'), maxLevel = int(b.maxLevel, 1, 3, 'Mức độ tối đa');
   if (level > maxLevel) fail('Mức độ đề nghị không được vượt quá mức độ tối đa.');
-  return { level, maxLevel, romReps: int(b.romReps, 1, 10, 'Số lần ROM'), speedTrials: int(b.speedTrials, 2, 20, 'Số lượt tốc độ'), controlTargets: int(b.controlTargets, 4, 40, 'Số mục tiêu'), gameSeconds: int(b.gameSeconds, 30, 300, 'Thời gian trò chơi') };
+  return { level, maxLevel, romReps: int(b.romReps, 1, 10, 'Số lần ROM'), speedTrials: int(b.speedTrials, 2, 20, 'Số lượt tốc độ'), controlTargets: int(b.controlTargets, 4, 40, 'Số mục tiêu'), gameSeconds: int(b.gameSeconds, 30, 300, 'Thời gian trò chơi'),
+    posture: postureOf({ shoulderDeg: b.p_shoulderDeg, headDeg: b.p_headDeg, offset: b.p_offset, hold: b.p_hold, monitor: b.p_monitor, warnAfter: b.p_warnAfter, pauseAfter: b.p_pauseAfter }, fail) };
+};
+// Lần kiểm tra tư thế: nếu người dùng không đồng ý lưu chỉ số thì chỉ giữ phương pháp và kết quả đạt/không.
+const postureRec = (r) => {
+  if (!r || !['camera', 'manual'].includes(r.method)) fail('Thiếu kết quả kiểm tra tư thế.');
+  const base = { method: r.method, at: r.at || now(), passed: !!r.passed };
+  if (r.method === 'manual') return { ...base, reason: text(r.reason, 120, 'lý do'), by: text(r.by, 80, 'người xác nhận', false), checks: (r.checks || []).map((c) => text(c, 120, 'mục kiểm')), thr: r.thr };
+  return r.save ? { ...base, saved: true, ref: r.ref, thr: r.thr } : { ...base, saved: false };
 };
 
 // Mật khẩu chỉ lưu dạng băm
@@ -46,8 +57,8 @@ const byTime = (a, b) => a.started < b.started ? -1 : 1;
 
 /** Giữ một mẫu mỗi 0,05 s, luôn giữ mẫu đầu của mỗi đoạn ghi. Chỉ số đã được tính từ dữ liệu đầy đủ trước đó. */
 export function thin(samples) {
-  const out = []; let last = -Infinity, seg;
-  for (const [t, x, g = 0] of samples) if (g !== seg || t - last >= STEP - 1e-6) { out.push([Math.round(t * 100) / 100, Math.round(x * 100) / 100, g]); last = t; seg = g; }
+  const out = [], q = (v) => Math.round(v * 100) / 100; let last = -Infinity, seg;
+  for (const [t, x, g = 0, r] of samples) if (g !== seg || t - last >= STEP - 1e-6) { out.push(r == null ? [q(t), q(x), g] : [q(t), q(x), g, q(r)]); last = t; seg = g; }
   return out;
 }
 
@@ -66,17 +77,19 @@ function insertSession(d, s) {
   while (d.sessions.some((x) => x.code === row.code)) row.code = row.code.replace(/\d+$/, (v) => String(Number(v) + 1).padStart(4, '0'));
   d.sessions.push(row); return row;
 }
-function insertActivity(d, s, { samples, ...a }, at = now()) {
+function insertActivity(d, s, { samples, posture, ...a }, at = now()) {
   const id = ++d.seq; put(SAMPLES + id, thin(samples));
-  s.activities.push({ id, at, ...a, complete: a.complete ? 1 : 0 }); return id;
+  if (posture?.series) put(SAMPLES + id + 'p', posture.series);
+  s.activities.push({ id, at, ...a, ...(posture && { posture: { summary: posture.summary, monitored: true } }), complete: a.complete ? 1 : 0 }); return id;
 }
-const dropSamples = (s) => s.activities.forEach((a) => localStorage.removeItem(SAMPLES + a.id));
+const dropSamples = (s) => s.activities.forEach((a) => { localStorage.removeItem(SAMPLES + a.id); localStorage.removeItem(SAMPLES + a.id + 'p'); });
 
 const csv = (rows) => '﻿' + rows.map((r) => r.map((v) => /[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v).join(',')).join('\r\n');
 const SRC = { device: 'do_that', simulated: 'mo_phong' };
 const metricCsv = (p, ss) => csv([['ma_benh_nhan', 'ma_buoi', 'ngay_gio', 'nguon_du_lieu', 'ben_tay', 'bai', 'hoan_tat', 'muc_do', 'thoi_luong_s', 'chi_so', 'gia_tri', 'don_vi_do_dai'],
   ...ss.flatMap((s) => s.activities.flatMap((x) => [...Object.entries(x.metrics).filter(([, v]) => v === null || typeof v === 'number'), ...(x.score != null ? [['score', x.score]] : [])]
-    .map(([k, v]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', x.unit])))]);
+    .concat(Object.entries(x.posture?.summary || {}).map(([k, v]) => ['tu_the_' + k, v]))
+    .map(([k, v]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', k.startsWith('tu_the_') ? '' : x.unit])))]);
 
 export const db = {
   /** Lần đầu mở trên trình duyệt này: tạo tài khoản và dữ liệu trình diễn. */
@@ -112,11 +125,12 @@ export const db = {
   },
 
   // Buổi tập
-  async startSession({ arm, source, device, calibration }) {
+  async startSession({ arm, source, device, calibration, posture }) {
     const d = read(), u = need(d, 'patient'); if (!u.consent_at) fail('Cần đồng ý thu thập dữ liệu trước khi bắt đầu.');
-    const s = insertSession(d, { patient_id: u.id, arm, source, device }); s.calibrations.push({ id: ++d.seq, at: now(), data: calibration }); write(d);
+    const s = insertSession(d, { patient_id: u.id, arm, source, device, postures: posture ? [postureRec(posture)] : [] }); s.calibrations.push({ id: ++d.seq, at: now(), data: calibration }); write(d);
     return { id: s.id, code: s.code };
   },
+  async addPosture(sid, rec) { const d = read(), s = openIn(d, sid); (s.postures ??= []).push(postureRec(rec)); write(d); },
   async addCalibration(sid, data) { const d = read(); openIn(d, sid).calibrations.push({ id: ++d.seq, at: now(), data }); write(d); },
   async addActivity(sid, a) {
     const d = read(), s = openIn(d, sid);
@@ -127,7 +141,8 @@ export const db = {
   async endSession(sid, note) { const d = read(); need(d, 'patient'); const s = sessionIn(d, sid); s.ended ??= now(); if (note) s.note = text(note, 1000, 'Ghi chú'); write(d); },
   async session(id) {
     const d = read(), s = sessionIn(d, id), p = patientIn(d, s.patient_id);
-    s.activities.forEach((a) => { a.samples = JSON.parse(localStorage.getItem(SAMPLES + a.id)) || []; });
+    s.activities.forEach((a) => { a.samples = JSON.parse(localStorage.getItem(SAMPLES + a.id)) || []; if (a.posture) a.posture.series = JSON.parse(localStorage.getItem(SAMPLES + a.id + 'p')) || []; });
+    s.postures ??= [];
     return { session: s, patient: pub(p), notes: notesIn(d, p.id).filter((n) => n.session_id === s.id) };
   },
 
@@ -150,7 +165,7 @@ export const db = {
   },
   async overview() {
     const d = read(), u = need(d, 'doctor'), ps = new Map(d.users.filter((p) => p.doctor_id === u.id).map((p) => [p.id, p.name])), ss = d.sessions.filter((s) => ps.has(s.patient_id)).sort(byTime).reverse();
-    return { totals: { patients: ps.size, sessions: ss.length, real: ss.filter((s) => s.source === 'device').length, seconds: ss.flatMap((s) => s.activities).reduce((a, x) => a + x.duration, 0) }, recent: ss.slice(0, 8).map((s) => ({ ...s, patient: ps.get(s.patient_id) })) };
+    return { totals: { patients: ps.size, sessions: ss.length, real: ss.filter((s) => s.source === 'device').length, posture: ss.filter((s) => s.activities.some((a) => a.posture)).length, seconds: ss.flatMap((s) => s.activities).reduce((a, x) => a + x.duration, 0) }, recent: ss.slice(0, 8).map((s) => ({ ...s, patient: ps.get(s.patient_id) })) };
   },
 
   // Xuất tệp: trả về [tên tệp, nội dung]
@@ -158,7 +173,7 @@ export const db = {
   async sessionCsv(id) { const { patient: p, session: s } = await db.session(id); return [`${p.code}_${s.code}_chi-so.csv`, metricCsv(p, [s])]; },
   async motionCsv(id) {
     const { patient: p, session: s } = await db.session(id);
-    return [`${p.code}_${s.code}_chuyen-dong.csv`, csv([['ma_benh_nhan', 'ma_buoi', 'nguon_du_lieu', 'bai', 'thoi_gian_s', 'vi_tri', 'don_vi', 'doan_ghi'], ...s.activities.flatMap((a) => a.samples.map(([t, x, g]) => [p.code, s.code, SRC[s.source], a.type, t, x, a.unit, g]))])];
+    return [`${p.code}_${s.code}_chuyen-dong.csv`, csv([['ma_benh_nhan', 'ma_buoi', 'nguon_du_lieu', 'bai', 'thoi_gian_s', 'vi_tri', 'vi_tri_tho', 'don_vi', 'doan_ghi'], ...s.activities.flatMap((a) => a.samples.map(([t, x, g, r]) => [p.code, s.code, SRC[s.source], a.type, t, x, r ?? '', a.unit, g]))])];
   },
 
   // Sao lưu

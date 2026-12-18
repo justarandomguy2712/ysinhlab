@@ -1,6 +1,7 @@
 // Dữ liệu trình diễn. Mọi buổi tập ở đây đều mang nhãn 'simulated' và được tạo bằng mô hình
 // chuyển động giật tối thiểu (minimum-jerk) rồi tính bằng đúng bộ chỉ số của website.
 import { romMetrics, speedMetrics, controlMetrics, gameMetrics } from './metrics.js';
+import { PostureLog, DEFAULT_POSTURE } from './posture-math.js';
 
 // Mật khẩu chung của các tài khoản trình diễn. Dữ liệu chỉ nằm trên máy của từng người dùng.
 export const DEMO_PASSWORD = 'armotion-demo';
@@ -55,6 +56,20 @@ export function simulateActivities({ left, right, speed, skill, seed }) {
   return out;
 }
 
+/** Tư thế mô phỏng trong một bài: dao động nhỏ quanh tham chiếu, thỉnh thoảng lệch vài giây hoặc mất nhận diện. */
+const REF = { shoulderAngle: 1.8, headTilt: -1.2, headOffset: 2.5, headHeight: 58, width: 0.42, center: 0.5 };
+function simulatePosture(duration, steady, rand) {
+  const log = new PostureLog(REF, DEFAULT_POSTURE); let lean = 0, leanLeft = 0, lost = 0;
+  for (let t = 0; t <= duration + 1e-9; t = Math.round((t + 0.1) * 10) / 10) {
+    if (leanLeft <= 0 && rand() < (1 - steady) * 0.025) { lean = (rand() < 0.5 ? -1 : 1) * (6 + rand() * 4); leanLeft = 2 + rand() * 4; }
+    if (lost <= 0 && rand() < 0.006) lost = 0.5 + rand() * 1.5;
+    const k = leanLeft > 0 ? 1 : 0, n = () => (rand() - 0.5) * 2;
+    const f = lost > 0 ? null : { valid: true, shoulderAngle: REF.shoulderAngle + n() * 1.5 + k * lean * 0.6, headTilt: REF.headTilt + n() * 1.8 + k * lean, headOffset: REF.headOffset + n() * 3 + k * lean * 0.8 };
+    log.add(t, f); leanLeft -= 0.1; lost -= 0.1;
+  }
+  return { summary: log.summary(), series: log.series };
+}
+
 /** d: CSDL trống; store: các hàm chèn của store.js. */
 export async function seed(d, { insertUser, insertSession, insertActivity }) {
   const doc = await insertUser(d, { role: 'doctor', username: 'bacsi', name: 'Bác sĩ Demo', demo: true }, DEMO_PASSWORD);
@@ -66,6 +81,8 @@ export async function seed(d, { insertUser, insertSession, insertActivity }) {
     const g = arm === 'L' ? { left: 5.4 + p * 0.55, right: 6.1 + p * 0.5, speed: 5.2 + p * 0.9, skill: 0.66 + p * 0.06 } : { left: 10.4 + p * 0.2, right: 10.9 + p * 0.1, speed: 12 + p * 0.5, skill: 0.96 };
     const s = insertSession(d, { patient_id: a.id, arm, source: 'simulated', started: iso, ended: new Date(+at + 18 * 6e4).toISOString(), note: 'Dữ liệu mô phỏng để trình diễn.', device: { name: 'Mô hình mô phỏng', rawInput: true, countsPerCm: 40 } });
     s.calibrations.push({ id: ++d.seq, at: iso, data: { left: g.left, right: g.right, range: g.left + g.right, unit: 'cm', deadZone: 0.05, p2p: 0.03, drift: 0, grade: 'good', closingError: 0.08 } });
-    for (const x of simulateActivities({ ...g, seed: ago * 7919 })) insertActivity(d, s, x, iso);
+    s.postures = [{ method: 'camera', at: iso, passed: true, saved: true, ref: REF, thr: DEFAULT_POSTURE }];
+    const pr = rng(ago * 104729);
+    for (const x of simulateActivities({ ...g, seed: ago * 7919 })) insertActivity(d, s, { ...x, posture: simulatePosture(x.duration, 0.55 + p * 0.09, pr) }, iso);
   }
 }

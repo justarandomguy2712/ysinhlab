@@ -1,5 +1,5 @@
 // Biểu đồ SVG gọn nhẹ, chạy được khi không có mạng.
-import { html, mount, $ } from './ui.js';
+import { html, raw, mount, $ } from './ui.js';
 import { fmt } from "./metrics.js";
 import { minOf, maxOf } from "./signal.js";
 
@@ -20,9 +20,9 @@ export function lineChart(el, { title, unit, d = 1, series, labels, zero = true 
   mount(el, html`<h3>${title}${unit && html` <span class="muted small">(${unit})</span>`}</h3>
     ${series.length > 1 && html`<div class="legend">${series.map((s) => html`<span><i class="key" style="background:${s.color}"></i>${s.name}</span>`)}</div>`}
     <div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title} qua các buổi">
-    ${T.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="#e1e8ed"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, dd)}</text>`)}
+    ${T.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="#E5E7EB"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, dd)}</text>`)}
     ${labels.map((s, i) => (n - 1 - i) % every === 0 && html`<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${s}</text>`)}
-    <path class="cross" stroke="#4b6377" d=""/>
+    <path class="cross" stroke="#64748B" d=""/>
     ${series.map((s) => html`<path d="${s.points.map((p, i) => `${i ? 'L' : 'M'}${X(p.i).toFixed(1)} ${Y(p.y).toFixed(1)}`).join('')}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${s.points.map((p) => html`<circle cx="${X(p.i)}" cy="${Y(p.y)}" r="4.5" fill="${s.color}" stroke="#fff" stroke-width="2"/>`)}`)}
     ${!clash && ends.map(({ p }) => html`<text class="end" x="${X(p.i) + 9}" y="${Y(p.y) + 4}">${fmt(p.y, d)}</text>`)}
     </svg><div class="tip" hidden></div></div>`);
@@ -45,9 +45,9 @@ export function traceChart(el, samples, unit) {
   let d = '', seg; samples.forEach((s, i) => { if (i % step && s[2] === seg) return; d += `${s[2] === seg ? 'L' : 'M'}${X(s[0]).toFixed(1)} ${Y(s[1]).toFixed(1)}`; seg = s[2]; });
   const tx = ticks(0, end, 8).filter((v) => v <= end);
   mount(el, html`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vị trí tay cầm theo thời gian">
-    ${T.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="${v === 0 ? '#8fa5b5' : '#e1e8ed'}"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, dd)}</text>`)}
+    ${T.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="${v === 0 ? '#94A3B8' : '#E5E7EB'}"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, dd)}</text>`)}
     ${tx.map((v) => html`<text x="${X(v)}" y="${H - 10}" text-anchor="middle">${fmt(v, dec(tx.length > 1 ? tx : [0, 1]))} s</text>`)}
-    <path d="${d}" fill="none" stroke="#1f6fc4" stroke-width="2" stroke-linejoin="round"/><circle r="4.5" fill="#1f6fc4" stroke="#fff" stroke-width="2" visibility="hidden"/></svg><div class="tip" hidden></div></div>
+    <path d="${d}" fill="none" stroke="#C8102E" stroke-width="2" stroke-linejoin="round"/><circle r="4.5" fill="#C8102E" stroke="#fff" stroke-width="2" visibility="hidden"/></svg><div class="tip" hidden></div></div>
     <p class="muted small">Trục dọc: vị trí (${unit}), dương là bên phải, âm là bên trái. Trục ngang: thời gian đo.</p>`);
   const box = $('.chart', el), tip = $('.tip', el), dot = $('circle', el);
   box.onpointermove = (e) => {
@@ -57,4 +57,31 @@ export function traceChart(el, samples, unit) {
     tip.textContent = `${fmt(s[0], 2)} s · ${fmt(s[1], unit === 'cm' ? 2 : 0)} ${unit}`; tip.style.left = Math.max(80, Math.min(R.width - 80, X(s[0]) / k)) + 'px'; tip.style.top = Y(s[1]) / k - 10 + 'px';
   };
   box.onpointerleave = () => { tip.hidden = true; dot.setAttribute('visibility', 'hidden'); };
+}
+
+// Tư thế theo thời gian. rows: [giây, trạng thái (0 mất nhận diện, 1 đạt, 2 lệch), lệch góc đầu, lệch góc vai, lệch ngang đầu].
+// Hai biểu đồ riêng vì khác đơn vị (độ và % độ rộng vai), không dùng hai trục tung.
+const PSTATE = [['#CBD2DB', 'Mất nhận diện'], ['#16A36E', 'Đạt'], ['#D97706', 'Cần điều chỉnh']];
+export function postureChart(el, rows, thr) {
+  if (!rows?.length) return mount(el, html`<p class="muted small">Không có dữ liệu tư thế cho bài này.</p>`);
+  const end = Math.max(rows.at(-1)[0], 1), W = 1100, l = 56, r = 14, X = (t) => l + t / end * (W - l - r), tx = ticks(0, end, 8).filter((v) => v <= end);
+  const panel = (series, unit, lim, H) => {
+    const t = 10, b = 26, ys = series.flatMap((s) => rows.map((x) => x[s.i]).filter((v) => v != null)), m = Math.max(lim * 1.5, ...ys.map(Math.abs), 1), T = ticks(-m, m, 4), lo = T[0], hi = T.at(-1), Y = (v) => H - b - (v - lo) / (hi - lo) * (H - t - b);
+    const path = (i) => { let d = '', up = false; rows.forEach((x) => { if (x[i] == null) { up = false; return; } d += `${up ? 'L' : 'M'}${X(x[0]).toFixed(1)} ${Y(x[i]).toFixed(1)}`; up = true; }); return d; };
+    return html`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Độ lệch tư thế (${unit}) theo thời gian">
+      <rect x="${l}" y="${Y(lim)}" width="${W - l - r}" height="${Y(-lim) - Y(lim)}" fill="#16A36E" opacity=".08"/>
+      ${T.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="${v === 0 ? '#94A3B8' : '#E5E7EB'}"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, dec(T))}</text>`)}
+      <path d="M${l} ${Y(lim)}H${W - r}M${l} ${Y(-lim)}H${W - r}" stroke="#16A36E" stroke-dasharray="5 5"/>
+      ${series.map((s) => html`<path d="${path(s.i)}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round"/>`)}
+      ${tx.map((v) => html`<text x="${X(v)}" y="${H - 6}" text-anchor="middle">${fmt(v, 0)} s</text>`)}</svg>`;
+  };
+  // Dải trạng thái: mỗi đoạn kéo dài tới mẫu kế tiếp
+  const strip = rows.map((x, i) => { const x2 = i + 1 < rows.length ? rows[i + 1][0] : x[0] + 0.5; return `<rect x="${X(x[0]).toFixed(1)}" y="0" width="${Math.max(0.5, X(Math.min(end, x2)) - X(x[0])).toFixed(1)}" height="14" fill="${PSTATE[x[1]][0]}"/>`; }).join('');
+  mount(el, html`<div class="stack s"><div class="legend"><span><i class="key" style="background:#C8102E"></i>Lệch góc đầu</span><span><i class="key" style="background:#475569"></i>Lệch góc vai</span><span><i class="swatch" style="background:#16A36E;opacity:.35"></i>Vùng cho phép (±${thr.headDeg}° đầu, ±${thr.shoulderDeg}° vai)</span></div>
+    <div class="chart">${panel([{ i: 2, color: '#C8102E' }, { i: 3, color: '#475569' }], '°', Math.max(thr.headDeg, thr.shoulderDeg), 200)}</div>
+    <div class="legend"><span><i class="key" style="background:#8A6D00"></i>Lệch ngang của đầu (% độ rộng vai)</span><span><i class="swatch" style="background:#16A36E;opacity:.35"></i>Vùng cho phép ±${thr.offset}%</span></div>
+    <div class="chart">${panel([{ i: 4, color: '#8A6D00' }], '%', thr.offset, 150)}</div>
+    <div class="chart"><svg viewBox="0 0 ${W} 16" role="img" aria-label="Trạng thái tư thế theo thời gian"><g transform="translate(0 1)">${raw(strip)}</g></svg></div>
+    <div class="legend">${PSTATE.map(([c, n]) => html`<span><i class="swatch" style="background:${c}"></i>${n}</span>`)}</div>
+    <p class="muted small">Độ lệch so với tư thế tham chiếu của chính bệnh nhân, đo trên ảnh 2D. Khoảng mất nhận diện không được tính là tư thế đạt.</p></div>`);
 }

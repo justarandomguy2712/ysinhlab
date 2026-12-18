@@ -40,7 +40,7 @@ test('toàn bộ luồng: tài khoản, phân quyền, buổi tập, CSV, sao l�
   await db.consent(); assert.ok((await db.startSession(start)).code);
 
   await as('bacsi'); assert.equal((await db.overview()).totals.real, 2);
-  const [name, body] = await db.motionCsv(s.id); assert.match(name, /^BN0002_BT.*chuyen-dong\.csv$/); assert.match(body, /do_that,game,0\.1,2,count/);
+  const [name, body] = await db.motionCsv(s.id); assert.match(name, /^BN0002_BT.*chuyen-dong\.csv$/); assert.match(body, /vi_tri,vi_tri_tho,don_vi/); assert.match(body, /do_that,game,0\.1,2,,count/);
   await db.addNote(idA, { text: 'riêng' }); await db.addNote(idA, { text: 'chia sẻ', shared: '1', session_id: s.id });
   await assert.rejects(db.updatePlan(idA, { level: 3, maxLevel: 2, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60 }), /vượt quá/);
   const { id } = await db.addPatient({ name: 'Thử', username: 'thu.1', password: '12345678', arm: 'R' }); await assert.rejects(db.addPatient({ name: 'Thử', username: 'THU.1', password: '12345678' }), /đã được sử dụng/);
@@ -57,4 +57,30 @@ test('bộ nhớ đầy: báo lỗi rõ ràng, không hỏng dữ liệu cũ', a
   localStorage.limit = db.usage().used + 100;
   await assert.rejects(db.addActivity(s.id, { ...game, samples: Array.from({ length: 4000 }, (_, i) => [i / 80, i, 0]) }), /đã đầy/);
   assert.equal(localStorage.getItem('armotion.db'), before); assert.equal(Object.keys(localStorage).length, n); localStorage.limit = 5 * 1024 * 1024;
+});
+
+test('tư thế: chỉ lưu chỉ số khi người dùng đồng ý, lưu vị trí thô riêng với vị trí đã lọc', async () => {
+  localStorage.limit = 5 * 1024 * 1024; localStorage.clear(); sessionStorage.clear(); await db.init(); // bắt đầu lại từ dữ liệu trình diễn
+  const p = await as('benhnhan');
+  const ref = { shoulderAngle: 1.2, headTilt: -0.5, headOffset: 3, headHeight: 60, width: 0.4, center: 0.5 }, thr = p.patient.plan.posture ?? {};
+  // Không đồng ý lưu: chỉ còn phương pháp và kết quả đạt
+  const s1 = await db.startSession({ ...start, posture: { method: 'camera', passed: true, save: false, ref, thr } });
+  let ss = (await db.session(s1.id)).session; assert.deepEqual(Object.keys(ss.postures[0]).sort(), ['at', 'method', 'passed', 'saved']); assert.equal(ss.postures[0].saved, false);
+  // Đồng ý lưu: có tư thế tham chiếu; bài tập có tóm tắt và chuỗi tư thế
+  await db.addPosture(s1.id, { method: 'camera', passed: true, save: true, ref, thr });
+  const summary = { okRatio: 80, validRatio: 90, adjustments: 1 }, series = [[0, 1, 0.1, 0.2, 1], [0.5, 0, null, null, null]];
+  await db.addActivity(s1.id, { ...game, level: 1, samples: [[0, 1, 0, 1.4], [0.1, 2, 0, 2.6]], posture: { summary, series } });
+  ss = (await db.session(s1.id)).session; assert.deepEqual(ss.postures[1].ref, ref);
+  const a = ss.activities[0]; assert.deepEqual(a.posture.summary, summary); assert.deepEqual(a.posture.series, series); assert.deepEqual(a.samples, [[0, 1, 0, 1.4], [0.1, 2, 0, 2.6]]);
+  // Xác nhận thủ công cần lý do
+  await assert.rejects(db.addPosture(s1.id, { method: 'manual', passed: true }), /lý do/);
+  await db.addPosture(s1.id, { method: 'manual', passed: true, reason: 'Máy không có camera', checks: ['Đầu thẳng'] });
+  await db.endSession(s1.id);
+  await as('bacsi');
+  const [, csv] = await db.sessionCsv(s1.id); assert.match(csv, /tu_the_okRatio,80/);
+  const [, mcsv] = await db.motionCsv(s1.id); assert.match(mcsv, /game,0\.1,2,2\.6,count/);
+  // Ngưỡng tư thế do bác sĩ chỉnh, có kiểm tra giới hạn
+  const base = { level: 1, maxLevel: 2, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60, p_shoulderDeg: 6, p_headDeg: 4, p_offset: 12, p_hold: 3, p_monitor: '1', p_warnAfter: 3, p_pauseAfter: 0 };
+  await db.updatePlan(p.user.id, base); assert.equal((await db.patient(p.user.id)).patient.plan.posture.offset, 12);
+  await assert.rejects(db.updatePlan(p.user.id, { ...base, p_headDeg: 50 }), /góc đầu/);
 });
