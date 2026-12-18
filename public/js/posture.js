@@ -80,7 +80,7 @@ class Camera extends EventTarget {
 }
 export const cam = new Camera();
 
-const COLOR = { ok: '#16A36E', warn: '#D97706', unknown: '#94A3B8' };
+const COLOR = { ok: '#1d7f49', warn: '#c77700', unknown: '#8fa5b5' };
 /** Vẽ lớp phủ lên canvas đặt trùng khung video. Mọi nét đều mảnh và tránh vùng khuôn mặt. */
 export function drawOverlay(cv, ref, thr, items) {
   const v = cam.video, d = devicePixelRatio, W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
@@ -102,7 +102,7 @@ export function drawOverlay(cv, ref, thr, items) {
     if (f.valid) {
       // Vùng tham chiếu vị trí đầu: thước ngang ở mép trên khung, không che khuôn mặt.
       const w = Math.abs(b.x - a.x), x0 = m.x + (ref ? ref.headOffset : 0) / 100 * w, half2 = thr.offset / 100 * w, xh = m.x + f.headOffset / 100 * w, y = 14;
-      if (ref) { g.fillStyle = '#16A36E33'; g.fillRect(x0 - half2, y - 7, 2 * half2, 14); line({ x: x0 - half2, y: y - 7 }, { x: x0 - half2, y: y + 7 }, '#16A36E', 2); line({ x: x0 + half2, y: y - 7 }, { x: x0 + half2, y: y + 7 }, '#16A36E', 2); }
+      if (ref) { g.fillStyle = '#1d7f4933'; g.fillRect(x0 - half2, y - 7, 2 * half2, 14); line({ x: x0 - half2, y: y - 7 }, { x: x0 - half2, y: y + 7 }, '#1d7f49', 2); line({ x: x0 + half2, y: y - 7 }, { x: x0 + half2, y: y + 7 }, '#1d7f49', 2); }
       g.beginPath(); g.moveTo(xh, y + 9); g.lineTo(xh - 7, y + 20); g.lineTo(xh + 7, y + 20); g.closePath(); g.fillStyle = col('offset'); g.fill();
     }
   }
@@ -119,13 +119,13 @@ export function drawOverlay(cv, ref, thr, items) {
 }
 
 const ICON = {
-  ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#16A36E"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L22.5 21h-21z" fill="#D97706" stroke="#D97706" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="#fff"/></svg>',
-  unknown: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#94A3B8" stroke-width="2.2"/><path d="M8 12h8" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/></svg>',
+  ok: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#1d7f49"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  warn: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5L22.5 21h-21z" fill="#c77700" stroke="#c77700" stroke-width="1.5" stroke-linejoin="round"/><path d="M12 9v5.5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.6" r="1.4" fill="#fff"/></svg>',
+  unknown: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="#8fa5b5" stroke-width="2.2"/><path d="M8 12h8" stroke="#8fa5b5" stroke-width="2.2" stroke-linecap="round"/></svg>',
 };
 const WORD = { ok: 'Đạt yêu cầu', warn: 'Cần điều chỉnh', unknown: 'Chưa xác định' };
 export const checkList = (items) => html`<ul class="checks">${items.map((i) => html`<li class="${i.state}"><span class="ic" title="${WORD[i.state]}">${raw(ICON[i.state])}</span><div><b>${i.label}</b><span class="sr">${WORD[i.state]}.</span>${i.value && html`<span class="val num">${i.value}</span>`}${i.msg && html`<span class="msg">${i.msg}</span>`}</div></li>`)}</ul>`;
-export const bigCheck = () => raw('<svg class="tick" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#16A36E"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+export const bigCheck = () => raw('<svg class="tick" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1d7f49"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
 
 /** Ngưỡng tư thế của bệnh nhân (bản cũ chưa có thì dùng mặc định). */
 export const thrOf = (plan) => ({ ...DEFAULT_POSTURE, ...plan?.posture });

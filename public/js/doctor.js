@@ -1,5 +1,5 @@
 // Các trang của bác sĩ và báo cáo buổi tập (dùng chung cho cả hai vai trò).
-import { html, mount, $, $$, toast, download, onSubmit, dialog, date, day, armName, mins, srcTag, logo, UNI, UNI_EN, ACADEMIC } from './ui.js';
+import { html, mount, $, $$, toast, download, onSubmit, dialog, date, day, armName, mins, srcTag } from './ui.js';
 import { S } from './state.js';
 import { db } from './store.js';
 import { lineChart, traceChart, postureChart } from './charts.js';
@@ -36,7 +36,7 @@ export async function patients(el) {
 }
 
 const CHARTS = [['rom', 'rom', 'Phạm vi vận động (ROM)'], ['speed', 'avgSpeed', 'Tốc độ trung bình'], ['speed', 'peakSpeed', 'Tốc độ lớn nhất'], ['control', 'accuracy', 'Độ chính xác'], ['speed', 'time', 'Thời gian hoàn thành A–B'], ['control', 'smoothness', 'Độ mượt (SPARC)']];
-const COLOR = { L: '#C8102E', R: '#475569' };
+const COLOR = { L: '#1f6fc4', R: '#2e9e5b' };
 // Mỗi buổi lấy lần làm hoàn chỉnh cuối cùng của từng bài.
 const pick = (s, t) => s.activities.findLast((a) => a.type === t && a.complete);
 const value = (s, t, k, unit) => { const a = pick(s, t); if (!a) return null; const dep = ['dist', 'spd'].includes(METRIC[k].u); return dep && a.unit !== unit ? null : a.metrics[k]; };
@@ -96,8 +96,8 @@ export async function patientDetail(el, id, tab = 'progress') {
           <section class="card stack"><div class="row between"><h2>Diễn biến tư thế trong buổi</h2><label class="f" style="min-width:280px">Buổi tập<select id="ps">${withP.toReversed().map(({ s }) => html`<option value="${s.id}">${date(s.started)} · ${armName(s.arm)}</option>`)}</select></label></div><div id="pt" class="stack l"></div></section>` : html`<div class="card"><p class="muted">Chưa có buổi nào có lưu chỉ số tư thế từ camera.</p></div>`}`);
       if (!withP.length) return;
       const labels = withP.map(({ s }) => day(s.started)), full = (s) => `${date(s.started)} · ${s.code}`;
-      lineChart($('#pc0', box), { title: 'Thời gian tư thế đạt', unit: '%', d: 0, labels, series: [{ name: 'Tư thế đạt', color: '#C8102E', points: withP.map(({ s, p }, i) => ({ i, y: p.okRatio, full: full(s) })).filter((x) => x.y != null) }] });
-      lineChart($('#pc1', box), { title: 'Độ lệch góc so với tham chiếu', unit: '°', d: 1, labels, series: [{ name: 'Đầu', color: '#C8102E', points: withP.map(({ s, p }, i) => ({ i, y: p.devTilt, full: full(s) })).filter((x) => x.y != null) }, { name: 'Vai', color: '#475569', points: withP.map(({ s, p }, i) => ({ i, y: p.devShoulder, full: full(s) })).filter((x) => x.y != null) }] });
+      lineChart($('#pc0', box), { title: 'Thời gian tư thế đạt', unit: '%', d: 0, labels, series: [{ name: 'Tư thế đạt', color: '#1f6fc4', points: withP.map(({ s, p }, i) => ({ i, y: p.okRatio, full: full(s) })).filter((x) => x.y != null) }] });
+      lineChart($('#pc1', box), { title: 'Độ lệch góc so với tham chiếu', unit: '°', d: 1, labels, series: [{ name: 'Đầu', color: '#1f6fc4', points: withP.map(({ s, p }, i) => ({ i, y: p.devTilt, full: full(s) })).filter((x) => x.y != null) }, { name: 'Vai', color: '#2e9e5b', points: withP.map(({ s, p }, i) => ({ i, y: p.devShoulder, full: full(s) })).filter((x) => x.y != null) }] });
       const one = async () => {
         const { session: ss } = await db.session($('#ps', box).value), thr = ss.postures?.findLast((c) => c.thr)?.thr || p.plan.posture || DEFAULT_POSTURE, out = $('#pt', box);
         mount(out, html`${ss.activities.filter((a) => a.posture).map((a, i) => html`<div class="stack s"><h3>${TYPE[a.type]}</h3>${postureTiles(a.posture.summary)}<div id="pa${i}"></div></div>`)}`);
@@ -148,14 +148,14 @@ const bindNote = (el, pid, after) => onSubmit($('#nf', el), async (f) => { await
 
 export async function report(el, id) {
   const { session: s, patient: p, notes } = await db.session(id), doc = S.user.role === 'doctor', cal = s.calibrations.at(-1)?.data, unit = cal?.unit;
-  mount(el, html`<div class="stack l"><div class="stack s"><a class="no-print" href="${doc ? `#/d/patient/${p.id}` : '#/p/history'}">← ${doc ? p.name : 'Lịch sử luyện tập'}</a><div class="report-head">${logo(64)}<div><b>ARMOTION</b><span>Báo cáo đánh giá vận động tay và tư thế</span><span>${UNI} – ${UNI_EN}</span></div></div><div class="row between"><h1>Kết quả buổi tập</h1><div class="row no-print"><button class="btn sm" id="pdf">Xuất PDF</button><button class="btn sm" id="csv1">CSV chỉ số</button><button class="btn sm" id="csv2">CSV chuyển động</button></div></div>
+  mount(el, html`<div class="stack l"><div class="stack s"><a class="no-print" href="${doc ? `#/d/patient/${p.id}` : '#/p/history'}">← ${doc ? p.name : 'Lịch sử luyện tập'}</a><p class="print-only"><b>ARMOTION</b> · Báo cáo đánh giá vận động tay và tư thế</p><div class="row between"><h1>Kết quả buổi tập</h1><div class="row no-print"><button class="btn sm" id="pdf">Xuất PDF</button><button class="btn sm" id="csv1">CSV chỉ số</button><button class="btn sm" id="csv2">CSV chuyển động</button></div></div>
       <div class="row small"><span class="tag blue">${s.code}</span><span>${p.code} · ${p.name}</span><span>${date(s.started)}</span><span class="tag">${armName(s.arm)}</span>${srcTag(s.source)}<span>${mins(s.activities.reduce((a, x) => a + x.duration, 0))} luyện tập</span></div></div>
     ${s.source === 'simulated' && html`<div class="note warn">Dữ liệu mô phỏng, không phải kết quả đo trên bệnh nhân.</div>`}${unit === 'count' && html`<div class="note warn">Buổi này chưa có hiệu chuẩn thước đo hợp lệ. Khoảng cách và tốc độ tính bằng count, không quy đổi được sang cm và không so sánh được giữa các thiết bị.</div>`}
     ${postureSection(s)}
     ${s.activities.length ? s.activities.map((a, i) => html`<section class="card stack"><div class="row"><h2>${TYPE[a.type]}</h2>${a.level && html`<span class="tag">Mức ${LEVELS[a.level].name.toLowerCase()}</span>`}${!a.complete && html`<span class="tag warn">Kết thúc sớm</span>`}<span class="muted small">${fmt(a.duration, 0)} giây</span></div>${metricTiles(a.type, a.metrics, a.unit, a.score)}<div id="t${i}"></div>${a.posture && html`<h3>Tư thế trong bài</h3>${postureTiles(a.posture.summary)}<div id="pp${i}"></div>`}</section>`) : html`<div class="card"><p>Buổi này chưa có bài nào được lưu.</p></div>`}
     ${cal && html`<section class="card stack"><h2>Hiệu chỉnh</h2>${calibSummary(cal)}<p class="muted small">Thiết bị: ${s.device.name || '—'}${s.device.countsPerCm ? ` · ${fmt(s.device.countsPerCm, 1)} count/cm` : ''}${s.device.cv != null ? ` · sai số lặp lại ${fmt(s.device.cv, 1)}%` : ''}</p></section>`}
     ${s.note && html`<section class="card stack s"><h2>Ghi chú của bệnh nhân</h2><p>${s.note}</p></section>`}
-    ${notes.length > 0 && html`<section class="card stack"><h2>Nhận xét của bác sĩ</h2>${notes.map((n) => noteItem(n))}</section>`}${doc && noteForm([], s.id)}<p class="muted small">${DISCLAIMER}</p><p class="muted small">${ACADEMIC}</p></div>`);
+    ${notes.length > 0 && html`<section class="card stack"><h2>Nhận xét của bác sĩ</h2>${notes.map((n) => noteItem(n))}</section>`}${doc && noteForm([], s.id)}<p class="muted small">${DISCLAIMER}</p></div>`);
   const thr = s.postures?.findLast((c) => c.thr)?.thr || p.plan?.posture || DEFAULT_POSTURE;
   s.activities.forEach((a, i) => { traceChart($('#t' + i, el), a.samples, a.unit); if (a.posture) postureChart($('#pp' + i, el), a.posture.series, thr); });
   $('#csv1', el).onclick = async () => download(await db.sessionCsv(s.id));

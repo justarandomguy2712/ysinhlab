@@ -1,4 +1,4 @@
-// Tiện ích giao diện dùng chung: mẫu HTML tự thoát ký tự, logo, thanh bước, thanh trượt minh họa, màn hình bài tập.
+// Tiện ích giao diện dùng chung: mẫu HTML tự thoát ký tự, thanh bước, thanh trượt minh họa, màn hình bài tập.
 import { motion } from './motion.js';
 
 class Raw { constructor(s) { this.s = s; } toString() { return this.s; } }
@@ -45,12 +45,6 @@ export const armName = (a) => a === 'L' ? 'Tay trái' : 'Tay phải';
 export const mins = (s) => s < 60 ? `${Math.round(s)} giây` : `${Math.round(s / 60)} phút`;
 export const srcTag = (s) => s === 'device' ? html`<span class="tag good">Đo thật</span>` : html`<span class="tag warn">Mô phỏng</span>`;
 
-// Nhận diện: logo Đại học Bách khoa Hà Nội dùng nguyên tệp ảnh gốc, chỉ đặt chiều cao để giữ đúng tỷ lệ 2:3.
-export const LOGO = '/img/logo-bach-khoa.webp';
-export const logo = (h = 48, alt = 'Logo Đại học Bách khoa Hà Nội') => html`<img class="logo" src="${LOGO}" alt="${alt}" width="${Math.round(h * 2 / 3)}" height="${h}">`;
-export const UNI = 'Đại học Bách khoa Hà Nội', UNI_EN = 'Hanoi University of Science and Technology';
-export const ACADEMIC = 'Dự án học tập thuộc lĩnh vực Kỹ thuật Y sinh. Không phải sản phẩm y tế chính thức và chưa được nhà trường chứng nhận.';
-
 // Quy trình 8 bước. done: số bước đã xong liên tiếp; links: đường dẫn cho các bước đã mở.
 export const STEPS = ['Thiết bị chuột', 'Tư thế', 'Tâm chuột', 'Phạm vi trái – phải', 'Đánh giá', 'Trò chơi', 'Kết quả', 'Bác sĩ xem'];
 const TICK = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -71,16 +65,16 @@ export class Rail {
   draw() {
     const { span, left, right, step, zero } = this.s, t = [];
     const n = Math.floor(span / step);
-    for (let i = -n; i <= n; i++) { const X = this.x(i * step), big = i % 5 === 0; t.push(`<path d="M${X} 168v${big ? 20 : 11}" stroke="${big ? '#475569' : '#94A3B8'}" stroke-width="${big ? 2 : 1.2}"/>`); }
-    const flag = (u, s) => u == null ? '' : `<path d="M${this.x(u)} 62v106" stroke="#A50D25" stroke-width="3" stroke-dasharray="7 5"/><text x="${this.x(u)}" y="50" text-anchor="middle" fill="#A50D25" font-weight="600">${s}</text>`;
-    const zone = left != null && right != null ? `<rect x="${this.x(-left)}" y="100" width="${this.x(right) - this.x(-left)}" height="50" fill="#F4C400" opacity=".28"/>` : '';
-    this.el.innerHTML = `<svg class="rail" viewBox="0 0 1000 215" role="img" aria-label="Thanh trượt và vị trí tay cầm" font-family="Be Vietnam Pro, Segoe UI, sans-serif" font-size="19">
-      <rect x="20" y="92" width="960" height="66" rx="10" fill="#EEF0F3"/><rect x="20" y="92" width="34" height="66" rx="8" fill="#CBD2DB"/><rect x="946" y="92" width="34" height="66" rx="8" fill="#CBD2DB"/>
-      ${zone}<path d="M54 112h892M54 138h892" stroke="#94A3B8" stroke-width="7"/>
-      <path d="M30 168h940" stroke="#94A3B8"/>${t.join('')}
-      ${zero ? '<path d="M500 168l-9 18h18z" fill="#20252D"/><text x="500" y="209" text-anchor="middle" fill="#20252D" font-weight="600">0</text>' : ''}
+    for (let i = -n; i <= n; i++) { const X = this.x(i * step), big = i % 5 === 0; t.push(`<path d="M${X} 168v${big ? 20 : 11}" stroke="${big ? '#4b6377' : '#8fa5b5'}" stroke-width="${big ? 2 : 1.2}"/>`); }
+    const flag = (u, s) => u == null ? '' : `<path d="M${this.x(u)} 62v106" stroke="#0b5fa8" stroke-width="3" stroke-dasharray="7 5"/><text x="${this.x(u)}" y="50" text-anchor="middle" fill="#0b5fa8" font-weight="600">${s}</text>`;
+    const zone = left != null && right != null ? `<rect x="${this.x(-left)}" y="100" width="${this.x(right) - this.x(-left)}" height="50" fill="#1d7f49" opacity=".14"/>` : '';
+    this.el.innerHTML = `<svg class="rail" viewBox="0 0 1000 215" role="img" aria-label="Thanh trượt và vị trí tay cầm" font-family="Segoe UI, sans-serif" font-size="19">
+      <rect x="20" y="92" width="960" height="66" rx="10" fill="#e4ebf0"/><rect x="20" y="92" width="34" height="66" rx="8" fill="#aebfcc"/><rect x="946" y="92" width="34" height="66" rx="8" fill="#aebfcc"/>
+      ${zone}<path d="M54 112h892M54 138h892" stroke="#8399a8" stroke-width="7"/>
+      <path d="M30 168h940" stroke="#8fa5b5"/>${t.join('')}
+      ${zero ? '<path d="M500 168l-9 18h18z" fill="#1d7f49"/><text x="500" y="209" text-anchor="middle" fill="#12633a" font-weight="600">0</text>' : ''}
       ${flag(left == null ? null : -left, 'Trái')}${flag(right, 'Phải')}
-      <g class="h"><rect x="-46" y="98" width="92" height="54" rx="9" fill="#A50D25"/><rect x="-21" y="20" width="42" height="88" rx="19" fill="#C8102E"/><path d="M-11 42h22M-11 54h22M-11 66h22" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/><path d="M0 152v14" stroke="#A50D25" stroke-width="4"/></g></svg>`;
+      <g class="h"><rect x="-46" y="98" width="92" height="54" rx="9" fill="#084a84"/><rect x="-21" y="20" width="42" height="88" rx="19" fill="#0b5fa8"/><path d="M-11 42h22M-11 54h22M-11 66h22" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/><path d="M0 152v14" stroke="#084a84" stroke-width="4"/></g></svg>`;
     this.move();
   }
 }
@@ -89,7 +83,7 @@ export class Rail {
 export class Stage {
   constructor(title) {
     this.el = document.createElement('section'); this.el.className = 'stage'; this.el.setAttribute('aria-label', title);
-    mount(this.el, html`<header><div class="row" style="gap:14px">${logo(40)}<h2>${title}</h2></div><div class="stat"></div></header><div class="bar"><i></i></div>
+    mount(this.el, html`<header><h2>${title}</h2><div class="stat"></div></header><div class="bar"><i></i></div>
       <div class="body"><div class="alert" role="alert"></div><div class="main"></div></div>
       <footer><div class="say" aria-live="polite"></div><div class="keys"></div></footer>`);
     document.body.append(this.el); document.body.style.overflow = 'hidden';

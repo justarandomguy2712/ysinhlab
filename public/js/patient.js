@@ -10,7 +10,7 @@ import { DEFS, LEVELS } from './activities.js';
 import { fmt, fmtMetric, unitOf } from './metrics.js';
 
 const go = (h) => { location.hash = h; };
-// Quy trình 8 bước: bước nào đã xong thì có dấu tích xanh, bước đang làm tô đỏ.
+// Quy trình 8 bước: bước nào đã xong thì có dấu tích xanh lá, bước đang làm tô xanh dương.
 const TESTS = ['rom', 'speed', 'control'];
 function flow() {
   const s = S.session, done = new Set();
@@ -102,12 +102,12 @@ export function assess(el) {
 export function gamePage(el) {
   if (!S.session) return go('#/p/calib');
   const pl = S.patient.plan;
-  mount(el, html`<div class="stack l">${steps(6)}<div class="stack s"><h1>Trò chơi phục hồi: Hứng quả</h1>${sessionBar()}</div>
-    <form class="card stack l"><p>Di chuyển tay cầm sang trái, sang phải để đưa giỏ đỏ đến dưới quả vàng. Hứng được 10 điểm, hứng đúng giữa giỏ 15 điểm. Quả chỉ xuất hiện trong phạm vi bạn đã hiệu chỉnh.</p>${S.posture?.method === 'camera' && thrOf(pl).monitor ? html`<p class="muted small">Webcam sẽ theo dõi tư thế trong lúc chơi và hiện ở cột bên phải, không che mục tiêu.</p>` : ''}
+  mount(el, html`<div class="stack l">${steps(6)}<div class="stack s"><h1>Thu hoạch trái cây</h1>${sessionBar()}</div>
+    <form class="card stack l"><p>Di chuyển tay cầm sang trái, sang phải để đưa giỏ đến dưới trái cây. Hứng được 10 điểm, hứng đúng giữa giỏ 15 điểm. Trái cây chỉ xuất hiện trong phạm vi bạn đã hiệu chỉnh.</p>${S.posture?.method === 'camera' && thrOf(pl).monitor ? html`<p class="muted small">Webcam sẽ theo dõi tư thế trong lúc chơi và hiện ở cột bên phải, không che mục tiêu.</p>` : ''}
       <div class="stack s"><h3>Chọn mức độ</h3><div class="grid3 pick">${[1, 2, 3].map((l) => { const off = l > pl.maxLevel; return html`<label style="${off ? 'opacity:.55;cursor:not-allowed' : ''}"><input type="radio" name="level" value="${l}" ${l === pl.level && 'checked'} ${off && 'disabled'}><span>${LEVELS[l].name}${l === pl.level && html` <span class="tag blue">Bác sĩ đề nghị</span>`}<br><span class="small muted" style="font-weight:400">${off ? 'Bác sĩ chưa mở mức này.' : LEVELS[l].desc}</span></span></label>`; })}</div></div>
       <div class="row"><button class="btn p xl" type="submit">Chơi</button><span class="muted">Thời gian: ${pl.gameSeconds} giây</span></div></form>
     <div class="row"><a class="btn" href="#/p/finish">Kết thúc buổi tập</a><a class="btn plain" href="#/p/assess">Về bài kiểm tra</a></div></div>`);
-  onSubmit($('form', el), async (f) => start({ ...DEFS.game, level: Number(f.level), intro: html`<p>Mức ${LEVELS[f.level].name.toLowerCase()}. ${LEVELS[f.level].desc}</p><p>Đường chấm dưới quả vàng chỉ nơi quả sẽ rơi. Đưa giỏ đỏ đến đó trước khi quả chạm đất. Giỏ chuyển xanh khi hứng được.</p>` }, () => location.hash === '#/p/game' && gamePage(el)));
+  onSubmit($('form', el), async (f) => start({ ...DEFS.game, level: Number(f.level), intro: html`<p>Mức ${LEVELS[f.level].name.toLowerCase()}. ${LEVELS[f.level].desc}</p><p>Đường chấm dưới trái cây chỉ nơi nó sẽ rơi. Đưa giỏ đến đó trước khi trái chạm đất.</p>` }, () => location.hash === '#/p/game' && gamePage(el)));
 }
 
 export async function finish(el) {

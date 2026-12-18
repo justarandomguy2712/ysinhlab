@@ -51,7 +51,7 @@ export function gameMetrics(samples, items) {
   };
 }
 
-export const TYPE = { rom: 'Phạm vi vận động (ROM)', speed: 'Tốc độ vận động', control: 'Kiểm soát vận động', game: 'Trò chơi Hứng quả' };
+export const TYPE = { rom: 'Phạm vi vận động (ROM)', speed: 'Tốc độ vận động', control: 'Kiểm soát vận động', game: 'Trò chơi Thu hoạch trái cây' };
 // u: dist = đơn vị độ dài, spd = đơn vị độ dài/giây. good: chiều thường được xem là cải thiện (0 = không gán chiều).
 export const METRIC = {
   rom: { l: 'Tổng phạm vi vận động', u: 'dist', good: 1 }, left: { l: 'Xa nhất sang trái', u: 'dist', good: 1 }, right: { l: 'Xa nhất sang phải', u: 'dist', good: 1 },
