@@ -1,0 +1,76 @@
+// Tính chỉ số từng bài từ chuỗi vị trí [[giây, vị trí, đoạn]] và mốc sự kiện.
+import { mean, sd, maxOf, minOf, windowOf, kinematics, analyzeReach } from './signal.js';
+
+const r = (v, d = 3) => v == null || !Number.isFinite(v) ? null : Math.round(v * 10 ** d) / 10 ** d;
+const avg = (a, k) => mean(a.map((x) => x?.[k]).filter((v) => v != null));
+// Phản hồi dưới 0,1 s là đoán trước tín hiệu, không phải phản xạ → không tính.
+const reaction = (a) => mean(a.map((x) => x?.reaction).filter((v) => v != null && v >= 0.1));
+
+export function romMetrics(samples, reps) {
+  const peaks = (side) => reps.filter((p) => p.side === side).map((p) => {
+    const x = windowOf(samples, p.t0, p.t1).map((s) => s[1]);
+    return x.length ? Math.max(0, side === 'L' ? -minOf(x) : maxOf(x)) : NaN;
+  }).filter(Number.isFinite);
+  const L = peaks('L'), R = peaks('R'), k = kinematics(samples);
+  const left = L.length ? maxOf(L) : null, right = R.length ? maxOf(R) : null, both = left != null && right != null;
+  return {
+    left: r(left), right: r(right), rom: both ? r(left + right) : null, diff: both ? r(right - left) : null,
+    leftMean: r(mean(L)), rightMean: r(mean(R)), leftSD: r(sd(L)), rightSD: r(sd(R)), reps: Math.min(L.length, R.length),
+    path: r(k.path), avgSpeed: r(k.avg), peakSpeed: r(k.peak), repsLeft: L.map((v) => r(v)), repsRight: R.map((v) => r(v)),
+  };
+}
+
+export function speedMetrics(samples, trials) {
+  const a = trials.filter((t) => t.ok).map((t) => analyzeReach(samples, t.t0, t.t1, Math.sign(t.to - t.from))).filter(Boolean);
+  return {
+    trials: trials.length, done: trials.filter((t) => t.ok).length, distance: r(avg(a, 'path')), time: r(avg(a, 'time')), avgSpeed: r(avg(a, 'avg')),
+    peakSpeed: a.length ? r(maxOf(a.map((x) => x.peak))) : null, reaction: r(reaction(a)), smoothness: r(avg(a, 'sparc')), velocityPeaks: r(avg(a, 'peaks'), 2),
+    detail: a.map((x) => ({ path: r(x.path), time: r(x.time), avg: r(x.avg), peak: r(x.peak), reaction: r(x.reaction) })),
+  };
+}
+
+export function controlMetrics(samples, trials) {
+  const hit = trials.filter((t) => t.hit), k = kinematics(samples);
+  const a = hit.map((t) => analyzeReach(samples, t.t0, t.tEnter, Math.sign(t.x - t.from))).filter(Boolean);
+  // Chỉ lấy 0,4 s cuối để không lẫn pha tay còn đang dừng lại.
+  const hold = hit.map((t) => sd(windowOf(samples, Math.max(t.tEnter, t.t1 - 0.4), t.t1).map((s) => s[1]))).filter((v) => v != null);
+  return {
+    targets: trials.length, hit: hit.length, miss: trials.length - hit.length, accuracy: trials.length ? r(100 * hit.length / trials.length, 1) : null,
+    reaction: r(reaction(a)), time: r(avg(a, 'time')), holdSD: r(mean(hold), 4), smoothness: r(avg(a, 'sparc')), velocityPeaks: r(avg(a, 'peaks'), 2),
+    path: r(k.path), avgSpeed: r(k.avg), peakSpeed: r(k.peak),
+  };
+}
+
+export function gameMetrics(samples, items) {
+  const hit = items.filter((i) => i.hit), k = kinematics(samples), x = samples.map((s) => s[1]);
+  const a = items.map((i) => analyzeReach(samples, i.t0, i.t1, Math.sign(i.x - i.from))).filter(Boolean);
+  return {
+    targets: items.length, hit: hit.length, miss: items.length - hit.length, accuracy: items.length ? r(100 * hit.length / items.length, 1) : null,
+    reaction: r(reaction(a)), left: x.length ? r(Math.max(0, -minOf(x))) : null, right: x.length ? r(Math.max(0, maxOf(x))) : null,
+    path: r(k.path), moving: r(k.moving, 1), avgSpeed: r(k.avg), peakSpeed: r(k.peak),
+  };
+}
+
+export const TYPE = { rom: 'Phạm vi vận động (ROM)', speed: 'Tốc độ vận động', control: 'Kiểm soát vận động', game: 'Trò chơi Thu hoạch trái cây' };
+// u: dist = đơn vị độ dài, spd = đơn vị độ dài/giây. good: chiều thường được xem là cải thiện (0 = không gán chiều).
+export const METRIC = {
+  rom: { l: 'Tổng phạm vi vận động', u: 'dist', good: 1 }, left: { l: 'Xa nhất sang trái', u: 'dist', good: 1 }, right: { l: 'Xa nhất sang phải', u: 'dist', good: 1 },
+  diff: { l: 'Chênh lệch phải − trái', u: 'dist', good: 0 }, leftSD: { l: 'Độ lệch chuẩn bên trái', u: 'dist', good: 0 }, rightSD: { l: 'Độ lệch chuẩn bên phải', u: 'dist', good: 0 },
+  reps: { l: 'Số lần lặp', u: 'lần', d: 0, good: 0 }, distance: { l: 'Quãng đường mỗi lượt', u: 'dist', good: 0 }, time: { l: 'Thời gian hoàn thành', u: 's', d: 2, good: -1 },
+  avgSpeed: { l: 'Tốc độ trung bình', u: 'spd', good: 1 }, peakSpeed: { l: 'Tốc độ lớn nhất', u: 'spd', good: 1 },
+  done: { l: 'Số lượt hoàn thành', u: 'lượt', d: 0, good: 0 }, hit: { l: 'Mục tiêu hoàn thành', u: 'lần', d: 0, good: 0 }, miss: { l: 'Mục tiêu bỏ lỡ', u: 'lần', d: 0, good: 0 },
+  accuracy: { l: 'Độ chính xác', u: '%', d: 0, good: 1 }, reaction: { l: 'Thời gian phản hồi', u: 's', d: 2, good: -1 },
+  holdSD: { l: 'Dao động khi giữ đích', u: 'dist', d: 3, good: -1, hint: 'Độ lệch chuẩn vị trí trong 0,4 giây cuối khi giữ ở đích. Càng nhỏ càng ổn định.' },
+  smoothness: { l: 'Độ mượt (SPARC)', u: '', d: 2, good: 1, hint: 'Luôn âm. Càng gần 0, chuyển động càng mượt.' },
+  path: { l: 'Tổng quãng đường', u: 'dist', good: 0 }, moving: { l: 'Thời gian tay chuyển động', u: 's', d: 0, good: 0 },
+};
+export const SHOW = {
+  rom: ['rom', 'left', 'right', 'diff', 'reps', 'leftSD', 'rightSD'],
+  speed: ['avgSpeed', 'peakSpeed', 'distance', 'time', 'reaction', 'smoothness', 'done'],
+  control: ['accuracy', 'hit', 'miss', 'reaction', 'holdSD', 'smoothness'],
+  game: ['hit', 'miss', 'accuracy', 'reaction', 'path', 'avgSpeed', 'peakSpeed', 'moving'],
+};
+export const unitOf = (key, unit) => { const u = METRIC[key].u, b = unit === 'cm' ? 'cm' : 'count'; return u === 'dist' ? b : u === 'spd' ? b + '/s' : u; };
+export const fmt = (v, d = 1) => v == null ? '—' : Number(v).toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
+export const digits = (key, unit) => { const m = METRIC[key]; return (m.u === 'dist' || m.u === 'spd') && unit !== 'cm' ? 0 : m.d ?? 1; };
+export const fmtMetric = (key, v, unit) => fmt(v, digits(key, unit));

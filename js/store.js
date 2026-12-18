@@ -1,0 +1,181 @@
+// Kho dữ liệu trong LocalStorage của trình duyệt. Không có máy chủ, không gửi gì qua mạng.
+//   armotion.db            tài khoản, hồ sơ, buổi tập, chỉ số, nhận xét
+//   armotion.samples.<id>  chuỗi vị trí của từng bài, thưa về 20 mẫu/giây để tiết kiệm chỗ
+// Lưu ý: ai dùng được trình duyệt này đều có thể đọc dữ liệu. Đăng nhập chỉ để tách giao diện hai vai trò.
+
+const KEY = 'armotion.db', SAMPLES = 'armotion.samples.', USER = 'armotion.user';
+const LIMIT = 5 * 1024 * 1024; // Chrome và Edge cho khoảng 5 triệu ký tự mỗi trang
+const STEP = 0.05;
+export const DEFAULT_PLAN = { level: 1, maxLevel: 1, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60 };
+
+const fail = (m) => { throw new Error(m); };
+const now = () => new Date().toISOString();
+const read = () => JSON.parse(localStorage.getItem(KEY));
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { fail('Bộ nhớ trình duyệt đã đầy. Vào tài khoản bác sĩ → Dữ liệu để sao lưu, rồi xóa bớt hồ sơ cũ.'); } };
+const write = (d) => put(KEY, d);
+const keys = () => Object.keys(localStorage).filter((k) => k === KEY || k.startsWith(SAMPLES));
+
+// Kiểm tra dữ liệu nhập
+const text = (v, max, label, need = true) => { v = String(v ?? '').trim(); if (need && !v) fail(`Thiếu ${label}.`); if (v.length > max) fail(`${label} quá dài.`); return v; };
+const int = (v, lo, hi, label) => { const n = Number(v); if (!Number.isInteger(n) || n < lo || n > hi) fail(`${label} phải từ ${lo} đến ${hi}.`); return n; };
+const infoOf = (b) => ({ name: text(b.name, 80, 'họ tên'), birth_year: b.birth_year ? int(b.birth_year, 1900, new Date().getFullYear(), 'Năm sinh') : null, sex: b.sex || '', arm: b.arm === 'L' ? 'L' : 'R', condition: text(b.condition, 1000, 'Ghi chú lâm sàng', false) });
+const planOf = (b) => {
+  const level = int(b.level, 1, 3, 'Mức độ'), maxLevel = int(b.maxLevel, 1, 3, 'Mức độ tối đa');
+  if (level > maxLevel) fail('Mức độ đề nghị không được vượt quá mức độ tối đa.');
+  return { level, maxLevel, romReps: int(b.romReps, 1, 10, 'Số lần ROM'), speedTrials: int(b.speedTrials, 2, 20, 'Số lượt tốc độ'), controlTargets: int(b.controlTargets, 4, 40, 'Số mục tiêu'), gameSeconds: int(b.gameSeconds, 30, 300, 'Thời gian trò chơi') };
+};
+
+// Mật khẩu chỉ lưu dạng băm
+const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+async function hashOf(password, salt) {
+  const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(password), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode(salt), iterations: 100000 }, k, 256));
+}
+const secret = async (password) => { const salt = hex(crypto.getRandomValues(new Uint8Array(16))); return { salt, hash: await hashOf(password, salt) }; };
+
+const pub = ({ salt, hash, demo, ...u }) => u;
+const me = (u) => u ? { user: { id: u.id, role: u.role, name: u.name, username: u.username }, patient: u.role === 'patient' ? pub(u) : null } : { user: null, patient: null };
+const current = (d) => d.users.find((u) => u.id === Number(sessionStorage.getItem(USER)));
+const need = (d, role) => { const u = current(d); if (!u || u.role !== role) fail('Tài khoản không có quyền thực hiện thao tác này.'); return u; };
+// Bệnh nhân chỉ xem chính mình; bác sĩ chỉ xem bệnh nhân mình phụ trách.
+const patientIn = (d, id) => { const me = current(d), p = d.users.find((u) => u.id === Number(id) && u.role === 'patient'); if (!me || !p || (me.role === 'patient' ? p.id !== me.id : p.doctor_id !== me.id)) fail('Không tìm thấy bệnh nhân.'); return p; };
+const sessionIn = (d, id) => { const s = d.sessions.find((x) => x.id === Number(id)); if (!s) fail('Không tìm thấy buổi tập.'); patientIn(d, s.patient_id); return s; };
+const openIn = (d, id) => { need(d, 'patient'); const s = sessionIn(d, id); if (s.ended) fail('Buổi tập đã kết thúc. Hãy bắt đầu buổi mới.'); return s; };
+const notesIn = (d, pid) => d.notes.filter((n) => n.patient_id === pid && (current(d).role === 'doctor' || n.shared)).toReversed();
+const byTime = (a, b) => a.started < b.started ? -1 : 1;
+
+/** Giữ một mẫu mỗi 0,05 s, luôn giữ mẫu đầu của mỗi đoạn ghi. Chỉ số đã được tính từ dữ liệu đầy đủ trước đó. */
+export function thin(samples) {
+  const out = []; let last = -Infinity, seg;
+  for (const [t, x, g = 0] of samples) if (g !== seg || t - last >= STEP - 1e-6) { out.push([Math.round(t * 100) / 100, Math.round(x * 100) / 100, g]); last = t; seg = g; }
+  return out;
+}
+
+async function insertUser(d, u, password) {
+  const username = text(u.username, 60, 'tên đăng nhập');
+  if (!/^[\w.-]{3,}$/.test(username)) fail('Tên đăng nhập cần ít nhất 3 ký tự, chỉ gồm chữ không dấu, số, dấu chấm hoặc gạch.');
+  if (String(password ?? '').length < 8) fail('Mật khẩu cần ít nhất 8 ký tự.');
+  if (d.users.some((x) => x.username.toLowerCase() === username.toLowerCase())) fail('Tên đăng nhập đã được sử dụng.');
+  const id = ++d.seq, row = { ...u, id, username, ...await secret(password) };
+  if (u.role === 'patient') Object.assign(row, { code: 'BN' + String(id).padStart(4, '0'), consent_at: u.consent_at ?? null, plan: { ...DEFAULT_PLAN, ...u.plan } });
+  d.users.push(row); return row;
+}
+function insertSession(d, s) {
+  const id = ++d.seq, started = s.started ?? now(), n = d.sessions.length + 1;
+  const row = { id, code: `BT${started.slice(2, 10).replaceAll('-', '')}-${String(n).padStart(4, '0')}`, ended: null, note: '', calibrations: [], activities: [], ...s, started };
+  while (d.sessions.some((x) => x.code === row.code)) row.code = row.code.replace(/\d+$/, (v) => String(Number(v) + 1).padStart(4, '0'));
+  d.sessions.push(row); return row;
+}
+function insertActivity(d, s, { samples, ...a }, at = now()) {
+  const id = ++d.seq; put(SAMPLES + id, thin(samples));
+  s.activities.push({ id, at, ...a, complete: a.complete ? 1 : 0 }); return id;
+}
+const dropSamples = (s) => s.activities.forEach((a) => localStorage.removeItem(SAMPLES + a.id));
+
+const csv = (rows) => '﻿' + rows.map((r) => r.map((v) => /[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v).join(',')).join('\r\n');
+const SRC = { device: 'do_that', simulated: 'mo_phong' };
+const metricCsv = (p, ss) => csv([['ma_benh_nhan', 'ma_buoi', 'ngay_gio', 'nguon_du_lieu', 'ben_tay', 'bai', 'hoan_tat', 'muc_do', 'thoi_luong_s', 'chi_so', 'gia_tri', 'don_vi_do_dai'],
+  ...ss.flatMap((s) => s.activities.flatMap((x) => [...Object.entries(x.metrics).filter(([, v]) => v === null || typeof v === 'number'), ...(x.score != null ? [['score', x.score]] : [])]
+    .map(([k, v]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', x.unit])))]);
+
+export const db = {
+  /** Lần đầu mở trên trình duyệt này: tạo tài khoản và dữ liệu trình diễn. */
+  async init() {
+    if (localStorage.getItem(KEY)) return;
+    const { seed } = await import('./seed.js'), d = { version: 1, seq: 0, users: [], devices: [], sessions: [], notes: [] };
+    await seed(d, { insertUser, insertSession, insertActivity }); write(d);
+  },
+
+  // Tài khoản
+  async me() { return me(current(read())); },
+  async demoAccounts() { return read().users.filter((u) => u.demo).map((u) => ({ username: u.username, name: u.name, role: u.role })); },
+  async login({ username, password }) {
+    const u = read().users.find((x) => x.username.toLowerCase() === String(username).trim().toLowerCase());
+    if (!u || await hashOf(String(password), u.salt) !== u.hash) fail('Tên đăng nhập hoặc mật khẩu không đúng.');
+    sessionStorage.setItem(USER, u.id); globalThis.navigator?.storage?.persist?.().catch(() => {});
+    return me(u);
+  },
+  async logout() { sessionStorage.removeItem(USER); },
+  async changePassword({ current: old, next }) {
+    const id = current(read())?.id, find = (d) => d.users.find((x) => x.id === id), u = find(read());
+    if (!u || await hashOf(String(old), u.salt) !== u.hash) fail('Mật khẩu hiện tại không đúng.');
+    if (String(next).length < 8) fail('Mật khẩu mới cần ít nhất 8 ký tự.');
+    const s = await secret(next), d = read(); Object.assign(find(d), s, { demo: false }); write(d);
+  },
+  async consent() { const d = read(), u = need(d, 'patient'); u.consent_at = now(); write(d); return me(u); },
+
+  // Hiệu chuẩn thước đo của thiết bị
+  async device() { return read().devices.at(-1) ?? null; },
+  async saveDevice(x) {
+    if (!(x.countsPerCm > 1 && x.countsPerCm < 1e5) || !(x.cv >= 0 && x.cv <= 5) || x.raw !== true) fail('Kết quả hiệu chuẩn không đạt, không thể lưu.');
+    const d = read(); d.devices.push({ ...x, name: text(x.name, 80, 'tên thiết bị'), id: ++d.seq, at: now() }); write(d);
+  },
+
+  // Buổi tập
+  async startSession({ arm, source, device, calibration }) {
+    const d = read(), u = need(d, 'patient'); if (!u.consent_at) fail('Cần đồng ý thu thập dữ liệu trước khi bắt đầu.');
+    const s = insertSession(d, { patient_id: u.id, arm, source, device }); s.calibrations.push({ id: ++d.seq, at: now(), data: calibration }); write(d);
+    return { id: s.id, code: s.code };
+  },
+  async addCalibration(sid, data) { const d = read(); openIn(d, sid).calibrations.push({ id: ++d.seq, at: now(), data }); write(d); },
+  async addActivity(sid, a) {
+    const d = read(), s = openIn(d, sid);
+    if (a.type === 'game' && a.level > need(d, 'patient').plan.maxLevel) fail('Mức độ vượt quá giới hạn bác sĩ đã thiết lập.');
+    const id = insertActivity(d, s, a);
+    try { write(d); } catch (e) { localStorage.removeItem(SAMPLES + id); throw e; }
+  },
+  async endSession(sid, note) { const d = read(); need(d, 'patient'); const s = sessionIn(d, sid); s.ended ??= now(); if (note) s.note = text(note, 1000, 'Ghi chú'); write(d); },
+  async session(id) {
+    const d = read(), s = sessionIn(d, id), p = patientIn(d, s.patient_id);
+    s.activities.forEach((a) => { a.samples = JSON.parse(localStorage.getItem(SAMPLES + a.id)) || []; });
+    return { session: s, patient: pub(p), notes: notesIn(d, p.id).filter((n) => n.session_id === s.id) };
+  },
+
+  // Bệnh nhân
+  async patients() {
+    const d = read(), u = need(d, 'doctor');
+    return d.users.filter((p) => p.doctor_id === u.id).map((p) => { const ss = d.sessions.filter((s) => s.patient_id === p.id).sort(byTime); return { ...pub(p), sessions: ss.length, last: ss.at(-1)?.started }; }).sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  },
+  async patient(id) { const d = read(), p = patientIn(d, id); return { patient: pub(p), sessions: d.sessions.filter((s) => s.patient_id === p.id).sort(byTime), notes: notesIn(d, p.id) }; },
+  async addPatient(f) { const d = read(), u = need(d, 'doctor'), row = await insertUser(d, { role: 'patient', doctor_id: u.id, username: f.username, ...infoOf(f) }, f.password); write(d); return { id: row.id }; },
+  async updatePlan(id, plan) { const d = read(); need(d, 'doctor'); patientIn(d, id).plan = planOf(plan); write(d); },
+  async updateInfo(id, info) { const d = read(); need(d, 'doctor'); Object.assign(patientIn(d, id), infoOf(info)); write(d); },
+  async deletePatient(id) {
+    const d = read(); need(d, 'doctor'); const p = patientIn(d, id); d.sessions.filter((s) => s.patient_id === p.id).forEach(dropSamples);
+    d.sessions = d.sessions.filter((s) => s.patient_id !== p.id); d.notes = d.notes.filter((n) => n.patient_id !== p.id); d.users = d.users.filter((u) => u.id !== p.id); write(d);
+  },
+  async addNote(pid, f) {
+    const d = read(), u = need(d, 'doctor'), p = patientIn(d, pid), sid = f.session_id ? sessionIn(d, f.session_id).id : null;
+    d.notes.push({ id: ++d.seq, patient_id: p.id, session_id: sid, doctor: u.name, at: now(), text: text(f.text, 4000, 'nội dung nhận xét'), shared: f.shared ? 1 : 0 }); write(d);
+  },
+  async overview() {
+    const d = read(), u = need(d, 'doctor'), ps = new Map(d.users.filter((p) => p.doctor_id === u.id).map((p) => [p.id, p.name])), ss = d.sessions.filter((s) => ps.has(s.patient_id)).sort(byTime).reverse();
+    return { totals: { patients: ps.size, sessions: ss.length, real: ss.filter((s) => s.source === 'device').length, seconds: ss.flatMap((s) => s.activities).reduce((a, x) => a + x.duration, 0) }, recent: ss.slice(0, 8).map((s) => ({ ...s, patient: ps.get(s.patient_id) })) };
+  },
+
+  // Xuất tệp: trả về [tên tệp, nội dung]
+  async patientCsv(id) { const { patient: p, sessions } = await db.patient(id); return [`${p.code}_tat-ca-buoi.csv`, metricCsv(p, sessions)]; },
+  async sessionCsv(id) { const { patient: p, session: s } = await db.session(id); return [`${p.code}_${s.code}_chi-so.csv`, metricCsv(p, [s])]; },
+  async motionCsv(id) {
+    const { patient: p, session: s } = await db.session(id);
+    return [`${p.code}_${s.code}_chuyen-dong.csv`, csv([['ma_benh_nhan', 'ma_buoi', 'nguon_du_lieu', 'bai', 'thoi_gian_s', 'vi_tri', 'don_vi', 'doan_ghi'], ...s.activities.flatMap((a) => a.samples.map(([t, x, g]) => [p.code, s.code, SRC[s.source], a.type, t, x, a.unit, g]))])];
+  },
+
+  // Sao lưu
+  usage() { const used = Object.keys(localStorage).reduce((n, k) => n + k.length + localStorage.getItem(k).length, 0); return { used, limit: LIMIT }; },
+  async backup() {
+    need(read(), 'doctor'); const t = new Date(), z = (n) => String(n).padStart(2, '0');
+    return [`armotion_sao-luu_${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())}.json`, JSON.stringify({ app: 'armotion', version: 1, data: Object.fromEntries(keys().map((k) => [k, JSON.parse(localStorage.getItem(k))])) })];
+  },
+  async restore(json) {
+    need(read(), 'doctor'); let b; try { b = JSON.parse(json); } catch { fail('Tệp không đọc được. Hãy chọn tệp sao lưu .json của ARMOTION.'); }
+    const d = b?.app === 'armotion' && b.version === 1 && b.data?.[KEY];
+    if (!d || !['users', 'sessions', 'devices', 'notes'].every((k) => Array.isArray(d[k])) || !d.users.some((u) => u.role === 'doctor')) fail('Đây không phải tệp sao lưu của ARMOTION.');
+    const old = keys().map((k) => [k, localStorage.getItem(k)]), clear = () => keys().forEach((k) => localStorage.removeItem(k));
+    clear();
+    try { for (const [k, v] of Object.entries(b.data)) if (k === KEY || k.startsWith(SAMPLES)) put(k, v); }
+    catch (e) { clear(); old.forEach(([k, v]) => localStorage.setItem(k, v)); throw e; } // không đủ chỗ: trả lại như cũ
+    sessionStorage.clear();
+  },
+  async reset() { need(read(), 'doctor'); keys().forEach((k) => localStorage.removeItem(k)); sessionStorage.clear(); await db.init(); },
+};
