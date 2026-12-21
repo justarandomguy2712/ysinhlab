@@ -9,6 +9,18 @@ ARMOTION, viết tắt của Arm Movement Assessment & Rehabilitation, là hệ 
 
 > Đây là **dự án học tập thuộc lĩnh vực Kỹ thuật Y sinh**, không phải sản phẩm y tế chính thức. Hệ thống **không tự động chẩn đoán**. Các ngưỡng vận động và tư thế là ngưỡng kỹ thuật để thử nghiệm, chưa được kiểm chứng lâm sàng.
 
+## Thư mục dự án
+
+Trên máy chính, dự án nằm trong thư mục:
+
+```
+C:\Users\manhh\OneDrive\Documents\ARMOTION
+```
+
+Thư mục này thuộc Documents nên được OneDrive tự sao lưu. Mã nguồn còn được lưu trên GitHub tại https://github.com/justarandomguy2712/ysinhlab. Trang web đang chạy tại https://labysinh.vercel.app.
+
+Một số tệp chỉ có trong thư mục trên máy, không có trên GitHub. Đó là `du-lieu-cu.json`, thư mục `data` chứa dữ liệu cũ và thư mục ẩn `.vercel` giữ kết nối với Vercel. Khi chép dự án sang chỗ khác, hãy chép nguyên cả thư mục để không mất các tệp này.
+
 ## Chạy trên máy
 
 Cần cài [Node.js](https://nodejs.org) từ phiên bản 18 trở lên. Không cần chạy `npm install` vì dự án không dùng thư viện cài thêm.
@@ -135,4 +147,14 @@ Dự án chỉ dùng HTML, CSS và JavaScript thuần, không dùng React, TypeS
 
 ## Đưa lên mạng
 
-Xem [DEPLOY.md](DEPLOY.md).
+Muốn cập nhật trang web sau khi sửa, mở PowerShell rồi chạy:
+
+```powershell
+cd "C:\Users\manhh\OneDrive\Documents\ARMOTION"
+```
+
+```powershell
+npx --yes vercel@latest deploy --prod --yes
+```
+
+Hướng dẫn đầy đủ, gồm cả cách đưa lên lần đầu và cách kiểm tra webcam, có trong [DEPLOY.md](DEPLOY.md).
