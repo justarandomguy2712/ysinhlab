@@ -221,6 +221,14 @@ flowchart LR
 
 Cứ hình dung giống như làm một cuốn sách. Máy tính của người phụ trách là bàn viết bản thảo. GitHub là tủ cất bản thảo, mỗi lần cất vào đều có ghi chú lại đã sửa gì, nên lúc nào cũng xem lại hoặc lấy lại được bản cũ. Vercel là nhà in kiêm hiệu sách: khi bản mới được gửi sang, nó sẽ xuất hiện ngay tại địa chỉ labysinh.vercel.app cho mọi người dùng.
 
+Bản thảo đó nằm trên máy của người phụ trách, trong thư mục:
+
+```
+C:\Users\manhh\OneDrive\Documents\ARMOTION
+```
+
+Thư mục này nằm trong Documents nên OneDrive tự sao lưu lên mạng. Nếu máy hỏng thì vẫn lấy lại được từ OneDrive hoặc từ GitHub. Các bước đăng lên Vercel được ghi trong tệp `DEPLOY.md`.
+
 Mỗi lần cập nhật trang web, dữ liệu đã lưu trong trình duyệt của người dùng vẫn còn nguyên.
 
 ## Gặp sự cố thì làm sao?
@@ -236,7 +244,7 @@ Mỗi lần cập nhật trang web, dữ liệu đã lưu trong trình duyệt c
 
 ## Trong dự án có những gì?
 
-Phần này để biết thôi, không cần sửa gì cả.
+Phần này để biết thôi, không cần sửa gì cả. Tất cả nằm trong thư mục `C:\Users\manhh\OneDrive\Documents\ARMOTION` đã nói ở trên.
 
 | Thư mục hoặc tệp | Chứa gì |
 |---|---|
