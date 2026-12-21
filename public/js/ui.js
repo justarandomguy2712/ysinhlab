@@ -135,4 +135,4 @@ export class Stage {
     this.onclose?.();
   }
 }
-export const SIM_KEYS = ['← →', 'di chuyển tay cầm mô phỏng (↓ về giữa)'];
+export const SIM_KEYS = ['← → ↑ ↓', 'di chuyển tay cầm mô phỏng, Home về giữa'];

@@ -24,6 +24,38 @@ export class DeadZone {
   }
 }
 
+/** Vùng chết hai chiều: giống DeadZone nhưng xét khoảng cách trên mặt phẳng.
+ *  Rung nhỏ quanh chỗ đứng yên bị bỏ qua; khi đã vượt dz thì trả lại đúng vị trí thô,
+ *  nên những chuyển động nhỏ có chủ đích vẫn được ghi nhận đầy đủ. */
+export class DeadZone2 {
+  constructor(dz = 2, stillMs = 300) { this.dz = dz; this.stillMs = stillMs; this.reset(0, 0, 0); }
+  reset(x, y, t) { this.x = this.rx = x; this.y = this.ry = y; this.refT = t; this.still = true; }
+  update(x, y, t) {
+    if (this.still) {
+      if (Math.hypot(x - this.x, y - this.y) > this.dz) { this.still = false; this.x = this.rx = x; this.y = this.ry = y; this.refT = t; }
+    } else {
+      this.x = x; this.y = y;
+      if (Math.hypot(x - this.rx, y - this.ry) > this.dz) { this.rx = x; this.ry = y; this.refT = t; }
+      else if (t - this.refT >= this.stillMs) this.still = true;
+    }
+    return { x: this.x, y: this.y };
+  }
+}
+
+/** Đo quãng đường hai chiều theo từng sự kiện chuột, không phụ thuộc tốc độ vẽ màn hình.
+ *  deltaX_cm = dX / Kx, deltaY_cm = dY / Ky, deltaS = √(deltaX_cm² + deltaY_cm²), S = tổng deltaS.
+ *  Vị trí đi qua vùng chết trước khi cộng, nên rung tại chỗ không bị tính là quãng đường. */
+export class PathMeter {
+  constructor() { this.dz = new DeadZone2(); this.k = [1, 1]; this.path = 0; this.zero(0); }
+  zero(t) { this.xy = { x: 0, y: 0 }; this.dz.reset(0, 0, t); }
+  /** rx, ry: vị trí thô cộng dồn tính bằng count. */
+  feed(rx, ry, t) {
+    const p = this.xy, o = this.dz.update(rx, ry, t);
+    if (o.x !== p.x || o.y !== p.y) { this.path += Math.hypot((o.x - p.x) / this.k[0], (o.y - p.y) / this.k[1]); this.xy = o; }
+  }
+  vec() { return { x: this.xy.x / this.k[0], y: this.xy.y / this.k[1] }; }
+}
+
 /** Đánh giá tín hiệu khi tay cầm đứng yên. samples: [[giây, count]]. limit: dao động đỉnh–đỉnh tối đa (count). */
 export function stability(samples, limit) {
   const x = samples.map((s) => s[1]);
@@ -38,6 +70,13 @@ export function stability(samples, limit) {
   const continuous = activity > 0.6 && p2p > limit / 3;
   const ok = p2p <= limit && Math.abs(drift) <= limit / 2 && !continuous;
   return { ok, p2p, drift, activity, continuous, deadZone: Math.max(2, Math.ceil(p2p * 1.25)), grade: !ok ? 'fail' : p2p <= limit / 3 ? 'good' : 'fair' };
+}
+
+/** Độ ổn định trên cả hai trục. samples: [[giây, x, y]]. Đạt khi cả hai trục cùng đạt. */
+export function stability2(samples, limit) {
+  const a = stability(samples.map((s) => [s[0], s[1]]), limit), b = stability(samples.map((s) => [s[0], s[2]]), limit);
+  const rank = { good: 0, fair: 1, fail: 2 }, grade = rank[a.grade] >= rank[b.grade] ? a.grade : b.grade;
+  return { ok: a.ok && b.ok, p2p: Math.max(a.p2p, b.p2p), drift: Math.hypot(a.drift, b.drift), continuous: a.continuous || b.continuous, deadZone: Math.max(a.deadZone, b.deadZone), grade, x: a, y: b };
 }
 
 /** Nội suy tuyến tính về lưới thời gian đều. */

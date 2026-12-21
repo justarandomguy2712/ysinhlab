@@ -4,7 +4,9 @@
 //   – Mọi khoảng cách chuẩn hóa theo độ rộng hai vai. Đây là tỷ lệ trên ảnh 2D, KHÔNG phải số đo giải phẫu,
 //     và không quy đổi ra cm.
 
-export const LM = { nose: 0, leftEye: 2, rightEye: 5, leftEar: 7, rightEar: 8, leftShoulder: 11, rightShoulder: 12, leftElbow: 13, rightElbow: 14, leftHip: 23, rightHip: 24 };
+import { jointAngle } from './geometry.js';
+
+export const LM = { nose: 0, leftEye: 2, rightEye: 5, leftEar: 7, rightEar: 8, leftShoulder: 11, rightShoulder: 12, leftElbow: 13, rightElbow: 14, leftWrist: 15, rightWrist: 16, leftHip: 23, rightHip: 24 };
 export const VIS = 0.5;          // độ tin cậy tối thiểu của một điểm
 export const MIN_WIDTH = 0.12;   // vai hẹp hơn 12% chiều cao khung: người ở quá xa, số đo không đủ tin cậy
 export const DARK = 0.16;        // độ sáng trung bình dưới mức này: ánh sáng chưa đủ
@@ -185,4 +187,21 @@ export function combine(list) {
     validRatio: total ? r1(100 * valid / total) : null, okRatio: valid ? r1(100 * sum('okTime') / valid) : null,
     meanHeadTilt: w('meanHeadTilt'), meanShoulder: w('meanShoulder'), devTilt: w('devTilt'), devShoulder: w('devShoulder'), devOffset: w('devOffset'),
   };
+}
+
+/**
+ * Ước lượng góc khuỷu tay trên ảnh 2D từ ba điểm vai, khuỷu tay, cổ tay của một bên tay.
+ * side: 'L' tay trái, 'R' tay phải của người bệnh. 180° là tay duỗi thẳng.
+ * Thiếu bất kỳ điểm nào thì không trả về số đo. Đây là góc nhìn thấy trên ảnh, không phải góc khớp 3D
+ * và không đo được động tác xoay sấp – ngửa cẳng tay.
+ */
+export function elbowOf(lm, side, aspect = 4 / 3) {
+  if (!lm?.length) return { valid: false, reason: 'Không nhận diện được người trong khung hình.' };
+  const ids = side === 'L' ? [LM.leftShoulder, LM.leftElbow, LM.leftWrist] : [LM.rightShoulder, LM.rightElbow, LM.rightWrist];
+  const P = (i) => { const p = lm[i]; return p ? { x: (1 - p.x) * aspect, y: p.y, v: p.visibility ?? 0, inside: p.x >= 0 && p.x <= 1 && p.y >= 0 && p.y <= 1 } : null; };
+  const [s, e, w] = ids.map(P), seen = (p) => !!p && p.v >= VIS && p.inside, pts = { shoulder: s, elbow: e, wrist: w };
+  const miss = [[s, 'vai'], [e, 'khuỷu tay'], [w, 'cổ tay']].filter(([p]) => !seen(p)).map(([, n]) => n);
+  if (miss.length) return { valid: false, pts, reason: `Chưa thấy rõ ${miss.join(', ')} bên ${side === 'L' ? 'trái' : 'phải'}. Hãy chỉnh camera để thấy trọn cánh tay từ vai đến cổ tay.` };
+  if (Math.hypot(s.x - e.x, s.y - e.y) < 0.03 || Math.hypot(w.x - e.x, w.y - e.y) < 0.03) return { valid: false, pts, reason: 'Cánh tay quá nhỏ trong khung hình. Hãy ngồi gần camera hơn.' };
+  return { valid: true, pts, angle: jointAngle(s, e, w) };
 }

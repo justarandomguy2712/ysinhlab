@@ -1,6 +1,9 @@
 // Kho dữ liệu trong LocalStorage của trình duyệt. Không có máy chủ, không gửi gì qua mạng.
 //   armotion.db            tài khoản, hồ sơ, buổi tập, chỉ số, nhận xét
-//   armotion.samples.<id>  chuỗi vị trí của từng bài [giây, vị trí sau vùng chết, đoạn, vị trí thô], thưa về 20 mẫu/giây
+//   armotion.samples.<id>  chuỗi vị trí của từng bài, thưa về 20 mẫu/giây:
+//                            bài một chiều [giây, vị trí sau vùng chết, đoạn, vị trí thô]
+//                            bài hai chiều [giây, x, y, đoạn], trục y dương là đi lên
+//                            góc khuỷu tay [giây, góc hoặc null khi không nhận diện đủ điểm]
 //   armotion.samples.<id>p chuỗi tư thế của bài đó (2 mẫu/giây), chỉ khi người dùng đồng ý lưu chỉ số tư thế
 // Lưu ý: ai dùng được trình duyệt này đều có thể đọc dữ liệu. Đăng nhập chỉ để tách giao diện hai vai trò.
 
@@ -62,6 +65,15 @@ export function thin(samples) {
   return out;
 }
 
+/** Bản hai chiều của thin(): [giây, x, y, đoạn]. */
+export function thinXY(samples) {
+  const out = [], q = (v) => Math.round(v * 1000) / 1000; let last = -Infinity, seg;
+  for (const [t, x, y, g = 0] of samples) if (g !== seg || t - last >= STEP - 1e-6) { out.push([q(t), q(x), q(y), g]); last = t; seg = g; }
+  return out;
+}
+const pack = (a, samples) => a.format === 'xy' ? thinXY(samples) : a.format === 'angle' ? samples : thin(samples);
+export const GAMES = ['game', 'circleGame', 'zigzagGame'];
+
 async function insertUser(d, u, password) {
   const username = text(u.username, 60, 'tên đăng nhập');
   if (!/^[\w.-]{3,}$/.test(username)) fail('Tên đăng nhập cần ít nhất 3 ký tự, chỉ gồm chữ không dấu, số, dấu chấm hoặc gạch.');
@@ -78,7 +90,7 @@ function insertSession(d, s) {
   d.sessions.push(row); return row;
 }
 function insertActivity(d, s, { samples, posture, ...a }, at = now()) {
-  const id = ++d.seq; put(SAMPLES + id, thin(samples));
+  const id = ++d.seq; put(SAMPLES + id, pack(a, samples));
   if (posture?.series) put(SAMPLES + id + 'p', posture.series);
   s.activities.push({ id, at, ...a, ...(posture && { posture: { summary: posture.summary, monitored: true } }), complete: a.complete ? 1 : 0 }); return id;
 }
@@ -88,8 +100,9 @@ const csv = (rows) => '﻿' + rows.map((r) => r.map((v) => /[",\n]/.test(String(
 const SRC = { device: 'do_that', simulated: 'mo_phong' };
 const metricCsv = (p, ss) => csv([['ma_benh_nhan', 'ma_buoi', 'ngay_gio', 'nguon_du_lieu', 'ben_tay', 'bai', 'hoan_tat', 'muc_do', 'thoi_luong_s', 'chi_so', 'gia_tri', 'don_vi_do_dai'],
   ...ss.flatMap((s) => s.activities.flatMap((x) => [...Object.entries(x.metrics).filter(([, v]) => v === null || typeof v === 'number'), ...(x.score != null ? [['score', x.score]] : [])]
+    .concat(Object.entries(x.config || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => ['cau_hinh_' + k, v]))
     .concat(Object.entries(x.posture?.summary || {}).map(([k, v]) => ['tu_the_' + k, v]))
-    .map(([k, v]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', k.startsWith('tu_the_') ? '' : x.unit])))]);
+    .map(([k, v]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', k.startsWith('tu_the_') ? '' : x.unit ?? ''])))]);
 
 export const db = {
   /** Lần đầu mở trên trình duyệt này: tạo tài khoản và dữ liệu trình diễn. */
@@ -119,9 +132,23 @@ export const db = {
 
   // Hiệu chuẩn thước đo của thiết bị
   async device() { return read().devices.at(-1) ?? null; },
+  /** Trục X lưu thành bản ghi mới và bỏ hiệu chuẩn Y cũ, vì đổi chuột hoặc DPI làm cả hai trục thay đổi.
+   *  Trục Y được ghép vào bản ghi trục X gần nhất. */
   async saveDevice(x) {
     if (!(x.countsPerCm > 1 && x.countsPerCm < 1e5) || !(x.cv >= 0 && x.cv <= 5) || x.raw !== true) fail('Kết quả hiệu chuẩn không đạt, không thể lưu.');
-    const d = read(); d.devices.push({ ...x, name: text(x.name, 80, 'tên thiết bị'), id: ++d.seq, at: now() }); write(d);
+    const d = read(), prev = d.devices.at(-1), name = text(x.name, 80, 'tên thiết bị'), at = now();
+    if (x.axis === 'y') {
+      if (!prev?.countsPerCm) fail('Cần hiệu chuẩn trục X trước khi hiệu chuẩn trục Y.');
+      if (Math.abs(prev.dpr - x.dpr) > 0.01) fail('Mức thu phóng trình duyệt khác lúc hiệu chuẩn trục X. Hãy hiệu chuẩn lại trục X trước.');
+      d.devices.push({ ...prev, name, id: ++d.seq, ky: x.countsPerCm, cvY: x.cv, distanceY: x.distance, trialsY: x.trials, atY: at, verify: (prev.verify || []).filter((v) => v.axis === 'x') });
+    } else d.devices.push({ name, countsPerCm: x.countsPerCm, cv: x.cv, raw: true, dpr: x.dpr, distance: x.distance, trials: x.trials, id: ++d.seq, at });
+    write(d);
+  },
+  /** Kết quả kiểm tra độ chính xác bằng một khoảng cách khác đã biết trên thước. Giữ 10 lần gần nhất. */
+  async verifyDevice(v) {
+    const d = read(), dev = d.devices.at(-1); if (!dev) fail('Chưa có hiệu chuẩn thước đo.');
+    if (!['x', 'y', 'xy'].includes(v.axis) || !(v.actual > 0 && v.actual <= 100) || !(v.measured >= 0)) fail('Kết quả kiểm tra không hợp lệ.');
+    dev.verify = [...(dev.verify || []), { axis: v.axis, actual: v.actual, measured: v.measured, abs: v.abs, rel: v.rel, at: now() }].slice(-10); write(d);
   },
 
   // Buổi tập
@@ -134,7 +161,7 @@ export const db = {
   async addCalibration(sid, data) { const d = read(); openIn(d, sid).calibrations.push({ id: ++d.seq, at: now(), data }); write(d); },
   async addActivity(sid, a) {
     const d = read(), s = openIn(d, sid);
-    if (a.type === 'game' && a.level > need(d, 'patient').plan.maxLevel) fail('Mức độ vượt quá giới hạn bác sĩ đã thiết lập.');
+    if (GAMES.includes(a.type) && a.level > need(d, 'patient').plan.maxLevel) fail('Mức độ vượt quá giới hạn bác sĩ đã thiết lập.');
     const id = insertActivity(d, s, a);
     try { write(d); } catch (e) { localStorage.removeItem(SAMPLES + id); throw e; }
   },
@@ -173,7 +200,8 @@ export const db = {
   async sessionCsv(id) { const { patient: p, session: s } = await db.session(id); return [`${p.code}_${s.code}_chi-so.csv`, metricCsv(p, [s])]; },
   async motionCsv(id) {
     const { patient: p, session: s } = await db.session(id);
-    return [`${p.code}_${s.code}_chuyen-dong.csv`, csv([['ma_benh_nhan', 'ma_buoi', 'nguon_du_lieu', 'bai', 'thoi_gian_s', 'vi_tri', 'vi_tri_tho', 'don_vi', 'doan_ghi'], ...s.activities.flatMap((a) => a.samples.map(([t, x, g, r]) => [p.code, s.code, SRC[s.source], a.type, t, x, r ?? '', a.unit, g]))])];
+    const row = (a, v) => a.format === 'xy' ? [v[0], v[1], '', a.unit, v[3], v[2], ''] : a.format === 'angle' ? [v[0], '', '', 'do', '', '', v[1] ?? ''] : [v[0], v[1], v[3] ?? '', a.unit, v[2], '', ''];
+    return [`${p.code}_${s.code}_chuyen-dong.csv`, csv([['ma_benh_nhan', 'ma_buoi', 'nguon_du_lieu', 'bai', 'thoi_gian_s', 'vi_tri', 'vi_tri_tho', 'don_vi', 'doan_ghi', 'vi_tri_y', 'goc_khuyu_do'], ...s.activities.flatMap((a) => a.samples.map((v) => [p.code, s.code, SRC[s.source], a.type, ...row(a, v)]))])];
   },
 
   // Sao lưu

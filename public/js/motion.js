@@ -1,7 +1,10 @@
 // Nhận chuyển động tương đối của chuột và tích lũy thành vị trí tay cầm (count).
 //   – KHÔNG dùng clientX/screenX: vị trí con trỏ trên màn hình không liên quan tới tay cầm.
 //   – Mọi vị trí chỉ có nghĩa so với mốc 0 do người dùng xác nhận bằng zero().
-import { DeadZone } from './signal.js';
+//   – Một chiều: raw/pos theo trục trái – phải đã xác định ở bước kiểm tra thiết bị.
+//   – Hai chiều: dùng đồng thời movementX và movementY. Trục dọc quy ước dương là đi lên,
+//     tức là đẩy tay cầm ra xa người. Chỉ dùng khi bước kiểm tra xác nhận thiết bị đi được hai chiều.
+import { DeadZone, PathMeter } from './signal.js';
 
 const KEY = 'armotion.input';
 export const SIM_COUNTS_PER_CM = 40;
@@ -9,14 +12,15 @@ export const SIM_COUNTS_PER_CM = 40;
 class Motion extends EventTarget {
   constructor() {
     super();
-    Object.assign(this, { source: 'device', axis: 'x', sign: 1, tested: false, connected: false, rawInput: null, scale: null, raw: 0, pos: 0, lastSignal: 0, dxy: [0, 0] });
+    Object.assign(this, { source: 'device', axis: 'x', sign: 1, vsign: -1, dims: null, tested: false, connected: false, rawInput: null, scale: null, raw: 0, pos: 0, lastSignal: 0, dxy: [0, 0] });
     try { Object.assign(this, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* cấu hình hỏng thì dùng mặc định */ }
     this.dz = new DeadZone();
-    this.sim = { x: 0, v: 0, keys: new Set(), frac: 0, slow: false };
+    this.meter = new PathMeter(); this.rx = this.ry = 0;
+    this.sim = { x: 0, y: 0, v: 0, vy: 0, keys: new Set(), frac: 0, fracY: 0, slow: false };
     document.addEventListener('mousemove', (e) => { if (this.connected && this.source === 'device' && document.pointerLockElement) this.feed(e.movementX, e.movementY); });
     document.addEventListener('pointerlockchange', () => { if (this.source === 'device' && this.connected && !document.pointerLockElement) this.lost(); });
     addEventListener('keydown', (e) => {
-      if (this.connected && this.source === 'simulated' && /^Arrow(Left|Right|Down)$/.test(e.key)) { this.sim.keys.add(e.key); this.sim.slow = e.shiftKey; e.preventDefault(); }
+      if (this.connected && this.source === 'simulated' && /^(Arrow(Left|Right|Up|Down)|Home)$/.test(e.key)) { this.sim.keys.add(e.key); this.sim.slow = e.shiftKey; e.preventDefault(); }
     });
     addEventListener('keyup', (e) => this.sim.keys.delete(e.key));
     addEventListener('blur', () => this.sim.keys.clear());
@@ -32,8 +36,8 @@ class Motion extends EventTarget {
     };
     requestAnimationFrame(loop);
   }
-  save() { localStorage.setItem(KEY, JSON.stringify({ source: this.source, axis: this.axis, sign: this.sign, tested: this.tested })); }
-  setSource(s) { if (s !== this.source) { this.disconnect(); Object.assign(this, { source: s, axis: 'x', sign: 1, tested: false, rawInput: null }); this.save(); } }
+  save() { localStorage.setItem(KEY, JSON.stringify({ source: this.source, axis: this.axis, sign: this.sign, vsign: this.vsign, dims: this.dims, tested: this.tested })); }
+  setSource(s) { if (s !== this.source) { this.disconnect(); Object.assign(this, { source: s, axis: 'x', sign: 1, vsign: -1, dims: s === 'simulated' ? 2 : null, tested: false, rawInput: null }); this.save(); } }
 
   /** Phải gọi từ thao tác bấm của người dùng (yêu cầu của Pointer Lock). */
   async connect() {
@@ -60,31 +64,45 @@ class Motion extends EventTarget {
   }
   disconnect() {
     if (!this.connected) return;
-    this.connected = false; this.sim.keys.clear(); this.sim.v = 0;
+    this.connected = false; this.sim.keys.clear(); this.sim.v = this.sim.vy = 0;
     if (document.pointerLockElement) document.exitPointerLock();
     this.dispatchEvent(new Event('change'));
   }
   lost() { this.connected = false; this.dispatchEvent(new Event('lost')); this.dispatchEvent(new Event('change')); }
 
+  /** Xử lý từng sự kiện chuột ngay khi nhận, không chờ khung hình, nên quãng đường không phụ thuộc tốc độ vẽ. */
   feed(dx, dy) {
     if (!dx && !dy) return;
-    this.lastSignal = performance.now();
+    const now = performance.now(); this.lastSignal = now;
     this.dxy[0] += dx; this.dxy[1] += dy;
-    this.raw += (this.axis === 'x' ? dx : dy) * this.sign;
+    const h = (this.axis === 'x' ? dx : dy) * this.sign, v = (this.axis === 'x' ? dy : dx) * this.vsign;
+    this.raw += h; this.rx += h; this.ry += v;
+    this.meter.feed(this.rx, this.ry, now);
   }
   /** Center Reset – chỉ được gọi ở bước lấy mốc, không bao giờ trong lúc đang đo. */
-  zero() { this.raw = this.pos = 0; this.dxy = [0, 0]; this.dz.reset(0, performance.now()); }
-  setDeadZone(v) { this.dz.dz = v; }
+  zero() { const t = performance.now(); this.raw = this.pos = 0; this.dxy = [0, 0]; this.rx = this.ry = 0; this.dz.reset(0, t); this.meter.zero(t); }
+  setDeadZone(v) { this.dz.dz = v; this.meter.dz.dz = v; }
+  /** Quãng đường cộng dồn theo từng sự kiện, đơn vị theo hệ số đang đặt. Chỉ đọc hiệu số giữa hai thời điểm. */
+  get evPath() { return this.meter.path; }
+  /** Hệ số quy đổi dùng để cộng quãng đường theo từng sự kiện. Chưa hiệu chuẩn thì để 1, tức là tính bằng count. */
+  setScale2(kx, ky) { this.meter.k = [kx || 1, ky || 1]; }
+  /** Vị trí hai chiều sau vùng chết, đã chia hệ số: { x: phải dương, y: lên dương }. */
+  vec() { return this.meter.vec(); }
+  /** Vị trí hai chiều thô, chưa qua vùng chết, tính bằng count. */
+  rawVec() { return { x: this.rx, y: this.ry }; }
 
-  // Tay cầm mô phỏng: ← → di chuyển, Shift đi chậm, ↓ trượt về giữa. Có quán tính và hai điểm chặn ±14 cm.
+  // Tay cầm mô phỏng: ← → ↑ ↓ di chuyển, Shift đi chậm, Home trượt về giữa. Có quán tính và điểm chặn ±14 cm ngang, ±10 cm dọc.
   stepSim(dt) {
     const s = this.sim, k = s.keys, top = s.slow ? 4 : 18;
-    let want = (k.has('ArrowRight') ? top : 0) - (k.has('ArrowLeft') ? top : 0);
-    if (k.has('ArrowDown')) want = Math.max(-18, Math.min(18, -s.x * 6));
+    let want = (k.has('ArrowRight') ? top : 0) - (k.has('ArrowLeft') ? top : 0), wantY = (k.has('ArrowUp') ? top : 0) - (k.has('ArrowDown') ? top : 0);
+    if (k.has('Home')) { want = Math.max(-18, Math.min(18, -s.x * 6)); wantY = Math.max(-18, Math.min(18, -s.y * 6)); }
     s.v += (want - s.v) * Math.min(1, dt * 9); if (Math.abs(s.v) < 0.05) s.v = 0;
+    s.vy += (wantY - s.vy) * Math.min(1, dt * 9); if (Math.abs(s.vy) < 0.05) s.vy = 0;
     const x = Math.max(-14, Math.min(14, s.x + s.v * dt)), d = (x - s.x) * SIM_COUNTS_PER_CM + s.frac; s.x = x;
-    const c = Math.round(d); s.frac = d - c;
-    if (c) this.feed(c, 0);
+    const y = Math.max(-10, Math.min(10, s.y + s.vy * dt)), e = (y - s.y) * SIM_COUNTS_PER_CM + s.fracY; s.y = y;
+    const c = Math.round(d), cy = Math.round(e); s.frac = d - c; s.fracY = e - cy;
+    // Tạo đúng tín hiệu mà một con chuột thật lắp theo trục và chiều đã chọn sẽ gửi về.
+    if (c || cy) this.feed(this.axis === 'x' ? c * this.sign : cy * this.vsign, this.axis === 'x' ? cy * this.vsign : c * this.sign);
   }
 
   /** Hệ số count/cm đang có hiệu lực, hoặc null kèm lý do. Không bao giờ dùng hệ số mặc định. */
@@ -94,6 +112,16 @@ class Motion extends EventTarget {
     if (this.rawInput === false) return { k: null, reason: 'Trình duyệt không cho đọc chuyển động thô; gia tốc con trỏ làm sai lệch cm.' };
     if (Math.abs(this.scale.dpr - devicePixelRatio) > 0.01) return { k: null, reason: 'Mức thu phóng trình duyệt khác lúc hiệu chuẩn thước. Đặt lại mức cũ hoặc hiệu chuẩn lại.' };
     return { k: this.scale.countsPerCm, reason: `Đã hiệu chuẩn bằng thước, sai số lặp lại ${this.scale.cv.toFixed(1).replace('.', ',')}%.` };
+  }
+  /** Hệ số cho chuyển động hai chiều: chỉ dùng cm khi cả trục X và trục Y đều đã hiệu chuẩn bằng thước. */
+  get two() { return this.source === 'simulated' || this.dims === 2; }
+  scale2Status() {
+    if (!this.two) return { kx: null, ky: null, two: false, reason: 'Thiết bị chưa được xác nhận là di chuyển được hai chiều.' };
+    if (this.source === 'simulated') return { kx: SIM_COUNTS_PER_CM, ky: SIM_COUNTS_PER_CM, two: true, reason: 'Tay cầm mô phỏng dùng thước quy ước, không phải số đo thật.' };
+    const x = this.scaleStatus();
+    if (!x.k) return { kx: null, ky: null, two: true, reason: x.reason };
+    if (!this.scale.ky) return { kx: null, ky: null, two: true, reason: 'Trục X đã hiệu chuẩn nhưng trục Y chưa hiệu chuẩn bằng thước.' };
+    return { kx: x.k, ky: this.scale.ky, two: true, reason: `Đã hiệu chuẩn hai trục, sai số lặp lại X ${this.scale.cv.toFixed(1).replace('.', ',')}%, Y ${this.scale.cvY.toFixed(1).replace('.', ',')}%.` };
   }
 }
 export const motion = new Motion();

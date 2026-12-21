@@ -4,10 +4,13 @@ import { postureCheck, thrOf } from './posture.js';
 import { motion } from './motion.js';
 import { db } from './store.js';
 import { S, saveSession, setUser } from './state.js';
-import { testDevice, rulerCalibration, calibrate, calibSummary, loadScale } from './device.js';
+import { testDevice, rulerCalibration, measureDistance, calibrate, calibSummary, loadScale } from './device.js';
 import { runActivity } from './runner.js';
 import { DEFS, LEVELS } from './activities.js';
-import { fmt, fmtMetric, unitOf } from './metrics.js';
+import { DEFS2, LEVELS2 } from './activities2d.js';
+import { calibrate2D } from './calib2d.js';
+import { elbowMeasure } from './elbow.js';
+import { fmt, fmtMetric, unitOf, METRIC } from './metrics.js';
 
 const go = (h) => { location.hash = h; };
 // Quy trình 8 bước: bước nào đã xong thì có dấu tích xanh lá, bước đang làm tô xanh dương.
@@ -49,19 +52,24 @@ export async function home(el) {
 export async function device(el) {
   await loadScale();
   const draw = () => {
-    const sc = motion.scaleStatus(), sim = motion.source === 'simulated', doc = S.user.role === 'doctor';
+    const sc = motion.scaleStatus(), s2 = motion.scale2Status(), sim = motion.source === 'simulated', doc = S.user.role === 'doctor';
     mount(el, html`<div class="stack l">${!doc && steps(1)}<h1>Kiểm tra thiết bị chuột</h1>${doc && html`<div class="note">Trang này để bác sĩ kiểm tra và hiệu chuẩn tay cầm. Muốn làm bài kiểm tra hoặc chơi trò chơi, hãy đăng xuất rồi đăng nhập bằng tài khoản bệnh nhân.</div>`}
       <div class="grid2"><section class="card stack"><h2>Nguồn tín hiệu</h2><div class="stack s pick" style="grid-template-columns:1fr"><label><input type="radio" name="src" value="device" ${!sim && 'checked'}><span>Tay cầm ARMOTION qua USB</span></label><label><input type="radio" name="src" value="simulated" ${sim && 'checked'}><span>Mô phỏng bằng bàn phím</span></label></div>
         ${sim ? html`<div class="note warn">Dùng để tập dượt khi chưa có thiết bị. Mọi kết quả được gắn nhãn “Mô phỏng”.</div>` : html`<p class="muted">Cắm tay cầm vào cổng USB. Máy tính nhận nó như một con chuột thông thường, nên website không phân biệt được với chuột khác. Hãy để yên chuột khác và bàn di chuột khi đo.</p>`}</section>
-      <section class="card stack"><h2>Kiểm tra tín hiệu</h2><div class="row"><span class="tag ${motion.tested ? 'good' : 'warn'}">${motion.tested ? 'Đã kiểm tra' : 'Chưa kiểm tra'}</span>${motion.tested && !sim && html`<span class="muted small">Trục ${motion.axis.toUpperCase()}${motion.sign < 0 ? ', đảo chiều' : ''}</span>`}</div><p>Xem chuyển động theo thời gian thực và xác định chiều trái, phải.</p>${!sim && motion.rawInput === false && html`<div class="note warn">Trình duyệt không hỗ trợ đọc chuyển động thô. Gia tốc con trỏ vẫn tác động nên website sẽ không tính cm.</div>`}<div><button class="btn ${motion.tested ? '' : 'p'}" id="test">Kiểm tra thiết bị</button></div></section></div>
-      ${!sim && html`<section class="card stack"><h2>Thước đo cm</h2><div class="row"><span class="tag ${sc.k ? 'good' : 'warn'}">${sc.k ? 'Đang dùng cm' : 'Chưa dùng được cm'}</span><span class="muted">${sc.reason}</span></div>${motion.scale && html`<p class="small muted">${motion.scale.name}: ${fmt(motion.scale.countsPerCm, 1)} count/cm, hiệu chuẩn ngày ${date(motion.scale.at)}.</p>`}
-        <p>Chỉ cần làm một lần cho mỗi thiết bị, và làm lại khi thay chuột hoặc đổi DPI. Nếu bỏ qua, kết quả hiển thị bằng count.</p>
-        <form class="formgrid" style="align-items:end"><label class="f">Tên thiết bị<input name="name" required maxlength="80" value="${motion.scale?.name || 'Tay cầm ARMOTION 1'}"></label><label class="f">Khoảng cách hai vạch (cm)<input name="d" type="number" min="5" max="60" step="0.1" required value="${motion.scale?.distance || 10}"></label><div><button class="btn" type="submit">Hiệu chuẩn bằng thước</button></div></form></section>`}
+      <section class="card stack"><h2>Kiểm tra tín hiệu</h2><div class="row"><span class="tag ${motion.tested ? 'good' : 'warn'}">${motion.tested ? 'Đã kiểm tra' : 'Chưa kiểm tra'}</span>${motion.tested && html`<span class="tag ${motion.two ? 'good' : 'warn'}">${motion.two ? 'Đi được hai chiều' : 'Chỉ một chiều trái – phải'}</span>`}${motion.tested && !sim && html`<span class="muted small">Trục ${motion.axis.toUpperCase()}${motion.sign < 0 ? ', đảo chiều' : ''}</span>`}</div><p>Xem chuyển động theo thời gian thực, xác định chiều trái, phải và thử lên, xuống để biết tay cầm có đi được hai chiều không.</p>${motion.tested && !motion.two && html`<p class="muted small">Bài đường tròn và ziczac cần tay cầm đi được hai chiều nên đang bị khóa. Hệ thống không tự tạo dữ liệu hai chiều từ tay cầm một chiều.</p>`}${!sim && motion.rawInput === false && html`<div class="note warn">Trình duyệt không hỗ trợ đọc chuyển động thô. Gia tốc con trỏ vẫn tác động nên website sẽ không tính cm.</div>`}<div><button class="btn ${motion.tested ? '' : 'p'}" id="test">Kiểm tra thiết bị</button></div></section></div>
+      ${!sim && html`<section class="card stack"><h2>Thước đo cm</h2><div class="row"><span class="tag ${sc.k ? 'good' : 'warn'}">${sc.k ? 'Trục X: đang dùng cm' : 'Trục X: chưa dùng được cm'}</span>${motion.two && html`<span class="tag ${s2.ky ? 'good' : 'warn'}">${s2.ky ? 'Trục Y: đang dùng cm' : 'Trục Y: chưa hiệu chuẩn'}</span>`}<span class="muted">${motion.two ? s2.reason : sc.reason}</span></div>
+        ${motion.scale && html`<table class="small"><tr><th>Trục</th><th class="n">Hệ số</th><th class="n">Độ lặp lại CV</th><th class="n">Khoảng cách vạch</th><th>Ngày hiệu chuẩn</th></tr><tr><td>X ngang</td><td class="n">${fmt(motion.scale.countsPerCm, 1)} count/cm</td><td class="n">${fmt(motion.scale.cv, 1)} %</td><td class="n">${fmt(motion.scale.distance, 1)} cm</td><td>${date(motion.scale.at)}</td></tr>${motion.scale.ky && html`<tr><td>Y dọc</td><td class="n">${fmt(motion.scale.ky, 1)} count/cm</td><td class="n">${fmt(motion.scale.cvY, 1)} %</td><td class="n">${fmt(motion.scale.distanceY, 1)} cm</td><td>${date(motion.scale.atY)}</td></tr>`}</table>`}
+        ${motion.scale?.verify?.length > 0 && html`<div class="stack s"><h3>Kiểm tra độ chính xác so với thước</h3><table class="small"><tr><th>Ngày</th><th>Hướng</th><th class="n">Thật</th><th class="n">Website ghi nhận</th><th class="n">Sai số tuyệt đối</th><th class="n">Sai số tương đối</th></tr>${motion.scale.verify.toReversed().slice(0, 4).map((v) => html`<tr><td>${date(v.at)}</td><td>${{ x: 'Ngang', y: 'Dọc', xy: 'Xiên' }[v.axis]}</td><td class="n">${fmt(v.actual, 1)} cm</td><td class="n">${fmt(v.measured, 2)} cm</td><td class="n">${fmt(v.abs, 2)} cm</td><td class="n">${fmt(v.rel, 1)} %</td></tr>`)}</table></div>`}
+        <p>Chỉ cần làm một lần cho mỗi thiết bị. Làm lại khi thay chuột, đổi DPI hoặc đổi cấu hình thiết bị. Hiệu chuẩn lại trục X sẽ xóa hiệu chuẩn trục Y cũ. Nếu bỏ qua, kết quả hiển thị bằng count. Hệ thống không dùng hệ số pixel trên cm cố định.</p>
+        <form class="formgrid" style="align-items:end"><label class="f">Tên thiết bị<input name="name" required maxlength="80" value="${motion.scale?.name || 'Tay cầm ARMOTION 1'}"></label><label class="f">Khoảng cách hai vạch, cm<input name="d" type="number" min="5" max="60" step="0.1" required value="${motion.scale?.distance || 10}"></label><div class="row"><button class="btn" type="submit">Hiệu chuẩn trục X</button>${motion.two && html`<button class="btn" type="button" id="caly" ${!sc.k && 'disabled'}>Hiệu chuẩn trục Y</button>`}</div></form></section>`}
+      <section class="card stack"><h2>Đo thử khoảng cách</h2><p>Di chuyển tay cầm giữa hai vạch đã biết trên thước để xem website ghi nhận khoảng cách ngang, dọc, tổng quãng đường, tốc độ và thời gian. Nhập khoảng cách thật để tính sai số tuyệt đối và sai số tương đối.</p><div><button class="btn" id="meas" ${!motion.tested && 'disabled'}>Đo thử và kiểm tra độ chính xác</button></div></section>
       ${!doc && html`<div class="row"><button class="btn p xl" id="next" ${!motion.tested && 'disabled'}>Tiếp tục: Kiểm tra tư thế</button>${!motion.tested && html`<span class="muted">Cần kiểm tra thiết bị trước.</span>`}</div>`}</div>`);
     $$('[name=src]', el).forEach((r) => { r.onchange = () => { motion.setSource(r.value); draw(); $(`[value=${r.value}]`, el).focus(); }; });
     $('#test', el).onclick = () => testDevice(draw);
     if ($('#next', el)) $('#next', el).onclick = () => go(S.posture ? '#/p/calib' : '#/p/posture');
-    if ($('form', el)) onSubmit($('form', el), async (f) => { if (!motion.tested) throw Object.assign(new Error('Hãy bấm “Kiểm tra thiết bị” trước để xác định trục chuyển động.')); rulerCalibration(Number(f.d), f.name, draw); });
+    if ($('form', el)) onSubmit($('form', el), async (f) => { if (!motion.tested) throw Object.assign(new Error('Hãy bấm “Kiểm tra thiết bị” trước để xác định trục chuyển động.')); rulerCalibration(Number(f.d), f.name, draw, 'x'); });
+    if ($('#caly', el)) $('#caly', el).onclick = () => { const f = $('form', el); if (!f.reportValidity()) return; rulerCalibration(Number(f.d.value), f.name.value, draw, 'y'); };
+    $('#meas', el).onclick = () => measureDistance(draw);
   };
   draw();
 }
@@ -90,13 +98,50 @@ export async function calib(el) {
 }
 
 const start = (def, again) => { runActivity(def, again); };
+// Chọn bài tập: ba dạng chuyển động, mỗi dạng có hiệu chỉnh, đánh giá, trò chơi và kết quả gần nhất.
 export function assess(el) {
   if (!S.session) return go('#/p/calib');
-  const list = ['rom', 'speed', 'control'], done = S.session.done, next = list.find((t) => !done[t]);
-  mount(el, html`<div class="stack l">${steps(5)}<div class="stack s"><h1>Đánh giá khả năng vận động</h1>${sessionBar()}</div>
-    <section class="card">${list.map((t, i) => html`<div class="todo"><div><div class="row"><h2>${i + 1}. ${DEFS[t].title}</h2>${done[t] && html`<span class="tag good">Đã làm</span>`}</div><p>${DEFS[t].short}</p><p class="muted small">${DEFS[t].goal}</p></div><button class="btn ${t === next ? 'p' : ''}" data-t="${t}">${done[t] ? 'Làm lại' : 'Bắt đầu'}</button></div>`)}</section>
-    <div class="row"><a class="btn ${next ? '' : 'p'}" href="#/p/game">Sang trò chơi</a><a class="btn plain" href="#/p/calib">Hiệu chỉnh lại chuột</a><a class="btn plain" href="#/p/posture">Kiểm tra lại tư thế</a><span class="muted">Có thể nghỉ giữa các bài bao lâu tùy thích.</span></div></div>`);
-  $$('[data-t]', el).forEach((b) => { b.onclick = () => { const d = DEFS[b.dataset.t]; start({ ...d, intro: html`<p>${d.short}</p><p class="muted">${d.goal}</p>` }, () => location.hash === '#/p/assess' && assess(el)); }; });
+  const ses = S.session, list = ['rom', 'speed', 'control'], done = ses.done, next = list.find((t) => !done[t]), two = motion.two, c2 = ses.cal2 || {}, pl = S.patient.plan;
+  const again = () => location.hash === '#/p/assess' && assess(el);
+  const tag = (t) => done[t] && html`<span class="tag good">Đã làm</span>`;
+  const last = (t) => { const x = ses.last?.[t]; return x && html`<p class="small">Kết quả gần nhất: ${Object.entries(x.m).map(([k, v]) => `${METRIC[k].l.toLowerCase()} ${fmtMetric(k, v, x.unit)}${unitOf(k, x.unit) ? ' ' + unitOf(k, x.unit) : ''}`).join(' · ')}${x.score != null ? ` · ${x.score} điểm` : ''}</p>`; };
+  const dirName = (d) => d < 0 ? 'theo chiều kim đồng hồ' : 'ngược chiều kim đồng hồ', u = (c) => c.unit;
+  const calStatus = (k) => { const c = c2[k]; if (!c) return html`<span class="tag warn">Chưa hiệu chỉnh</span>`;
+    return html`<span class="tag good">Đã hiệu chỉnh</span> <span class="muted small">${k === 'circle' ? `Bán kính ${fmt(c.radius, c.unit === 'cm' ? 1 : 0)} ${u(c)}, ${dirName(c.dir)}, ${c.laps} vòng` : `Rộng ${fmt(c.width, c.unit === 'cm' ? 1 : 0)} × cao ${fmt(c.height, c.unit === 'cm' ? 1 : 0)} ${u(c)}, ${c.peaks} đỉnh`}</span>`; };
+  const levels = (group, name) => html`<div class="grid3 pick">${[1, 2, 3].map((l) => { const off = l > pl.maxLevel; return html`<label style="${off ? 'opacity:.55;cursor:not-allowed' : ''}"><input type="radio" name="${name}" value="${l}" ${l === Math.min(pl.level, pl.maxLevel) && 'checked'} ${off && 'disabled'}><span>${LEVELS2[group][l].name}<br><span class="small muted" style="font-weight:400">${off ? 'Bác sĩ chưa mở mức này.' : LEVELS2[group][l].desc}</span></span></label>`; })}</div>`;
+  const row = (title, body, btn) => html`<div class="todo"><div class="stack s">${title}${body}</div>${btn}</div>`;
+  const lock = !two && html`<div class="note warn">Tay cầm hiện tại chỉ được xác nhận là trượt một chiều trái – phải nên chưa làm được bài này. Nếu tay cầm đi được hai chiều, vào trang Thiết bị và kiểm tra lại thiết bị.</div>`;
+  mount(el, html`<div class="stack l">${steps(5)}<div class="stack s"><h1>Chọn bài tập</h1>${sessionBar()}</div>
+    <section class="card stack"><h2>1. Chuyển động trái – phải</h2>
+      ${row(html`<div class="row"><h3>Hiệu chỉnh tâm và phạm vi</h3><span class="tag good">Đã hiệu chỉnh</span></div>`, html`<p class="muted small">Bắt buộc trước buổi tập, đã làm ở bước 3 và 4.</p>`, html`<a class="btn plain" href="#/p/calib">Hiệu chỉnh lại</a>`)}
+      ${list.map((t, i) => row(html`<div class="row"><h3>Đánh giá ${i + 1}: ${DEFS[t].title}</h3>${tag(t)}</div>`, html`<p>${DEFS[t].short}</p><p class="muted small">${DEFS[t].goal}</p>`, html`<button class="btn ${t === next ? 'p' : ''}" data-t="${t}">${done[t] ? 'Làm lại' : 'Bắt đầu'}</button>`))}
+      ${row(html`<div class="row"><h3>Trò chơi: Thu hoạch trái cây</h3>${tag('game')}</div>`, html`<p class="muted small">Di chuyển giỏ sang trái, sang phải để hứng trái cây.</p>`, html`<a class="btn ${next ? '' : 'p'}" href="#/p/game">Chơi</a>`)}</section>
+
+    <section class="card stack"><h2>2. Chuyển động đường tròn</h2>${lock}
+      ${row(html`<div class="row"><h3>Hiệu chỉnh đường tròn</h3>${calStatus('circle')}</div>`, html`<p class="muted small">Đặt tâm, đo phạm vi bốn hướng, thử vẽ vòng tròn theo hai chiều, rồi xác nhận bán kính phù hợp.</p>`, html`<button class="btn ${two && !c2.circle ? 'p' : ''}" data-c="circle" ${!two && 'disabled'}>${c2.circle ? 'Hiệu chỉnh lại' : 'Hiệu chỉnh'}</button>`)}
+      ${row(html`<div class="row"><h3>Đánh giá: ${DEFS2.circle.title}</h3>${tag('circle')}</div>`, html`<p>${DEFS2.circle.short}</p><p class="muted small">${DEFS2.circle.goal}</p>${last('circle')}`, html`<button class="btn ${c2.circle && !done.circle ? 'p' : ''}" data-t2="circle" ${(!two || !c2.circle) && 'disabled'}>${done.circle ? 'Làm lại' : 'Bắt đầu'}</button>`)}
+      ${row(html`<div class="row"><h3>Đo góc quét bằng chuột</h3>${tag('sweep')}</div>`, html`<p>${DEFS2.sweep.short} ${DEFS2.sweep.goal}</p><div class="formgrid"><label class="f">Góc mục tiêu, độ<input id="sa" type="number" min="5" max="270" step="5" value="90"></label><label class="f">Chiều quay<select id="sd"><option value="1">Ngược chiều kim đồng hồ</option><option value="-1">Theo chiều kim đồng hồ</option></select></label></div>${last('sweep')}`, html`<button class="btn" data-t2="sweep" ${(!two || !c2.circle) && 'disabled'}>${done.sweep ? 'Đo lại' : 'Bắt đầu'}</button>`)}
+      ${row(html`<div class="row"><h3>Trò chơi: Chinh phục vòng tròn</h3>${tag('circleGame')}</div>`, html`<p class="muted small">Điều khiển quả bóng đi theo đường tròn, thu vật phẩm theo thứ tự, bám sát vòng xanh.</p>${levels('circle', 'lc')}${last('circleGame')}`, html`<button class="btn" data-t2="circleGame" ${(!two || !c2.circle) && 'disabled'}>Chơi</button>`)}</section>
+
+    <section class="card stack"><h2>3. Chuyển động ziczac</h2>${lock}
+      ${row(html`<div class="row"><h3>Hiệu chỉnh ziczac</h3>${calStatus('zigzag')}</div>`, html`<p class="muted small">Đặt tâm, đo phạm vi ngang và dọc, thử đi một đường ziczac ngắn, rồi xác nhận chiều rộng, chiều cao phù hợp.</p>`, html`<button class="btn ${two && !c2.zigzag ? 'p' : ''}" data-c="zigzag" ${!two && 'disabled'}>${c2.zigzag ? 'Hiệu chỉnh lại' : 'Hiệu chỉnh'}</button>`)}
+      ${row(html`<div class="row"><h3>Đánh giá: ${DEFS2.zigzag.title}</h3>${tag('zigzag')}</div>`, html`<p>${DEFS2.zigzag.short}</p><p class="muted small">${DEFS2.zigzag.goal}</p>${last('zigzag')}`, html`<button class="btn ${c2.zigzag && !done.zigzag ? 'p' : ''}" data-t2="zigzag" ${(!two || !c2.zigzag) && 'disabled'}>${done.zigzag ? 'Làm lại' : 'Bắt đầu'}</button>`)}
+      ${row(html`<div class="row"><h3>Trò chơi: Hành trình ziczac</h3>${tag('zigzagGame')}</div>`, html`<p class="muted small">Đưa quả bóng đi qua các điểm theo đúng thứ tự, thu vật phẩm ở các đỉnh và về đích.</p>${levels('zigzag', 'lz')}${last('zigzagGame')}`, html`<button class="btn" data-t2="zigzagGame" ${(!two || !c2.zigzag) && 'disabled'}>Chơi</button>`)}</section>
+
+    <section class="card stack"><h2>Góc khuỷu tay bằng webcam</h2>
+      ${row(html`<div class="row"><h3>Ước lượng góc khuỷu tay</h3>${tag('elbow')}</div>`, html`<p class="muted small">Webcam nhận diện vai, khuỷu tay và cổ tay để ước lượng góc tại khuỷu tay. Góc này khác với góc quét của tay cầm.</p><div class="pick" style="max-width:420px">${['L', 'R'].map((a) => html`<label><input type="radio" name="ea" value="${a}" ${ses.arm === a && 'checked'}>${armName(a)}</label>`)}</div>${last('elbow')}`, html`<button class="btn" id="elb">Đo góc</button>`)}</section>
+
+    <div class="row"><a class="btn" href="#/p/finish">Xem kết quả và kết thúc buổi</a><a class="btn plain" href="#/p/posture">Kiểm tra lại tư thế</a><span class="muted">Có thể nghỉ giữa các bài bao lâu tùy thích.</span></div></div>`);
+  $$('[data-t]', el).forEach((b) => { b.onclick = () => { const d = DEFS[b.dataset.t]; start({ ...d, intro: html`<p>${d.short}</p><p class="muted">${d.goal}</p>` }, again); }; });
+  $$('[data-c]', el).forEach((b) => { b.onclick = () => calibrate2D(b.dataset.c, again); });
+  $$('[data-t2]', el).forEach((b) => { b.onclick = () => {
+    const t = b.dataset.t2, d = DEFS2[t], game = t.endsWith('Game'), group = d.group, lv = game ? Number($(`[name=${group === 'circle' ? 'lc' : 'lz'}]:checked`, el)?.value || 1) : undefined;
+    const cfg = t === 'sweep' ? { target: Math.min(270, Math.max(5, Number($('#sa', el).value) || 90)), dir: Number($('#sd', el).value) } : undefined;
+    const intro = game ? html`<p>Mức ${LEVELS2[group][lv].name.toLowerCase()}. ${LEVELS2[group][lv].desc}</p><p>${group === 'circle' ? 'Đi theo chiều mũi tên, thu vật phẩm màu vàng theo thứ tự. Bám sát vòng xanh để được thêm điểm.' : 'Đi qua các điểm theo đúng số thứ tự. Điểm kế tiếp có màu vàng, điểm đã qua có dấu tích xanh. Không thể bỏ qua điểm nào.'}</p><p class="muted small">Nhấn Space để tạm dừng. Trong bảng tạm dừng có nút kết thúc và nút hiệu chỉnh lại.</p>`
+      : t === 'sweep' ? html`<p>${d.short}</p><p>Góc mục tiêu ${cfg.target}°, quay ${dirName(cfg.dir)}.</p><p class="muted">${d.goal} Nhấn Esc để tạm dừng.</p>` : html`<p>${d.short}</p><p class="muted">${d.goal}</p>`;
+    start({ ...d, level: lv, cfg, intro }, again);
+  }; });
+  $('#elb', el).onclick = () => elbowMeasure($('[name=ea]:checked', el)?.value || ses.arm, again);
 }
 
 export function gamePage(el) {
@@ -113,7 +158,7 @@ export function gamePage(el) {
 export async function finish(el) {
   const s = S.session; if (!s) return go('#/p');
   const n = Object.keys(s.done).length;
-  mount(el, html`<div class="stack l">${steps(7)}<h1>Xem và lưu kết quả</h1>${sessionBar()}<form class="card stack" style="max-width:820px"><p>${n ? `Bạn đã làm ${n}/4 bài trong buổi này.` : 'Buổi này chưa có bài nào được lưu.'}</p><label class="f">Bạn cảm thấy thế nào? (không bắt buộc)<textarea name="note" rows="3" maxlength="1000" placeholder="Ví dụ: hơi mỏi vai ở bài cuối"></textarea></label><div class="err"></div><div class="row"><button class="btn p" type="submit">Lưu và xem kết quả</button><a class="btn plain" href="#/p/assess">Tập tiếp</a></div></form></div>`);
+  mount(el, html`<div class="stack l">${steps(7)}<h1>Xem và lưu kết quả</h1>${sessionBar()}<form class="card stack" style="max-width:820px"><p>${n ? `Bạn đã làm ${n} loại bài trong buổi này.` : 'Buổi này chưa có bài nào được lưu.'}</p><label class="f">Bạn cảm thấy thế nào? (không bắt buộc)<textarea name="note" rows="3" maxlength="1000" placeholder="Ví dụ: hơi mỏi vai ở bài cuối"></textarea></label><div class="err"></div><div class="row"><button class="btn p" type="submit">Lưu và xem kết quả</button><a class="btn plain" href="#/p/assess">Tập tiếp</a></div></form></div>`);
   onSubmit($('form', el), async (f) => { await db.endSession(s.id, f.note); S.session = null; S.posture = null; saveSession(); toast('Đã lưu buổi tập.'); go(`#/p/result/${s.id}`); });
 }
 

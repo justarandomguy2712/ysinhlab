@@ -2,9 +2,9 @@
 
 > Muốn biết cách dùng trang web? Xem [Hướng dẫn sử dụng](QUY-TRINH.md).
 
-ARMOTION, viết tắt của Arm Movement Assessment & Rehabilitation, là hệ thống hỗ trợ đánh giá và phục hồi chức năng vận động tay. Trang web đọc chuyển động trái – phải của một tay cầm trượt làm từ chuột USB, nhờ chế độ giữ chuột Pointer Lock của trình duyệt. Webcam nhận diện tư thế đầu và vai bằng MediaPipe Pose, chạy ngay trong trình duyệt.
+ARMOTION, viết tắt của Arm Movement Assessment & Rehabilitation, là hệ thống hỗ trợ đánh giá và phục hồi chức năng vận động tay. Trang web đọc chuyển động của một tay cầm làm từ chuột USB, nhờ chế độ giữ chuột Pointer Lock của trình duyệt. Tay cầm trượt một chiều dùng được các bài trái – phải. Tay cầm đi được hai chiều dùng thêm các bài đường tròn và ziczac. Webcam nhận diện tư thế đầu và vai bằng MediaPipe Pose, chạy ngay trong trình duyệt.
 
-- **Bệnh nhân** đi qua 8 bước: kiểm tra chuột, kiểm tra tư thế, hiệu chỉnh tâm, hiệu chỉnh phạm vi trái – phải, đánh giá, trò chơi, xem kết quả, rồi bác sĩ xem báo cáo.
+- **Bệnh nhân** đi qua 8 bước: kiểm tra chuột, kiểm tra tư thế, hiệu chỉnh tâm, hiệu chỉnh phạm vi trái – phải, chọn bài tập, trò chơi, xem kết quả, rồi bác sĩ xem báo cáo. Ở bước chọn bài tập có ba dạng: trái – phải, đường tròn, ziczac. Mỗi dạng có hiệu chỉnh, bài đánh giá, trò chơi và kết quả riêng.
 - **Bác sĩ** xem thẻ chỉ số, phân tích tư thế, so sánh các buổi, đặt kế hoạch tập và ngưỡng tư thế, xuất CSV hoặc PDF.
 
 > Đây là **dự án học tập thuộc lĩnh vực Kỹ thuật Y sinh**, không phải sản phẩm y tế chính thức. Hệ thống **không tự động chẩn đoán**. Các ngưỡng vận động và tư thế là ngưỡng kỹ thuật để thử nghiệm, chưa được kiểm chứng lâm sàng.
@@ -76,6 +76,18 @@ Mọi số đo đều là tỷ lệ trên ảnh 2D. Trang web không đổi đi�
 - **Đơn vị cm và cm/s:** chỉ hiển thị sau khi đã hiệu chuẩn bằng thước, gồm 6 lượt đo với sai số lặp lại không quá 5%. Nếu chưa hiệu chuẩn, kết quả được tính bằng count.
 - **Dữ liệu chuyển động:** lưu cả vị trí thô lẫn vị trí sau khi bỏ vùng chết. Các chỉ số được tính từ tín hiệu đã qua bộ lọc thông thấp.
 
+## Chuyển động hai chiều
+
+- **Đọc chuột:** dùng đồng thời movementX và movementY, xử lý ngay ở từng sự kiện chuột nên quãng đường không phụ thuộc tốc độ vẽ màn hình. Trục dọc dương là đẩy tay cầm ra xa người.
+- **Một chiều hay hai chiều:** bước Kiểm tra thiết bị có thêm lượt đẩy lên, kéo xuống. Nếu tay cầm chỉ trượt trái – phải, người dùng nhấn N, bài đường tròn và ziczac bị khóa kèm thông báo rõ lý do. Hệ thống không tự tạo dữ liệu hai chiều.
+- **Hiệu chuẩn hai trục:** trục X và trục Y được hiệu chuẩn riêng bằng thước, mỗi trục 6 lượt. Kx và Ky bằng số count trung bình chia khoảng cách thật. Bài hai chiều chỉ hiện cm khi cả hai trục đã hiệu chuẩn, nếu không thì tính bằng count. Hiệu chuẩn lại trục X sẽ xóa trục Y cũ.
+- **Công thức quãng đường:** deltaX_cm = dX / Kx, deltaY_cm = −movementY / Ky, deltaS = √(deltaX_cm² + deltaY_cm²), S là tổng các deltaS, tốc độ trung bình V = S / t. Vị trí đi qua vùng lọc rung trước khi cộng nên rung tại chỗ không bị tính là quãng đường.
+- **Độ lặp lại và độ chính xác:** sai số lặp lại CV lúc hiệu chuẩn cho biết các lượt có đều nhau không. Mục Đo thử ở trang Thiết bị cho biết độ chính xác so với thước: sai số tuyệt đối bằng trị tuyệt đối của hiệu giữa khoảng cách website ghi nhận và khoảng cách thật, sai số tương đối bằng sai số tuyệt đối chia khoảng cách thật nhân 100%.
+- **Hiệu chỉnh trước bài hai chiều:** đặt tâm, giữ yên 3 giây để kiểm tra rung trên hai trục, lấy mốc (0, 0), đo phạm vi trái, phải, lên, xuống. Bài đường tròn thử thêm một vòng theo mỗi chiều quay, bài ziczac thử một đường ngắn. Hệ thống đề xuất kích thước, người hướng dẫn xác nhận hoặc sửa nhưng không được vượt phạm vi đã đo.
+- **Đường tròn:** R = √((X − Cx)² + (Y − Cy)²), chu vi mẫu C = 2 × π × R mục tiêu, sai lệch quỹ đạo là |R − R mục tiêu|. Góc quét được cộng dồn qua mốc ±180°, đi qua lại trên một cung nhỏ hoặc đi tắt qua tâm không được tính thành vòng.
+- **Ziczac:** chiều dài mẫu là tổng các đoạn L = √((X2 − X1)² + (Y2 − Y1)²). Chỉ điểm kế tiếp mới được tính, không bỏ qua được điểm nào. Sai lệch là khoảng cách từ con trỏ tới đoạn đang đi.
+- **Ba loại góc khác nhau:** góc quét của tay cầm quanh một tâm quay do người hướng dẫn đặt, góc đổi hướng tại các đỉnh ziczac, và góc khuỷu tay ước lượng bằng webcam từ ba điểm vai, khuỷu tay, cổ tay. Góc quét của chuột không thay cho góc khớp. Webcam không đo được động tác xoay sấp – ngửa cẳng tay.
+
 ## Lưu ý về dữ liệu
 
 Dữ liệu được lưu trong LocalStorage của trình duyệt, không có máy chủ.
@@ -121,15 +133,19 @@ Dữ liệu được lưu trong LocalStorage của trình duyệt, không có m�
 | `store.js` | Kho dữ liệu: lưu tài khoản, hồ sơ bệnh nhân, buổi tập, nhận xét vào LocalStorage. Xuất CSV, tạo và khôi phục tệp sao lưu |
 | `seed.js` | Tạo tài khoản demo và 8 buổi tập mô phỏng cho Bệnh nhân Demo A |
 | `ui.js` | Các thành phần giao diện dùng chung: tạo HTML an toàn, thông báo nhỏ, hộp thoại, thanh 8 bước, thanh trượt minh họa và màn hình tập toàn trang |
-| `motion.js` | Đọc tay cầm: nhận chuyển động của chuột qua Pointer Lock và cộng dồn thành vị trí. Có thêm tay cầm mô phỏng bằng bàn phím |
-| `device.js` | Trang Thiết bị: kiểm tra tín hiệu tay cầm, hiệu chuẩn bằng thước để đổi ra cm, hiệu chỉnh tâm và phạm vi trái – phải trước mỗi buổi |
+| `motion.js` | Đọc tay cầm: nhận chuyển động của chuột qua Pointer Lock, cộng dồn thành vị trí một chiều và hai chiều, đo quãng đường theo từng sự kiện. Có thêm tay cầm mô phỏng bằng bàn phím |
+| `device.js` | Trang Thiết bị: kiểm tra tín hiệu và số chiều của tay cầm, hiệu chuẩn trục X và trục Y bằng thước, đo thử khoảng cách và tính sai số, hiệu chỉnh tâm và phạm vi trái – phải trước mỗi buổi |
 | `posture.js` | Bật webcam, tải MediaPipe khi cần, vẽ các điểm nhận diện lên hình và hiển thị màn hình kiểm tra tư thế |
-| `posture-math.js` | Phần tính toán tư thế: góc vai, góc đầu, độ lệch đầu, độ ổn định, nhật ký tư thế trong lúc tập và ngưỡng mặc định |
+| `posture-math.js` | Phần tính toán tư thế: góc vai, góc đầu, độ lệch đầu, độ ổn định, nhật ký tư thế trong lúc tập, ngưỡng mặc định và góc khuỷu tay từ ba điểm vai, khuỷu, cổ tay |
 | `activities.js` | Ba bài đánh giá Phạm vi, Tốc độ, Kiểm soát và trò chơi Thu hoạch trái cây: luật chơi và cách vẽ từng bài |
-| `runner.js` | Khung chạy chung cho mọi bài: đếm giờ, đọc tay cầm, tạm dừng, theo dõi tư thế trong lúc tập, rồi tính và lưu kết quả |
+| `activities2d.js` | Bài đường tròn, bài ziczac, bài đo góc quét bằng chuột và hai trò chơi Chinh phục vòng tròn, Hành trình ziczac: luật chơi, ba mức độ và cách vẽ |
+| `calib2d.js` | Hiệu chỉnh hai chiều trước bài đường tròn và ziczac: đặt tâm, kiểm tra rung, đo phạm vi bốn hướng, thử bài, đề xuất kích thước |
+| `geometry.js` | Phần toán của chuyển động hai chiều: góc, góc quét qua mốc ±180°, khoảng cách tới đoạn thẳng, đường ziczac mẫu và các chỉ số của bài đường tròn, ziczac, góc quét, góc khuỷu tay |
+| `elbow.js` | Màn hình ước lượng góc khuỷu tay bằng webcam: vẽ hai đoạn tay và cung góc, ghi góc lớn nhất, nhỏ nhất, biên độ |
+| `runner.js` | Khung chạy chung cho mọi bài một chiều và hai chiều: lấy mốc tâm, đếm giờ, đọc tay cầm, tạm dừng, theo dõi tư thế trong lúc tập, rồi tính và lưu kết quả |
 | `signal.js` | Xử lý tín hiệu chuyển động: lọc nhiễu, bỏ vùng chết, tính vận tốc, độ mượt SPARC và phân tích từng lần với tới |
 | `metrics.js` | Tính các chỉ số của từng bài từ tín hiệu, đặt tên và đơn vị hiển thị cho từng chỉ số |
-| `charts.js` | Vẽ biểu đồ đường, biểu đồ chuyển động và biểu đồ tư thế bằng SVG |
+| `charts.js` | Vẽ biểu đồ đường, biểu đồ chuyển động, biểu đồ tư thế, biểu đồ so sánh quỹ đạo mẫu với quỹ đạo thực tế và biểu đồ góc khuỷu tay bằng SVG |
 | `patient.js` | Các trang của bệnh nhân: trang chủ, đồng ý thu thập dữ liệu, tư thế, đánh giá, trò chơi, kết thúc buổi, lịch sử và thông tin cá nhân |
 | `doctor.js` | Các trang của bác sĩ: tổng quan, danh sách và hồ sơ bệnh nhân, phân tích tư thế, so sánh buổi, kế hoạch tập, dữ liệu, tài khoản. Có cả báo cáo buổi tập dùng chung cho hai vai trò |
 
@@ -139,6 +155,7 @@ Dữ liệu được lưu trong LocalStorage của trình duyệt, không có m�
 |---|---|
 | `core.test.mjs` | Phần xử lý tín hiệu và chỉ số vận động: vùng chết, độ ổn định, bộ lọc, độ mượt và cách tính phạm vi vận động |
 | `posture.test.mjs` | Phần tính tư thế: góc vai, góc đầu, độ lệch, không báo đạt khi mất nhận diện, so với tham chiếu riêng và nhật ký tư thế |
+| `geometry.test.mjs` | Công thức hai chiều: đi chéo 3 cm và 4 cm ra 5 cm, chu vi đường tròn, tốc độ trung bình, góc vuông, góc qua mốc ±180°, không tính đi qua lại là một vòng, ziczac, góc quét, góc khuỷu tay |
 | `store.test.mjs` | Kho dữ liệu: tài khoản, phân quyền, buổi tập, xuất CSV, sao lưu, xử lý khi bộ nhớ đầy và lưu dữ liệu tư thế |
 
 ## Về công nghệ

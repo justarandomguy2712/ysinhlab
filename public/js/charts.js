@@ -85,3 +85,41 @@ export function postureChart(el, rows, thr) {
     <div class="legend">${PSTATE.map(([c, n]) => html`<span><i class="swatch" style="background:${c}"></i>${n}</span>`)}</div>
     <p class="muted small">Độ lệch so với tư thế tham chiếu của chính bệnh nhân, đo trên ảnh 2D. Khoảng mất nhận diện không được tính là tư thế đạt.</p></div>`);
 }
+
+/**
+ * Quỹ đạo hai chiều: quỹ đạo chuẩn của bài và quỹ đạo bệnh nhân thực hiện trên cùng một hệ tọa độ.
+ * Trục X và trục Y dùng chung một tỷ lệ nên hình tròn hiện đúng là hình tròn.
+ * samples: [[giây, x, y, đoạn]]; tmpl: { lines: [[{x, y}]], dots: [{x, y, label}] }.
+ */
+export function pathChart(el, samples, unit, tmpl) {
+  if (samples.length < 2) return mount(el, html`<p class="muted small">Không có dữ liệu chuyển động.</p>`);
+  const all = [...samples.map((s) => ({ x: s[1], y: s[2] })), ...tmpl.lines.flat(), ...(tmpl.dots || [])];
+  const x0 = minOf(all.map((p) => p.x)), x1 = maxOf(all.map((p) => p.x)), y0 = minOf(all.map((p) => p.y)), y1 = maxOf(all.map((p) => p.y));
+  const pad = Math.max(x1 - x0, y1 - y0, 1e-6) * 0.08, W = 620, l = 50, r = 14, t = 14, b = 34;
+  const k = (W - l - r) / (x1 - x0 + 2 * pad), H = Math.min(620, Math.max(220, (y1 - y0 + 2 * pad) * k + t + b)), kk = Math.min(k, (H - t - b) / (y1 - y0 + 2 * pad));
+  const X = (v) => l + (v - x0 + pad) * kk, Y = (v) => H - b - (v - y0 + pad) * kk, T = ticks(x0 - pad, x1 + pad, 6).filter((v) => X(v) >= l - 1 && X(v) <= W - r + 1), TY = ticks(y0 - pad, y1 + pad, 6).filter((v) => Y(v) >= t - 1 && Y(v) <= H - b + 1), dd = dec(T.length > 1 ? T : [0, 1]);
+  let d = '', seg; const step = Math.max(1, Math.floor(samples.length / 2000));
+  samples.forEach((s, i) => { if (i % step && s[3] === seg) return; d += `${s[3] === seg ? 'L' : 'M'}${X(s[1]).toFixed(1)} ${Y(s[2]).toFixed(1)}`; seg = s[3]; });
+  const line = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)} ${Y(p.y).toFixed(1)}`).join('');
+  mount(el, html`<div class="legend"><span><i class="key" style="background:#2e9e5b;height:4px"></i>Quỹ đạo chuẩn của bài</span><span><i class="key" style="background:#1f6fc4"></i>Quỹ đạo bệnh nhân thực hiện</span></div>
+    <div class="chart" style="max-width:${W}px"><svg viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="So sánh quỹ đạo mẫu và quỹ đạo thực tế">
+    ${T.map((v) => html`<path d="M${X(v)} ${t}V${H - b}" stroke="${v === 0 ? '#8fa5b5' : '#e1e8ed'}"/><text x="${X(v)}" y="${H - 12}" text-anchor="middle">${fmt(v, dd)}</text>`)}
+    ${TY.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="${v === 0 ? '#8fa5b5' : '#e1e8ed'}"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, dd)}</text>`)}
+    ${tmpl.lines.map((p) => html`<path d="${line(p)}" fill="none" stroke="#2e9e5b" stroke-width="4" stroke-linejoin="round" opacity=".75"/>`)}
+    <path d="${d}" fill="none" stroke="#1f6fc4" stroke-width="1.8" stroke-linejoin="round"/>
+    ${(tmpl.dots || []).map((p) => html`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="#16324a"/>${p.label && html`<text x="${X(p.x) + 8}" y="${Y(p.y) - 8}">${p.label}</text>`}`)}
+    </svg></div><p class="muted small">Đơn vị ${unit} trên cả hai trục, cùng tỷ lệ. Trục ngang: dương là bên phải. Trục dọc: dương là đi lên, tức là ra xa người.</p>`);
+}
+
+/** Góc khuỷu tay theo thời gian. Chỗ không nhận diện đủ điểm để trống, không nối. */
+export function angleChart(el, rows) {
+  const ok = rows.filter((x) => x[1] != null); if (ok.length < 2) return mount(el, html`<p class="muted small">Không có số đo góc hợp lệ.</p>`);
+  const W = 1100, H = 220, l = 56, r = 14, t = 12, b = 32, end = Math.max(rows.at(-1)[0], 1), lo = Math.max(0, Math.floor(minOf(ok.map((x) => x[1])) / 30) * 30), hi = Math.min(180, Math.ceil(maxOf(ok.map((x) => x[1])) / 30) * 30) || 180;
+  const X = (v) => l + v / end * (W - l - r), Y = (v) => H - b - (v - lo) / Math.max(1, hi - lo) * (H - t - b), T = ticks(lo, hi, 4), tx = ticks(0, end, 8).filter((v) => v <= end);
+  let d = '', up = false; rows.forEach((x) => { if (x[1] == null) { up = false; return; } d += `${up ? 'L' : 'M'}${X(x[0]).toFixed(1)} ${Y(x[1]).toFixed(1)}`; up = true; });
+  mount(el, html`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Góc khuỷu tay theo thời gian">
+    ${T.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="#e1e8ed"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, 0)}°</text>`)}
+    ${tx.map((v) => html`<text x="${X(v)}" y="${H - 10}" text-anchor="middle">${fmt(v, 0)} s</text>`)}
+    <path d="${d}" fill="none" stroke="#1f6fc4" stroke-width="2" stroke-linejoin="round"/></svg></div>
+    <p class="muted small">Góc tại khuỷu tay ước lượng từ webcam trên ảnh 2D. 180° là tay duỗi thẳng. Khoảng trống là lúc không nhận diện đủ vai, khuỷu tay và cổ tay.</p>`);
+}

@@ -51,7 +51,13 @@ export function gameMetrics(samples, items) {
   };
 }
 
-export const TYPE = { rom: 'Phạm vi vận động (ROM)', speed: 'Tốc độ vận động', control: 'Kiểm soát vận động', game: 'Trò chơi Thu hoạch trái cây' };
+export const TYPE = {
+  rom: 'Phạm vi vận động (ROM)', speed: 'Tốc độ vận động', control: 'Kiểm soát vận động', game: 'Trò chơi Thu hoạch trái cây',
+  circle: 'Chuyển động theo đường tròn', circleGame: 'Trò chơi Chinh phục vòng tròn', sweep: 'Đo góc quét bằng chuột',
+  zigzag: 'Chuyển động theo đường ziczac', zigzagGame: 'Trò chơi Hành trình ziczac', elbow: 'Góc khuỷu tay ước lượng bằng webcam',
+};
+/** Bài thuộc nhóm nào: trái – phải, đường tròn, ziczac hay góc khuỷu tay. */
+export const GROUP = { rom: 'lr', speed: 'lr', control: 'lr', game: 'lr', circle: 'circle', circleGame: 'circle', sweep: 'circle', zigzag: 'zigzag', zigzagGame: 'zigzag', elbow: 'elbow' };
 // u: dist = đơn vị độ dài, spd = đơn vị độ dài/giây. good: chiều thường được xem là cải thiện (0 = không gán chiều).
 export const METRIC = {
   rom: { l: 'Tổng phạm vi vận động', u: 'dist', good: 1 }, left: { l: 'Xa nhất sang trái', u: 'dist', good: 1 }, right: { l: 'Xa nhất sang phải', u: 'dist', good: 1 },
@@ -63,13 +69,44 @@ export const METRIC = {
   holdSD: { l: 'Dao động khi giữ đích', u: 'dist', d: 3, good: -1, hint: 'Độ lệch chuẩn vị trí trong 0,4 giây cuối khi giữ ở đích. Càng nhỏ càng ổn định.' },
   smoothness: { l: 'Độ mượt (SPARC)', u: '', d: 2, good: 1, hint: 'Luôn âm. Càng gần 0, chuyển động càng mượt.' },
   path: { l: 'Tổng quãng đường', u: 'dist', good: 0 }, moving: { l: 'Thời gian tay chuyển động', u: 's', d: 0, good: 0 },
+  // Đường tròn
+  targetRadius: { l: 'Bán kính mục tiêu', u: 'dist', good: 0 }, meanRadius: { l: 'Bán kính thực hiện trung bình', u: 'dist', good: 0 },
+  circumference: { l: 'Chu vi đường tròn mẫu', u: 'dist', good: 0 }, sweep: { l: 'Góc quét', u: '°', d: 0, good: 1, hint: 'Tổng góc đã quét quanh tâm theo đúng chiều yêu cầu. Đi qua lại trên một đoạn nhỏ không được cộng.' },
+  angularSpeed: { l: 'Tốc độ góc trung bình', u: '°/s', d: 0, good: 1 }, radialError: { l: 'Sai lệch quỹ đạo trung bình', u: 'dist', d: 2, good: -1, hint: 'Trung bình của |R − R mục tiêu|, R là khoảng cách từ con trỏ tới tâm.' },
+  maxRadialError: { l: 'Sai lệch quỹ đạo lớn nhất', u: 'dist', d: 2, good: -1 }, laps: { l: 'Số vòng hoàn thành', u: 'vòng', d: 0, good: 1 }, lapsTarget: { l: 'Số vòng yêu cầu', u: 'vòng', d: 0, good: 0 },
+  adherence: { l: 'Tỷ lệ bám đúng quỹ đạo', u: '%', d: 0, good: 1, hint: 'Phần trăm thời gian con trỏ nằm trong vùng dung sai quanh đường mẫu.' },
+  // Ziczac
+  templateLength: { l: 'Tổng quãng đường mẫu', u: 'dist', good: 0 }, turns: { l: 'Số lần thay đổi hướng', u: 'lần', d: 0, good: 0 },
+  turnAngle: { l: 'Góc thay đổi hướng trung bình', u: '°', d: 0, good: 0, hint: 'Góc đổi hướng đo được tại các đỉnh. 0° là đi thẳng, 180° là quay ngược lại.' }, templateTurn: { l: 'Góc đổi hướng của đường mẫu', u: '°', d: 0, good: 0 },
+  deviation: { l: 'Sai lệch quỹ đạo trung bình', u: 'dist', d: 2, good: -1, hint: 'Khoảng cách trung bình từ con trỏ tới đoạn đường mẫu đang đi.' }, maxDeviation: { l: 'Sai lệch quỹ đạo lớn nhất', u: 'dist', d: 2, good: -1 },
+  points: { l: 'Số điểm đi qua đúng thứ tự', u: 'điểm', d: 0, good: 1 }, pointsTotal: { l: 'Tổng số điểm', u: 'điểm', d: 0, good: 0 },
+  // Góc quét bằng chuột
+  radius: { l: 'Bán kính quay', u: 'dist', good: 0 }, startAngle: { l: 'Góc ban đầu so với phương ngang', u: '°', d: 0, good: 0 }, endAngle: { l: 'Góc lúc kết thúc', u: '°', d: 0, good: 0 },
+  maxAngle: { l: 'Góc quay lớn nhất', u: '°', d: 0, good: 1 }, minAngle: { l: 'Góc quay nhỏ nhất', u: '°', d: 0, good: -1 }, totalSweep: { l: 'Tổng góc quét', u: '°', d: 0, good: 1 },
+  peakAngular: { l: 'Tốc độ góc lớn nhất', u: '°/s', d: 0, good: 1 }, targetAngle: { l: 'Góc mục tiêu', u: '°', d: 0, good: 0 }, targetError: { l: 'Sai lệch so với góc mục tiêu', u: '°', d: 0, good: 0, hint: 'Góc đạt được trừ góc mục tiêu. Dương là vượt mục tiêu, âm là chưa tới.' },
+  // Góc khuỷu tay
+  elbowMax: { l: 'Góc khuỷu lớn nhất', u: '°', d: 0, good: 0 }, elbowMin: { l: 'Góc khuỷu nhỏ nhất', u: '°', d: 0, good: 0 }, elbowRange: { l: 'Biên độ thay đổi góc khuỷu', u: '°', d: 0, good: 1 },
+  elbowMean: { l: 'Góc khuỷu trung bình', u: '°', d: 0, good: 0 }, validRatio: { l: 'Thời gian nhận diện đủ ba điểm', u: '%', d: 0, good: 0 },
 };
 export const SHOW = {
   rom: ['rom', 'left', 'right', 'diff', 'reps', 'leftSD', 'rightSD'],
   speed: ['avgSpeed', 'peakSpeed', 'distance', 'time', 'reaction', 'smoothness', 'done'],
   control: ['accuracy', 'hit', 'miss', 'reaction', 'holdSD', 'smoothness'],
   game: ['hit', 'miss', 'accuracy', 'reaction', 'path', 'avgSpeed', 'peakSpeed', 'moving'],
+  circle: ['laps', 'adherence', 'radialError', 'maxRadialError', 'targetRadius', 'meanRadius', 'circumference', 'path', 'avgSpeed', 'peakSpeed', 'sweep', 'angularSpeed', 'time'],
+  circleGame: ['hit', 'accuracy', 'laps', 'adherence', 'radialError', 'targetRadius', 'path', 'avgSpeed', 'peakSpeed', 'sweep', 'angularSpeed', 'time'],
+  sweep: ['totalSweep', 'maxAngle', 'minAngle', 'targetAngle', 'targetError', 'startAngle', 'endAngle', 'radius', 'angularSpeed', 'peakAngular', 'path', 'time'],
+  zigzag: ['points', 'adherence', 'deviation', 'maxDeviation', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'turns', 'turnAngle', 'templateTurn', 'time'],
+  zigzagGame: ['hit', 'points', 'accuracy', 'adherence', 'deviation', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'turns', 'time'],
+  elbow: ['elbowMax', 'elbowMin', 'elbowRange', 'elbowMean', 'validRatio', 'time'],
 };
+/** Phần bệnh nhân thấy ngay sau bài: ít số, dễ hiểu. Đủ chi tiết nằm trong báo cáo. */
+export const BRIEF = {
+  circle: ['laps', 'adherence', 'time'], circleGame: ['hit', 'laps', 'accuracy'], sweep: ['totalSweep', 'maxAngle', 'targetError'],
+  zigzag: ['points', 'adherence', 'time'], zigzagGame: ['hit', 'points', 'accuracy'], elbow: ['elbowMax', 'elbowMin', 'elbowRange'],
+};
+/** Chỉ số dùng để so sánh tiến triển giữa các buổi cho từng bài mới. */
+export const TREND = { circle: ['radialError', 'adherence', 'avgSpeed'], zigzag: ['deviation', 'adherence', 'avgSpeed'], sweep: ['totalSweep'], elbow: ['elbowRange'] };
 export const unitOf = (key, unit) => { const u = METRIC[key].u, b = unit === 'cm' ? 'cm' : 'count'; return u === 'dist' ? b : u === 'spd' ? b + '/s' : u; };
 export const fmt = (v, d = 1) => v == null ? '—' : Number(v).toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
 export const digits = (key, unit) => { const m = METRIC[key]; return (m.u === 'dist' || m.u === 'spd') && unit !== 'cm' ? 0 : m.d ?? 1; };

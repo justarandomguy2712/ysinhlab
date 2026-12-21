@@ -1,0 +1,240 @@
+// Bài tập và trò chơi hai chiều: đường tròn, ziczac, đo góc quét bằng chuột.
+// Vị trí tính bằng cm, hoặc count khi chưa hiệu chuẩn cả hai trục, so với mốc (0, 0). Trục y dương là đi lên.
+import { html } from './ui.js';
+import { fmt, TYPE } from './metrics.js';
+import { Sweep, zigzagPoints, segDist, dist, circleMetrics, zigzagMetrics, sweepMetrics, polyLength } from './geometry.js';
+
+const C = { ink: '#16324a', ink2: '#4b6377', line: '#d5dfe7', blue: '#0b5fa8', green: '#1d7f49', greenL: '#cfe9d9', blueL: '#d6e7f6', warn: '#c77700', trail: '#1f6fc4' };
+const HF = 'Bahnschrift, "Segoe UI", sans-serif';
+const text = (g, s, x, y, { size = 18, color = C.ink, align = 'center', weight = 600 } = {}) => { g.font = `${weight} ${size}px ${HF}`; g.fillStyle = color; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(s, x, y); };
+const circle = (g, x, y, r, fill, stroke, w = 2) => { g.beginPath(); g.arc(x, y, r, 0, 7); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.lineWidth = w; g.strokeStyle = stroke; g.stroke(); } };
+const tick = (g, x, y, r) => { circle(g, x, y, r, C.green); g.strokeStyle = '#fff'; g.lineWidth = Math.max(2, r / 4); g.lineCap = 'round'; g.beginPath(); g.moveTo(x - r * .45, y + r * .05); g.lineTo(x - r * .1, y + r * .4); g.lineTo(x + r * .5, y - r * .35); g.stroke(); g.lineCap = 'butt'; };
+const u2 = (ctx, v) => `${fmt(v, ctx.unit === 'cm' ? 1 : 0)} ${ctx.unit}`;
+
+/** Khung nhìn hai chiều: cùng một tỷ lệ cho trục ngang và trục dọc để hình tròn không bị méo. */
+export function view2(W, H, span) {
+  const s = Math.max(1e-6, Math.min(W / 2 - 40, H / 2 - 50) / span);
+  return { W, H, s, X: (u) => W / 2 + u * s, Y: (u) => H / 2 - u * s };
+}
+/** Con trỏ điều khiển. Ra ngoài khung thì vẫn vẽ ở sát mép. */
+export function cursor(g, v, p, color = C.blue) {
+  const x = Math.max(16, Math.min(v.W - 16, v.X(p.x))), y = Math.max(16, Math.min(v.H - 16, v.Y(p.y)));
+  circle(g, x, y, 17, '#fff'); circle(g, x, y, 14, color); circle(g, x, y, 5, '#fff');
+}
+/** Vùng phạm vi đã xác nhận lúc hiệu chỉnh: trái, phải, lên, xuống. */
+export function rangeBox(g, v, ext) {
+  g.setLineDash([6, 6]); g.strokeStyle = '#8fa5b5'; g.lineWidth = 1.5;
+  g.strokeRect(v.X(-ext.L), v.Y(ext.U), (ext.L + ext.R) * v.s, (ext.U + ext.D) * v.s); g.setLineDash([]);
+  g.strokeStyle = '#c9d6e0'; g.lineWidth = 1; g.beginPath(); g.moveTo(v.X(-ext.L), v.Y(0)); g.lineTo(v.X(ext.R), v.Y(0)); g.moveTo(v.X(0), v.Y(ext.U)); g.lineTo(v.X(0), v.Y(-ext.D)); g.stroke();
+}
+const trailPath = (g, v, trail) => { if (trail.length < 2) return; g.strokeStyle = C.trail; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath(); trail.forEach((p, i) => g[i && !p.cut ? 'lineTo' : 'moveTo'](v.X(p.x), v.Y(p.y))); g.stroke(); };
+/** Mũi tên nhỏ đặt trên đường tròn tại góc a (độ), chỉ theo chiều dir. */
+function arrowOn(g, v, R, a, dir, color = C.green) {
+  const r = a * Math.PI / 180, x = v.X(R * Math.cos(r)), y = v.Y(R * Math.sin(r)), tx = -Math.sin(r) * dir, ty = -Math.cos(r) * dir, n = 13;
+  g.fillStyle = color; g.beginPath(); g.moveTo(x + tx * n, y + ty * n); g.lineTo(x - tx * n * .6 + ty * n * .7, y - ty * n * .6 - tx * n * .7); g.lineTo(x - tx * n * .6 - ty * n * .7, y - ty * n * .6 + tx * n * .7); g.closePath(); g.fill();
+}
+
+// ── Các mức độ của trò chơi: chỉnh vùng dung sai, số vật phẩm và số vòng. Không bao giờ vượt phạm vi đã xác nhận.
+export const LEVELS2 = {
+  circle: {
+    1: { name: 'Dễ', desc: 'Vùng dung sai rộng, 6 vật phẩm, 1 vòng.', tol: 0.25, items: 6, laps: 1 },
+    2: { name: 'Trung bình', desc: 'Vùng dung sai vừa, 8 vật phẩm, 2 vòng.', tol: 0.18, items: 8, laps: 2 },
+    3: { name: 'Khó', desc: 'Vùng dung sai hẹp, 12 vật phẩm, 3 vòng.', tol: 0.12, items: 12, laps: 3 },
+  },
+  zigzag: {
+    1: { name: 'Dễ', desc: 'Đường dẫn rộng, 3 đỉnh.', tol: 0.22, peaks: 3 },
+    2: { name: 'Trung bình', desc: 'Đường dẫn vừa, 5 đỉnh.', tol: 0.16, peaks: 5 },
+    3: { name: 'Khó', desc: 'Đường dẫn hẹp, 7 đỉnh.', tol: 0.11, peaks: 7 },
+  },
+};
+
+/**
+ * Bộ khung chung cho bài có khoảng đo: chỉ đo khi người tập đã vào đúng đường mẫu.
+ * Khi tạm dừng, khoảng đo đang mở được đóng lại; lúc tiếp tục phải quay lại đường mẫu rồi mới đo tiếp.
+ */
+function windows(ctx) {
+  let win = null, lastT = 0;
+  return {
+    get open() { return !!win; },
+    seen(t) { lastT = t; },
+    begin(t) { win = { kind: 'track', t0: t, p0: ctx.kin.path }; },
+    end() { if (!win) return; ctx.events.push({ ...win, t1: lastT, p1: ctx.kin.path }); win = null; },
+    time(t) { return ctx.events.filter((e) => e.kind === 'track').reduce((s, e) => s + e.t1 - e.t0, 0) + (win ? t - win.t0 : 0); },
+  };
+}
+
+// ── Đường tròn: bài đánh giá và trò chơi dùng chung một bộ máy.
+function circleTask(ctx, game) {
+  const { R, dir, laps: L0 } = ctx.cfg, lv = game ? LEVELS2.circle[ctx.level] : null, laps = game ? lv.laps : L0, tol = game ? lv.tol * R : Math.max(ctx.cfg.tol ?? 0.15 * R, 1e-6);
+  const S0 = { x: 0, y: R }, W = windows(ctx), sw = new Sweep(0, 0, 0.5 * R), trail = [];
+  const N = game ? lv.items : 0, items = Array.from({ length: N * laps }, (_, i) => ({ a: 90 + dir * (i + 1) * 360 / N, done: false }));
+  let phase = 'approach', first = true, hold = null, next = 0, legIn = 0, legN = 0, swept = 0;
+  ctx.config = { targetRadius: R, direction: dir, laps, tolerance: tol, ...(game && { items: N * laps }) };
+  const self = {
+    score: game ? 0 : undefined,
+    resume() { phase = 'approach'; hold = null; say(); },
+    halt() { if (phase === 'track') { W.end(); sw.gap(); trail.push({ ...trail.at(-1), cut: true }); } phase = phase === 'done' ? 'done' : 'approach'; first = false; },
+    frame(t, dt, p) {
+      W.seen(t); const r = Math.hypot(p.x, p.y);
+      if (phase === 'approach') {
+        const okp = first ? dist(p, S0) <= tol : Math.abs(r - R) <= tol;
+        if (okp) { hold ??= t; if (t - hold >= 0.3) { phase = 'track'; sw.gap(); W.begin(t); trail.push({ ...p, cut: true }); say(); } } else hold = null;
+        return;
+      }
+      if (phase !== 'track') return;
+      sw.add(p.x, p.y); swept = Math.max(0, sw.total * dir); trail.push({ x: p.x, y: p.y }); if (trail.length > 4000) trail.splice(1, 1);
+      const inBand = Math.abs(r - R) <= tol; legN++; if (inBand) legIn++;
+      ctx.say(inBand ? (game ? 'Thu vật phẩm theo thứ tự' : 'Đi tiếp theo đường tròn') : 'Đưa con trỏ về gần đường tròn', inBand ? `Đi theo chiều mũi tên. Còn ${Math.max(0, laps - Math.floor(swept / 360))} vòng.` : 'Đi chậm lại một chút, bám theo vòng xanh.');
+      if (game) {
+        const it = items[next];
+        // Vật phẩm chỉ tính khi đã quét đủ góc tới nó, để không thể cắt ngang tâm mà nhặt.
+        if (it && swept >= (next + 1) * 360 / N - 360 / N / 2 && dist(p, { x: R * Math.cos(it.a * Math.PI / 180), y: R * Math.sin(it.a * Math.PI / 180) }) <= tol * 1.3) {
+          it.done = true; next++; const good = legN && legIn / legN >= 0.8; self.score += good ? 15 : 10; ctx.events.push({ kind: 'item', t, hit: true, good }); legIn = legN = 0;
+        }
+      }
+      if (swept >= laps * 360 && (!game || next >= items.length)) { phase = 'done'; W.end(); ctx.finish(); }
+    },
+    progress: () => Math.min(1, swept / (laps * 360)),
+    stat: (t) => html`${game && html`<span><small>Điểm</small>${self.score}</span>`}<span><small>Vòng</small>${Math.min(laps, Math.floor(swept / 360))}/${laps}</span><span><small>Thời gian</small>${fmt(W.time(t), 0)} giây</span>`,
+    draw(g, v, p, state) {
+      const cx = v.X(0), cy = v.Y(0), Rp = R * v.s;
+      rangeBox(g, v, ctx.ext);
+      g.strokeStyle = C.greenL; g.lineWidth = Math.max(6, 2 * tol * v.s); g.beginPath(); g.arc(cx, cy, Rp, 0, 7); g.stroke();
+      g.strokeStyle = C.green; g.lineWidth = 2.5; g.beginPath(); g.arc(cx, cy, Rp, 0, 7); g.stroke();
+      circle(g, cx, cy, 5, C.ink2); g.setLineDash([4, 6]); g.strokeStyle = C.ink2; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Rp, cy); g.stroke(); g.setLineDash([]);
+      text(g, `R = ${u2(ctx, R)}`, cx + Rp / 2, cy - 14, { size: 16, color: C.ink2, weight: 400 }); text(g, 'Tâm', cx, cy + 18, { size: 15, color: C.ink2, weight: 400 });
+      for (let k = 0; k < 4; k++) arrowOn(g, v, R, 90 + dir * (45 + k * 90), dir);
+      // Điểm bắt đầu
+      circle(g, v.X(S0.x), v.Y(S0.y), Math.max(14, tol * v.s), first && phase === 'approach' ? C.blueL : null, C.blue, 3);
+      text(g, 'Bắt đầu', v.X(S0.x), v.Y(S0.y) - Math.max(14, tol * v.s) - 16, { size: 17, color: C.blue });
+      if (game) items.forEach((it, i) => {
+        const r0 = it.a * Math.PI / 180, x = v.X(R * Math.cos(r0)), y = v.Y(R * Math.sin(r0));
+        if (it.done) { if (i >= next - N) tick(g, x, y, 11); }
+        else if (i === next) { circle(g, x, y, 17, '#ffd54d', '#b07a00', 3); }
+        else if (i < next + N) circle(g, x, y, 10, '#ffe9a6', '#c9a040', 1.5);
+      });
+      trailPath(g, v, trail);
+      if (state === 'run' || state === 'done') cursor(g, v, p, phase === 'track' && Math.abs(Math.hypot(p.x, p.y) - R) > tol ? C.warn : C.blue); else cursor(g, v, { x: 0, y: 0 });
+    },
+  };
+  const say = () => phase === 'approach' ? ctx.say(first ? 'Đưa con trỏ tới điểm Bắt đầu ở đỉnh vòng tròn' : 'Đưa con trỏ về lại đường tròn', `Sau đó đi theo chiều ${dir < 0 ? 'kim đồng hồ' : 'ngược kim đồng hồ'}, ${laps} vòng.`) : ctx.say('Đi theo đường tròn');
+  return self;
+}
+
+// ── Ziczac: bài đánh giá và trò chơi.
+function zigzagTask(ctx, game) {
+  const lv = game ? LEVELS2.zigzag[ctx.level] : null, cfg = { ...ctx.cfg, peaks: game ? lv.peaks : ctx.cfg.peaks }, pts = zigzagPoints(cfg);
+  const tol = game ? lv.tol * Math.min(cfg.width, cfg.height) : Math.max(ctx.cfg.tol ?? 0.12 * Math.min(cfg.width, cfg.height), 1e-6), W = windows(ctx), trail = [];
+  let phase = 'approach', next = 0, hold = null, legIn = 0, legN = 0;
+  ctx.config = { width: cfg.width, height: cfg.height, peaks: cfg.peaks, direction: cfg.dir, spacing: cfg.width / (cfg.peaks + 1), tolerance: tol, templateLength: polyLength(pts) };
+  ctx.pts = pts; ctx.tol = tol;
+  const self = {
+    score: game ? 0 : undefined,
+    resume() { phase = 'approach'; hold = null; say(); },
+    halt() { if (phase === 'track') { W.end(); trail.push({ ...trail.at(-1), cut: true }); } if (phase !== 'done') phase = 'approach'; },
+    frame(t, dt, p) {
+      W.seen(t);
+      // Lúc bắt đầu, hoặc sau tạm dừng: quay về điểm vừa đi qua rồi mới đo tiếp.
+      const back = pts[Math.max(0, next - 1)];
+      if (phase === 'approach') {
+        if (dist(p, next === 0 ? pts[0] : back) <= tol) { hold ??= t; if (t - hold >= 0.25) {
+          phase = 'track'; W.begin(t); trail.push({ ...p, cut: true });
+          if (next === 0) { ctx.events.push({ kind: 'reach', i: 0, t, x: p.x, y: p.y }); next = 1; }
+          say();
+        } } else hold = null;
+        return;
+      }
+      if (phase !== 'track') return;
+      trail.push({ x: p.x, y: p.y }); if (trail.length > 4000) trail.splice(1, 1);
+      const d = segDist(p, pts[next - 1], pts[next]), inPath = d <= tol; legN++; if (inPath) legIn++;
+      ctx.say(inPath ? `Đi tới điểm số ${next}` : 'Đưa con trỏ về lại đường dẫn', inPath ? 'Đi qua các điểm theo đúng thứ tự, không bỏ điểm nào.' : 'Không cần vội. Bám theo dải xanh.');
+      // Chỉ điểm kế tiếp mới được tính, không thể bỏ qua điểm để về đích.
+      if (dist(p, pts[next]) <= tol) {
+        const good = legN && legIn / legN >= 0.8; ctx.events.push({ kind: 'reach', i: next, t, x: p.x, y: p.y, good });
+        if (game) self.score += good ? 15 : 10; legIn = legN = 0; next++;
+        if (next === pts.length) { phase = 'done'; W.end(); ctx.finish(); }
+      }
+    },
+    progress: () => Math.max(0, next - 1) / (pts.length - 1),
+    stat: (t) => html`${game && html`<span><small>Điểm</small>${self.score}</span>`}<span><small>Mục tiêu</small>${Math.max(0, next - 1)}/${pts.length - 1}</span><span><small>Thời gian</small>${fmt(W.time(t), 0)} giây</span>`,
+    draw(g, v, p, state) {
+      rangeBox(g, v, ctx.ext);
+      const path = () => { g.beginPath(); pts.forEach((q, i) => g[i ? 'lineTo' : 'moveTo'](v.X(q.x), v.Y(q.y))); };
+      g.lineJoin = 'round'; g.lineCap = 'round'; g.strokeStyle = C.greenL; g.lineWidth = Math.max(8, 2 * tol * v.s); path(); g.stroke();
+      g.strokeStyle = C.green; g.lineWidth = 2.5; path(); g.stroke(); g.lineCap = 'butt';
+      pts.forEach((q, i) => {
+        const x = v.X(q.x), y = v.Y(q.y), r = Math.max(13, Math.min(22, tol * v.s));
+        if (i < next) tick(g, x, y, r);
+        else if (i === next) { circle(g, x, y, r + 6, game ? '#ffd54d' : C.blueL, game ? '#b07a00' : C.blue, 3); text(g, String(i), x, y, { size: 16, color: C.ink }); }
+        else { circle(g, x, y, r, '#fff', C.ink2, 1.5); text(g, String(i), x, y, { size: 15, color: C.ink2 }); }
+        if (i === 0) text(g, 'Bắt đầu', x, y - r - 20, { size: 16, color: C.blue });
+        if (i === pts.length - 1) text(g, 'Đích', x, y - r - 20, { size: 16, color: C.green });
+      });
+      trailPath(g, v, trail);
+      if (state === 'run' || state === 'done') cursor(g, v, p, phase === 'track' && next < pts.length && segDist(p, pts[next - 1], pts[next]) > tol ? C.warn : C.blue); else cursor(g, v, { x: 0, y: 0 });
+    },
+  };
+  const say = () => phase === 'approach' ? ctx.say(next === 0 ? 'Đưa con trỏ tới điểm Bắt đầu' : `Đưa con trỏ về lại điểm số ${next - 1}`, 'Sau đó đi lần lượt qua các điểm được đánh số.') : ctx.say(`Đi tới điểm số ${next}`);
+  return self;
+}
+
+// ── Đo góc quét bằng chuột. Tâm quay do người hướng dẫn đặt, không mặc định là vị trí ban đầu của tay cầm.
+function sweepTask(ctx) {
+  const { target, dir } = ctx.cfg, MINR = ctx.unit === 'cm' ? 2 : 80;
+  let phase = 'center', Cp = null, Sp = null, sw = null, win = null, lastT = 0, cur = 0, omega = 0, lastA = 0, trail = [];
+  ctx.config = { targetAngle: target, direction: dir };
+  const say = () => phase === 'center' ? ctx.say('Đặt tay cầm đúng TÂM QUAY đã đánh dấu trên mặt bàn, rồi nhấn Space', 'Tâm quay thường là vị trí khuỷu tay. Không cần trùng với điểm giữa vừa đặt.')
+    : phase === 'start' ? ctx.say('Đưa tay cầm tới VỊ TRÍ BẮT ĐẦU, rồi nhấn Space', `Cách tâm quay ít nhất ${u2(ctx, MINR)}. Hướng từ tâm tới đây được tính là 0°.`)
+    : ctx.say(`Quay tay ${dir < 0 ? 'theo chiều kim đồng hồ' : 'ngược chiều kim đồng hồ'} hết mức thoải mái, rồi nhấn Space`, target ? `Góc mục tiêu ${target}°. Dừng ngay nếu thấy đau.` : 'Dừng ngay nếu thấy đau.');
+  const self = {
+    resume() { if (phase === 'sweep') { phase = 'center'; Cp = Sp = null; } say(); },
+    halt() { if (win) { ctx.events.push({ ...win, t1: lastT, p1: ctx.kin.path }); win = null; } },
+    ok(t, p) {
+      if (phase === 'center') { Cp = { ...p }; phase = 'start'; say(); return true; }
+      if (phase === 'start') {
+        if (dist(p, Cp) < MINR) { ctx.say('Vị trí bắt đầu quá gần tâm quay', `Đưa tay cầm ra xa tâm ít nhất ${u2(ctx, MINR)} rồi nhấn Space.`); return true; }
+        Sp = { ...p }; Object.assign(ctx.config, { cx: Cp.x, cy: Cp.y, sx: Sp.x, sy: Sp.y }); sw = new Sweep(Cp.x, Cp.y, 0.3 * dist(Sp, Cp), Math.atan2(Sp.y - Cp.y, Sp.x - Cp.x) * 180 / Math.PI); win = { kind: 'sweep', t0: t, p0: ctx.kin.path, C: Cp, S: Sp }; trail = [{ ...Sp }]; phase = 'sweep'; say(); return true;
+      }
+      if (phase === 'sweep') { self.halt(); phase = 'done'; ctx.finish(); return true; }
+      return false;
+    },
+    frame(t, dt, p) {
+      lastT = t; if (phase !== 'sweep') return;
+      const a = sw.add(p.x, p.y); omega += ((a - lastA) / Math.max(dt, 1e-3) - omega) * Math.min(1, dt / 0.25); lastA = cur = a; trail.push({ x: p.x, y: p.y });
+    },
+    progress: () => phase === 'sweep' && target ? Math.min(1, Math.max(0, cur * dir) / target) : 0,
+    stat: () => phase === 'sweep' ? html`<span><small>Góc hiện tại</small>${fmt(cur, 0)}°</span><span><small>Lớn nhất</small>${fmt(sw.max, 0)}°</span><span><small>Nhỏ nhất</small>${fmt(sw.min, 0)}°</span><span><small>Tốc độ góc</small>${fmt(Math.abs(omega), 0)}°/s</span>` : '',
+    draw(g, v, p, state) {
+      rangeBox(g, v, ctx.ext);
+      if (Cp) {
+        const cx = v.X(Cp.x), cy = v.Y(Cp.y); circle(g, cx, cy, 8, C.ink, '#fff', 2); text(g, 'Tâm quay', cx, cy + 22, { size: 15, color: C.ink2, weight: 400 });
+        if (Sp) {
+          // Thước đo góc có cỡ tối thiểu để luôn dễ nhìn; quỹ đạo thật vẫn vẽ đúng tỷ lệ.
+          const R = Math.max(dist(Sp, Cp) * v.s, 120), a0 = Math.atan2(Sp.y - Cp.y, Sp.x - Cp.x), A = (deg) => -(a0 + deg * Math.PI / 180);
+          // Thước đo góc: vạch mỗi 15°, nhãn mỗi 45°, cung mục tiêu và cung đã quét.
+          g.strokeStyle = '#c9d6e0'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+          for (let d = -180; d < 180; d += 15) { const r = A(d), big = d % 45 === 0; g.strokeStyle = big ? C.ink2 : '#9db0bf'; g.lineWidth = big ? 2 : 1; g.beginPath(); g.moveTo(cx + Math.cos(r) * (R - (big ? 14 : 8)), cy + Math.sin(r) * (R - (big ? 14 : 8))); g.lineTo(cx + Math.cos(r) * R, cy + Math.sin(r) * R); g.stroke(); if (big) text(g, `${d}°`, cx + Math.cos(r) * (R + 24), cy + Math.sin(r) * (R + 24), { size: 14, color: C.ink2, weight: 400 }); }
+          if (target) { g.strokeStyle = C.greenL; g.lineWidth = 10; g.beginPath(); g.arc(cx, cy, R - 30, Math.min(A(0), A(dir * target)), Math.max(A(0), A(dir * target))); g.stroke(); const r = A(dir * target); g.strokeStyle = C.green; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(r) * R, cy + Math.sin(r) * R); g.stroke(); }
+          g.strokeStyle = C.blue; g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(A(0)) * R, cy + Math.sin(A(0)) * R); g.stroke(); text(g, '0°', cx + Math.cos(A(0)) * (R + 24), cy + Math.sin(A(0)) * (R + 24), { size: 16, color: C.blue });
+          if (sw) { g.strokeStyle = C.trail; g.lineWidth = 6; g.beginPath(); g.arc(cx, cy, R - 48, Math.min(A(sw.min), A(sw.max)), Math.max(A(sw.min), A(sw.max))); g.stroke(); text(g, `${fmt(cur, 0)}°`, cx, cy - 34, { size: 30 }); }
+        }
+      }
+      trailPath(g, v, trail);
+      cursor(g, v, state === 'run' || state === 'done' ? p : { x: 0, y: 0 });
+    },
+  };
+  return self;
+}
+
+const views = (ctx) => Math.max(ctx.ext.L, ctx.ext.R, ctx.ext.U, ctx.ext.D) * 1.12;
+export const DEFS2 = {
+  circle: { type: 'circle', group: 'circle', dims: 2, title: TYPE.circle, create: (c) => circleTask(c, false), metrics: (s, e, c) => circleMetrics(s, e, { R: c.config.targetRadius, dir: c.config.direction, laps: c.config.laps, tol: c.config.tolerance }), span: views,
+    short: 'Đi theo đường tròn hướng dẫn, đúng chiều mũi tên, đủ số vòng.', goal: 'Đo bán kính thực hiện, góc quét, tốc độ, sai lệch quỹ đạo và tỷ lệ bám đúng đường tròn.' },
+  circleGame: { type: 'circleGame', group: 'circle', dims: 2, title: TYPE.circleGame, create: (c) => circleTask(c, true), metrics: (s, e, c) => ({ ...circleMetrics(s, e, { R: c.config.targetRadius, dir: c.config.direction, laps: c.config.laps, tol: c.config.tolerance }), ...itemStats(e, c.config.items) }), span: views },
+  sweep: { type: 'sweep', group: 'circle', dims: 2, title: TYPE.sweep, create: sweepTask, metrics: (s, e, c) => sweepMetrics(s, e, { target: c.config.targetAngle, dir: c.config.direction }), span: views, keys: [['Space', 'xác nhận bước']],
+    short: 'Đặt tâm quay, chọn vị trí bắt đầu, rồi quay tay quanh tâm.', goal: 'Đo góc quét quỹ đạo của tay cầm, không phải góc khớp tay.' },
+  zigzag: { type: 'zigzag', group: 'zigzag', dims: 2, title: TYPE.zigzag, create: (c) => zigzagTask(c, false), metrics: (s, e, c) => zigzagMetrics(s, e, { pts: c.pts, tol: c.tol, height: c.config.height }), span: views,
+    short: 'Đi lần lượt qua các điểm đánh số dọc đường ziczac, từ điểm Bắt đầu tới Đích.', goal: 'Đo quãng đường, tốc độ, số lần và góc đổi hướng, sai lệch quỹ đạo.' },
+  zigzagGame: { type: 'zigzagGame', group: 'zigzag', dims: 2, title: TYPE.zigzagGame, create: (c) => zigzagTask(c, true), metrics: (s, e, c) => { const m = zigzagMetrics(s, e, { pts: c.pts, tol: c.tol, height: c.config.height }), r = e.filter((x) => x.kind === 'reach' && x.i > 0); return { ...m, hit: r.length, accuracy: m.adherence }; }, span: views },
+};
+const itemStats = (e, total) => { const it = e.filter((x) => x.kind === 'item'); return { hit: it.length, accuracy: total ? Math.round(1000 * it.filter((x) => x.good).length / total) / 10 : null }; };
