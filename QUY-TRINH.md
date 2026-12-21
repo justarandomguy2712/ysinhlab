@@ -2,295 +2,394 @@
 
 ## ARMOTION là gì?
 
-ARMOTION là một trang web giúp người đang tập phục hồi tay luyện tập mỗi ngày, đồng thời giúp bác sĩ theo dõi xem người bệnh tiến bộ đến đâu.
+ARMOTION là một trang web giúp người đang tập phục hồi tay luyện tập mỗi ngày, đồng thời giúp bác sĩ theo dõi người bệnh tiến bộ đến đâu.
 
-Người tập cầm một tay cầm trượt làm từ chuột máy tính rồi đẩy qua trái, qua phải. Trang web sẽ ghi lại tay đi được bao xa, nhanh hay chậm và có chính xác không. Nếu có webcam, trang web còn kiểm tra xem người tập có ngồi thẳng, đầu và vai có cân đối không. Sau mỗi buổi, bác sĩ xem lại kết quả qua biểu đồ và báo cáo.
+Người tập cầm một tay cầm làm từ chuột máy tính rồi di chuyển theo hướng dẫn trên màn hình. Trang web ghi lại tay đi được bao xa, nhanh hay chậm, có chính xác không và quay được bao nhiêu độ. Nếu có webcam, trang web còn kiểm tra người tập có ngồi thẳng không. Sau mỗi buổi, bác sĩ xem lại kết quả qua biểu đồ và báo cáo.
 
 ARMOTION chỉ giúp theo dõi việc tập luyện. Nó không chẩn đoán bệnh và không thay được lời khuyên của bác sĩ.
 
-## Cần chuẩn bị những gì?
+**Nên đọc phần nào?**
+
+| Bạn là ai | Nên đọc |
+|---|---|
+| Người chuẩn bị máy lần đầu | Phần 1 và phần 2 |
+| Người tập và người hướng dẫn | Phần 3, phần 4 và phần 5 |
+| Bác sĩ | Phần 6 và phần 7 |
+| Gặp lỗi | Phần 9 |
+
+## 1. Cần chuẩn bị những gì?
 
 - Một máy tính có Chrome hoặc Edge. Điện thoại thì không dùng được.
-- Tay cầm trượt ARMOTION cắm vào cổng USB. Nếu chỉ muốn xem thử thì dùng phím mũi tên trên bàn phím cũng được.
+- Tay cầm ARMOTION cắm vào cổng USB. Nếu chỉ muốn xem thử thì dùng phím mũi tên trên bàn phím cũng được.
 - Webcam. Có thì tốt, không có thì người hướng dẫn tự nhìn và xác nhận tư thế.
-- Mạng Internet để mở trang web.
+- Một cây thước và vài miếng băng dính để đánh dấu vạch.
+- Mạng Internet để mở trang web: https://labysinh.vercel.app
 
-Địa chỉ trang web: https://labysinh.vercel.app
+Muốn xem thử mà không cần tài khoản, ở trang Đăng nhập bấm **Bệnh nhân Demo A** hoặc **Bác sĩ Demo**.
 
-## Một buổi tập diễn ra thế nào?
+## 2. Chuẩn bị tay cầm lần đầu
+
+Phần này chỉ làm một lần cho mỗi tay cầm. Làm lại khi thay chuột khác, khi chỉnh độ nhạy DPI của chuột, hoặc khi đổi mức phóng to của trình duyệt. Tất cả nằm ở mục **Thiết bị** trên thanh menu.
+
+### Bước A: Kiểm tra tay cầm
+
+Bấm **Kiểm tra thiết bị** rồi làm theo chữ trên màn hình:
+
+1. Đẩy tay cầm sang phải.
+2. Đẩy sang trái.
+3. Đẩy lên trên, tức là ra xa người.
+4. Kéo xuống dưới, về phía người.
+
+Nếu tay cầm chỉ trượt được trái – phải, đến bước 3 thì nhấn phím **N**. Trang web sẽ ghi nhận đây là tay cầm một chiều.
+
+| Loại tay cầm | Dùng được bài nào |
+|---|---|
+| Một chiều, chỉ trái – phải | Các bài trái – phải và trò chơi Thu hoạch trái cây |
+| Hai chiều, đi được mọi hướng | Tất cả các bài, kể cả đường tròn và ziczac |
+
+### Bước B: Đo bằng thước để đổi ra cm
+
+Chuột không biết tay đã đi bao nhiêu cm. Nó chỉ báo về những bước rất nhỏ gọi là **count**. Bước này giúp trang web biết bao nhiêu count thì bằng 1 cm.
+
+**Trục X, theo chiều ngang:**
+
+1. Dán hai vạch A và B trên mặt trượt, cách nhau đúng một khoảng đo bằng thước, ví dụ 10 cm.
+2. Nhập khoảng cách đó vào ô **Khoảng cách hai vạch**, bấm **Hiệu chuẩn trục X**.
+3. Đưa tay cầm qua lại giữa hai vạch 6 lượt, mỗi lần tới vạch thì nhấn **Space**.
+4. Nếu 6 lượt lệch nhau không quá 5% thì bấm **Lưu hiệu chuẩn**.
+
+**Trục Y, theo chiều dọc:** chỉ cần khi tay cầm đi được hai chiều. Dán một vạch gần người, một vạch xa người, rồi bấm **Hiệu chuẩn trục Y** và làm giống như trên. Phải làm trục X trước, vì làm lại trục X sẽ xóa kết quả trục Y cũ.
+
+Chưa đo bằng thước thì kết quả vẫn có, nhưng hiện bằng count thay vì cm. Bài đường tròn và ziczac chỉ hiện cm khi đã đo cả hai trục.
+
+### Bước C: Kiểm tra độ chính xác
+
+Con số 5% ở bước B chỉ cho biết các lượt đo có đều nhau không. Muốn biết trang web đo có khớp với thước thật không:
+
+1. Bấm **Đo thử và kiểm tra độ chính xác**.
+2. Nhập một khoảng cách khác đã đo bằng thước, ví dụ 7 cm, và chọn hướng ngang, dọc hoặc xiên.
+3. Đặt tay cầm ở vạch đầu, nhấn **Space**. Đưa tới vạch cuối, nhấn **Space** lần nữa.
+
+Trang web cho biết hai con số:
+
+- **Sai số tuyệt đối:** số trang web đo được chênh với thước bao nhiêu cm.
+- **Sai số tương đối:** phần chênh đó bằng bao nhiêu phần trăm khoảng cách thật.
+
+Ví dụ thước là 7 cm, trang web đo được 7,14 cm. Sai số tuyệt đối là 0,14 cm, sai số tương đối là 2%.
+
+Trong lúc đo, màn hình còn hiện khoảng cách ngang, khoảng cách dọc, tổng quãng đường, tốc độ hiện tại, tốc độ trung bình, tốc độ lớn nhất và thời gian.
+
+### Lưu ý khi đo
+
+- Dòng trạng thái trong lúc kiểm tra nên ghi **chuyển động thô, không gia tốc**. Nếu ghi **có gia tốc con trỏ của hệ điều hành** thì số đo không đúng với cm, trang web sẽ không cho lưu. Hãy dùng Chrome hoặc Edge bản mới.
+- Trong lúc đo, đừng chạm vào chuột khác hay bàn di chuột của máy tính xách tay.
+
+## 3. Một buổi tập diễn ra thế nào?
 
 ```mermaid
 flowchart LR
-    A[1. Thiết bị chuột] --> B[2. Tư thế]
+    A[1. Thiết bị] --> B[2. Tư thế]
     B --> C[3. Tâm chuột]
     C --> D[4. Phạm vi trái – phải]
-    D --> E[5. Đánh giá]
+    D --> E[5. Chọn bài tập]
     E --> F[6. Trò chơi]
     F --> G[7. Kết quả]
     G --> H[8. Bác sĩ xem]
 ```
 
-Mỗi buổi gồm 8 bước, mất khoảng 10 đến 15 phút. Phía trên mỗi trang luôn có thanh hiện 8 bước này. Bước nào xong sẽ có dấu tích xanh lá, bước đang làm được tô xanh dương, nhìn vào là biết mình đang ở đâu.
+Mỗi buổi mất khoảng 10 đến 20 phút. Phía trên mỗi trang có thanh hiện 8 bước này. Bước nào xong có dấu tích xanh lá, bước đang làm được tô xanh dương.
 
-## Người tập làm gì ở từng bước?
+**Bước 1: Thiết bị.** Chọn **Tay cầm ARMOTION qua USB**, hoặc **Mô phỏng bằng bàn phím** nếu chỉ đang thử. Nếu đã kiểm tra tay cầm ở phần 2 thì bấm tiếp tục.
 
-Trước tiên, mở trang web, bấm **Đăng nhập** rồi nhập tài khoản bác sĩ đã cấp. Nếu chỉ muốn xem thử, bấm nút **Bệnh nhân Demo A** là vào được ngay, không cần mật khẩu.
+**Bước 2: Tư thế.** Ngồi đối diện webcam sao cho thấy rõ mặt và hai vai, phòng đủ sáng.
 
-**Bước 1: Thiết bị chuột.** Bước này để chắc chắn tay cầm hoạt động bình thường. Chọn **Tay cầm ARMOTION qua USB**, hoặc chọn **Mô phỏng bằng bàn phím** nếu chỉ đang thử. Sau đó bấm **Kiểm tra thiết bị** và làm theo hướng dẫn trên màn hình: sang phải, sang trái, đẩy lên, kéo xuống. Nếu tay cầm chỉ trượt được trái – phải thì ở bước đẩy lên nhấn phím **N**. Khi đó các bài đường tròn và ziczac sẽ bị khóa, còn các bài trái – phải vẫn dùng bình thường.
+1. Bấm **Bật camera** và cho phép trình duyệt dùng camera.
+2. Người tập ngồi thoải mái, người hướng dẫn bấm **Ghi tư thế tham chiếu**. Đây là tư thế chuẩn của riêng người đó.
+3. Người tập giữ yên khoảng 3 giây. Khi mọi mục đều đạt, dấu tích xanh hiện ra, bấm **Xác nhận và tiếp tục**.
 
-**Bước 2: Tư thế.** Ngồi đối diện webcam sao cho thấy rõ mặt và hai vai, phòng đủ sáng. Bấm **Bật camera** và cho phép trình duyệt dùng camera. Khi người tập đã ngồi thoải mái, người hướng dẫn bấm **Ghi tư thế tham chiếu**. Đây là tư thế chuẩn của riêng người đó, các lần sau sẽ so với tư thế này. Người tập giữ yên khoảng 3 giây, khi tất cả các mục đều đạt thì dấu tích xanh hiện ra, lúc đó bấm **Xác nhận và tiếp tục**.
+Không có webcam hoặc người tập không muốn bật thì người hướng dẫn chọn **xác nhận thủ công**. Webcam chỉ xử lý hình ngay trên máy, không quay phim, không chụp ảnh, không gửi hình đi đâu.
 
-Nếu không có webcam hoặc người tập không muốn bật, người hướng dẫn chọn xác nhận thủ công là được. Webcam chỉ xử lý hình ảnh ngay trên máy. Nó không quay phim, không chụp ảnh và không gửi hình đi đâu cả.
+**Bước 3: Tâm chuột.** Chọn tay tập hôm nay, đưa tay cầm về giữa và giữ yên 3 giây. Điểm này được tính là số 0.
 
-**Bước 3: Tâm chuột.** Đưa tay cầm về giữa thanh trượt và giữ yên 3 giây. Điểm giữa này sẽ được tính là số 0. Trước mỗi bài tập và trò chơi đều có bước này: giữ yên 3 giây, hệ thống kiểm tra rung, đặt con trỏ về chính giữa và hiện dấu tích xanh rồi mới bắt đầu.
+**Bước 4: Phạm vi trái – phải.** Đẩy tay cầm sang trái đến mức còn thoải mái, nhấn **Space**. Sang phải cũng vậy, rồi đưa về giữa. Đừng cố quá sức, các bài sau chỉ đặt mục tiêu trong khoảng này.
 
-**Bước 4: Phạm vi trái – phải.** Đẩy tay cầm qua trái đến mức còn thấy thoải mái, rồi qua phải cũng vậy, sau đó đưa về giữa. Đừng cố quá sức. Các bài tập sau chỉ đặt mục tiêu trong khoảng này.
+**Bước 5: Chọn bài tập.** Có ba dạng chuyển động, xem chi tiết ở phần 4. Làm dạng nào trước cũng được, không bắt buộc làm hết.
 
-**Bước 5: Chọn bài tập.** Trang này chia làm ba dạng chuyển động. Dạng trái – phải có ba bài ngắn:
+**Bước 6: Trò chơi Thu hoạch trái cây.** Di chuyển giỏ sang trái, sang phải để hứng trái cây rơi xuống, mỗi lượt khoảng 60 giây.
+
+**Bước 7: Kết quả.** Bấm **Kết thúc buổi tập**, ghi vài dòng cảm nhận nếu muốn, ví dụ "hôm nay hơi mỏi vai", rồi xem kết quả.
+
+**Bước 8: Bác sĩ xem.** Người tập không cần làm gì thêm.
+
+## 4. Ba dạng bài tập
+
+Trước khi bắt đầu mỗi bài hay trò chơi, màn hình luôn yêu cầu: **đưa tay cầm về giữa, nhấn Space, giữ yên 3 giây**. Trang web kiểm tra tay cầm có bị rung không, đặt con trỏ về chính giữa, hiện dấu tích xanh, đếm ngược 3 giây rồi mới bắt đầu.
+
+### Dạng 1: Trái – phải
+
+Dùng được với mọi tay cầm. Hiệu chỉnh đã làm sẵn ở bước 3 và bước 4.
 
 | Bài | Cách làm | Để biết điều gì |
 |---|---|---|
-| Phạm vi vận động | Đưa tay qua trái, qua phải hết mức rồi về giữa, mỗi bên 3 lần | Tay đi được xa bao nhiêu |
+| Phạm vi vận động | Đưa tay sang trái, sang phải hết mức rồi về giữa, mỗi bên 3 lần | Tay đi được xa bao nhiêu |
 | Tốc độ vận động | Chờ điểm B sáng xanh rồi đưa tay thật nhanh từ A sang B, làm 6 lượt | Tay di chuyển nhanh đến đâu |
 | Kiểm soát vận động | Đưa con trỏ vào vòng tròn rồi giữ yên, có 10 vòng tròn | Tay có chính xác và vững không |
+| Trò chơi Thu hoạch trái cây | Đưa giỏ đến hứng trái cây | Tập cho vui, vẫn ghi lại số đo |
 
-Hai dạng còn lại cần tay cầm đi được hai chiều. Mỗi dạng phải làm **Hiệu chỉnh** trước: giữ yên ở tâm, đưa tay sang trái, phải, lên, xuống trong mức thoải mái, rồi thử vẽ vòng tròn theo hai chiều hoặc thử đi một đường ziczac ngắn. Trang web đề xuất kích thước bài, người hướng dẫn xem lại rồi bấm **Xác nhận và lưu**.
+### Dạng 2: Đường tròn
 
-| Bài | Cách làm | Để biết điều gì |
-|---|---|---|
-| Chuyển động theo đường tròn | Đưa con trỏ tới điểm Bắt đầu ở đỉnh vòng, rồi đi theo vòng xanh đúng chiều mũi tên, đủ số vòng | Tay vẽ vòng tròn có tròn, đều và đúng chiều không |
-| Đo góc quét bằng chuột | Đặt tay cầm tại tâm quay đã đánh dấu, nhấn Space, đưa tới vị trí bắt đầu, nhấn Space, rồi quay tay quanh tâm hết mức thoải mái và nhấn Space | Tay quay được bao nhiêu độ quanh một điểm |
-| Chuyển động theo đường ziczac | Đi lần lượt qua các điểm đánh số từ Bắt đầu tới Đích | Tay đi chéo và đổi hướng có chính xác không |
-| Góc khuỷu tay bằng webcam | Ngồi cho camera thấy trọn cánh tay, nhấn Space, duỗi rồi gập khuỷu tay, nhấn Space lần nữa | Khuỷu tay mở ra, gập vào được bao nhiêu độ |
+Cần tay cầm đi được hai chiều. Làm theo thứ tự từ trên xuống:
 
-Mỗi dạng còn có một trò chơi riêng với ba mức Dễ, Trung bình, Khó. **Chinh phục vòng tròn**: đưa quả bóng đi theo đường tròn, nhặt vật phẩm màu vàng theo thứ tự. **Hành trình ziczac**: đi qua các điểm theo đúng thứ tự, điểm đã qua có dấu tích xanh, điểm kế tiếp có màu vàng, không thể bỏ qua điểm nào. Mức khó hơn thì đường dẫn hẹp hơn và nhiều vật phẩm hơn, nhưng không bao giờ vượt phạm vi đã hiệu chỉnh.
+| Việc | Cách làm |
+|---|---|
+| **Hiệu chỉnh đường tròn** | Giữ yên ở tâm, đưa tay sang trái, phải, lên, xuống trong mức thoải mái. Sau đó vẽ một vòng theo chiều kim đồng hồ và một vòng ngược chiều. Trang web đề xuất bán kính, người hướng dẫn xem lại rồi bấm **Xác nhận và lưu** |
+| **Chuyển động theo đường tròn** | Đưa con trỏ tới điểm **Bắt đầu** ở đỉnh vòng, rồi đi theo vòng xanh đúng chiều mũi tên cho đủ số vòng |
+| **Đo góc quét bằng chuột** | Nhập góc mục tiêu, ví dụ 90°. Đặt tay cầm tại tâm quay đã đánh dấu trên bàn, nhấn Space. Đưa tới vị trí bắt đầu, nhấn Space. Quay tay quanh tâm hết mức thoải mái, nhấn Space |
+| **Trò chơi Chinh phục vòng tròn** | Chọn mức Dễ, Trung bình hoặc Khó. Đưa quả bóng đi theo vòng tròn và nhặt vật phẩm màu vàng theo thứ tự |
 
-**Bước 6: Trò chơi Thu hoạch trái cây.** Di chuyển tay cầm để đưa giỏ hứng trái cây rơi xuống, mỗi lượt chơi khoảng 60 giây. Hứng được thì được 10 điểm, hứng đúng giữa giỏ được 15 điểm. Nếu bác sĩ bật chế độ theo dõi, khung camera sẽ nằm bên phải màn hình và nhắc nhở khi người tập ngồi lệch.
+### Dạng 3: Ziczac
 
-**Bước 7: Kết quả.** Bấm **Kết thúc buổi tập**. Người tập có thể ghi vài dòng cảm nhận, ví dụ "hôm nay hơi mỏi vai", rồi xem kết quả của mình.
+Cũng cần tay cầm đi được hai chiều.
 
-**Bước 8: Bác sĩ xem.** Người tập không cần làm gì thêm, bác sĩ sẽ tự xem báo cáo.
+| Việc | Cách làm |
+|---|---|
+| **Hiệu chỉnh ziczac** | Giữ yên ở tâm, đưa tay bốn hướng như trên, rồi thử đi một đường ziczac ngắn. Trang web đề xuất chiều rộng, chiều cao và số đỉnh, người hướng dẫn xem lại rồi bấm **Xác nhận và lưu** |
+| **Chuyển động theo đường ziczac** | Đi lần lượt qua các điểm đánh số, từ **Bắt đầu** tới **Đích** |
+| **Trò chơi Hành trình ziczac** | Chọn mức độ. Điểm đã qua có dấu tích xanh, điểm kế tiếp có màu vàng. Không bỏ qua được điểm nào |
 
-Vài điều nên biết khi tập:
+Mức càng khó thì đường dẫn càng hẹp và càng nhiều điểm, nhưng không bao giờ vượt quá phạm vi đã hiệu chỉnh. Bác sĩ quyết định người tập được chọn tới mức nào.
 
-- Muốn dừng giữa chừng thì nhấn phím **Esc**.
+### Thêm: Góc khuỷu tay bằng webcam
+
+Nằm cuối trang chọn bài. Chọn tay trái hoặc tay phải, ngồi cho camera thấy trọn cánh tay từ vai đến cổ tay. Nhấn **Space** để bắt đầu ghi, duỗi rồi gập khuỷu tay vài lần, nhấn **Space** để kết thúc.
+
+## 5. Mẹo khi tập
+
+| Muốn làm gì | Bấm gì |
+|---|---|
+| Xác nhận một bước | Phím **Space** |
+| Tạm dừng | Phím **Esc** hoặc bấm nút chuột. Trong lúc đang tập, phím **Space** cũng là tạm dừng, trừ bài đo góc quét vì ở đó Space dùng để xác nhận từng bước |
+| Tiếp tục sau khi tạm dừng | Bấm **Đặt lại tâm và tiếp tục**, đưa tay về giữa và giữ yên |
+| Hiệu chỉnh lại giữa chừng | Tạm dừng rồi bấm **Hiệu chỉnh lại chuột** |
+| Thu nhỏ hoặc ẩn khung camera | Phím **C** |
+
 - Giữa các bài có thể nghỉ bao lâu cũng được.
-- Trong lúc tập, nhấn phím **C** để thu nhỏ hoặc ẩn khung camera.
+- Thấy đau, chóng mặt hay quá mỏi thì dừng ngay.
+- Màn hình bài tập chỉ hiện vài con số đơn giản. Đầy đủ các con số nằm trong báo cáo.
 
-## Các con số trong kết quả nghĩa là gì?
-
-Làm xong mỗi bài, trang web hiện ra một bảng các con số. Phần này giải thích từng con số nói lên điều gì và thế nào thì được xem là tốt.
+## 6. Các con số trong kết quả nghĩa là gì?
 
 ### Đơn vị đo
 
-Nếu bác sĩ đã đo tay cầm bằng thước ở mục **Thiết bị**, khoảng cách sẽ tính bằng cm và tốc độ tính bằng cm/s, tức là số cm đi được trong một giây.
+| Đơn vị | Khi nào dùng |
+|---|---|
+| **cm** và **cm/s** | Khi đã đo bằng thước ở phần 2. cm/s là số cm đi được trong một giây |
+| **count** | Khi chưa đo bằng thước. Vẫn so được giữa các buổi nếu dùng đúng tay cầm đó và không đổi DPI |
+| **độ, viết là °** | Các con số về góc |
 
-Nếu chưa đo bằng thước, trang web dùng đơn vị **count**. Số count vẫn dùng để so sánh giữa các buổi tập được, miễn là vẫn dùng đúng tay cầm đó.
+Kết quả có nhãn **Mô phỏng** là tập bằng bàn phím, chỉ để thử chứ không phải số đo thật.
 
-#### Count là gì?
+**Count là gì?** Dưới đáy chuột có mắt cảm biến nhìn xuống mặt trượt. Mỗi khi trượt qua một khoảng rất nhỏ, chuột báo về 1 count. Chuột càng nhạy thì 1 cm càng nhiều count:
 
-Bên trong tay cầm là một con chuột máy tính. Dưới đáy chuột có mắt cảm biến nhìn xuống mặt trượt. Mỗi khi mặt trượt lướt qua một khoảng rất nhỏ, chuột báo về máy tính 1 count. Vì thế trang web không biết trực tiếp tay đã đi bao nhiêu cm, nó chỉ biết chuột đã báo bao nhiêu count rồi cộng dồn lại để ra vị trí tay cầm.
-
-Mỗi con chuột có một thông số gọi là **DPI**, nghĩa là số count chuột báo về khi đi được 1 inch, tức 2,54 cm. Chuột càng nhạy thì DPI càng cao:
-
-| DPI của chuột | Đi 1 cm thì báo khoảng |
+| Độ nhạy DPI | 1 cm bằng khoảng |
 |---|---|
 | 800 | 315 count |
 | 1600 | 630 count |
 | 3200 | 1.260 count |
 
-Cùng một lần đẩy tay 10 cm, chuột 800 DPI báo khoảng 3.150 count, còn chuột 1600 DPI báo khoảng 6.300 count. Đó là lý do số count của hai con chuột khác nhau không so sánh với nhau được.
-
-#### Đổi count ra cm như thế nào?
-
-Ở mục **Thiết bị**, bước **Đo bằng thước** làm như sau:
-
-1. Dán hai vạch A và B trên thanh trượt, đo bằng thước để biết chính xác hai vạch cách nhau bao nhiêu cm.
-2. Đưa tay cầm qua lại giữa hai vạch 6 lượt.
-3. Trang web lấy số count đếm được chia cho số cm, ra con số **count trên mỗi cm**. Ví dụ 630 count/cm.
-4. Con số này chỉ được lưu khi các lượt đo lệch nhau không quá 5%. Nếu lệch nhiều hơn, cần đo lại cho cẩn thận.
-
-Từ đó về sau, mọi khoảng cách đều được chia cho con số này để hiện ra bằng cm, và tốc độ hiện ra bằng cm/s.
-
-Nếu tay cầm đi được hai chiều, làm thêm bước này cho **trục Y**: dán hai vạch theo phương dọc, một vạch gần người, một vạch xa người, rồi bấm **Hiệu chuẩn trục Y**. Bài đường tròn và ziczac chỉ hiện cm khi cả hai trục đều đã hiệu chuẩn. Nếu chỉ hiệu chuẩn một trục, hai bài này tính bằng count.
-
-#### Kiểm tra độ chính xác
-
-Con số 5% ở trên chỉ cho biết các lượt đo có đều nhau không, gọi là độ lặp lại. Muốn biết trang web đo có đúng với thước thật không, vào **Thiết bị**, bấm **Đo thử và kiểm tra độ chính xác**, nhập một khoảng cách khác đã đo bằng thước, ví dụ 7 cm, rồi di chuyển tay cầm đúng khoảng đó. Trang web sẽ cho biết:
-
-- **Sai số tuyệt đối:** chênh lệch giữa số trang web ghi nhận và số đo bằng thước, tính bằng cm.
-- **Sai số tương đối:** sai số tuyệt đối chia cho khoảng cách thật, tính bằng %. Ví dụ đo 7 cm mà trang web ghi 7,14 cm thì sai số tuyệt đối 0,14 cm, sai số tương đối 2%.
-
-Trong lúc đo thử, màn hình hiện khoảng cách ngang, khoảng cách dọc, tổng quãng đường, tốc độ hiện tại, tốc độ trung bình, tốc độ lớn nhất và thời gian.
-
-#### Những điều cần lưu ý
-
-- Ở trang **Thiết bị**, dòng trạng thái nên ghi **chuyển động thô, không gia tốc**. Khi đó số count tỉ lệ đúng với quãng đường tay đi.
-- Nếu dòng đó ghi **có gia tốc con trỏ của hệ điều hành**, nghĩa là Windows đang tự phóng to những cú đẩy nhanh. Lúc này số count không còn tỉ lệ đúng với cm và trang web sẽ không cho lưu kết quả đo bằng thước. Hãy dùng Chrome hoặc Edge bản mới.
-- Chỉ cần đo bằng thước một lần cho mỗi tay cầm. Phải đo lại khi thay chuột khác hoặc khi chỉnh DPI của chuột, vì lúc đó số count trên mỗi cm đã thay đổi.
-
-Kết quả có nhãn **Mô phỏng** là kết quả tập bằng bàn phím, chỉ để thử chứ không phải số đo thật của người bệnh.
+Vì vậy số count của hai con chuột khác nhau không so sánh với nhau được.
 
 ### Bài Phạm vi vận động
 
-Bài này cho biết tay đưa được xa đến đâu.
+Cho biết tay đưa được xa đến đâu.
 
 | Con số | Nói lên điều gì | Thế nào là tốt |
 |---|---|---|
-| Tổng phạm vi vận động | Cộng khoảng xa nhất bên trái với khoảng xa nhất bên phải. Trên màn hình còn gọi là ROM | Càng lớn càng tốt |
-| Xa nhất sang trái | Lần tay đưa sang trái xa nhất, tính từ điểm giữa | Càng lớn càng tốt |
-| Xa nhất sang phải | Lần tay đưa sang phải xa nhất, tính từ điểm giữa | Càng lớn càng tốt |
-| Chênh lệch phải − trái | Lấy bên phải trừ bên trái. Số dương nghĩa là bên phải đi xa hơn, số âm nghĩa là bên trái đi xa hơn | Càng gần 0 thì hai bên càng đều nhau |
+| Tổng phạm vi vận động | Xa nhất bên trái cộng xa nhất bên phải. Màn hình còn ghi là ROM | Càng lớn càng tốt |
+| Xa nhất sang trái, sang phải | Lần đưa tay xa nhất về mỗi bên, tính từ điểm giữa | Càng lớn càng tốt |
+| Chênh lệch phải − trái | Số dương là bên phải đi xa hơn, số âm là bên trái đi xa hơn | Càng gần 0 thì hai bên càng đều |
 | Số lần lặp | Số lần đã làm đủ cả hai bên | Đủ số lần bác sĩ đặt ra |
-| Độ lệch chuẩn bên trái và bên phải | Cho biết các lần đưa tay về cùng một bên có đều nhau không | Số nhỏ là lần nào cũng xa gần như nhau. Số lớn là lúc xa lúc gần |
+| Độ lệch chuẩn hai bên | Các lần đưa tay về cùng một bên có đều nhau không | Số nhỏ là lần nào cũng xa gần như nhau |
 
 ### Bài Tốc độ vận động
 
-Bài này cho biết tay phản ứng và di chuyển nhanh đến đâu.
+Cho biết tay phản ứng và di chuyển nhanh đến đâu.
 
 | Con số | Nói lên điều gì | Thế nào là tốt |
 |---|---|---|
-| Tốc độ trung bình | Quãng đường chia cho thời gian di chuyển, lấy trung bình các lượt làm được | Càng lớn càng tốt |
-| Tốc độ lớn nhất | Khoảnh khắc tay đi nhanh nhất trong cả bài | Càng lớn càng tốt |
-| Quãng đường mỗi lượt | Đoạn đường tay thực sự đi từ A đến B. Nếu tay đi quá đà rồi quay lại thì con số này sẽ dài hơn khoảng cách A–B | Càng gần khoảng cách A–B càng gọn |
-| Thời gian hoàn thành | Từ lúc tay bắt đầu nhúc nhích đến lúc tới được B | Càng ngắn càng tốt |
-| Thời gian phản hồi | Từ lúc điểm B sáng lên đến lúc tay bắt đầu nhúc nhích. Lượt nào dưới 0,1 giây sẽ bị bỏ qua vì đó là đoán trước chứ không phải phản xạ thật | Càng ngắn càng tốt |
-| Độ mượt | Luôn là số âm. Tay đi một mạch thì số gần 0, tay đi giật cục, khựng lại nhiều lần thì số âm hơn. Ví dụ −1,6 mượt hơn −3,0. Trên màn hình còn ghi kèm chữ SPARC | Càng gần 0 càng tốt |
-| Số lượt hoàn thành | Số lượt tới được B trong vòng 10 giây, trên tổng số 6 lượt | Càng nhiều càng tốt |
+| Tốc độ trung bình | Quãng đường chia thời gian di chuyển, lấy trung bình các lượt | Càng lớn càng tốt |
+| Tốc độ lớn nhất | Khoảnh khắc tay đi nhanh nhất | Càng lớn càng tốt |
+| Quãng đường mỗi lượt | Đoạn tay thực sự đi từ A đến B. Đi quá đà rồi quay lại thì số này dài hơn khoảng cách A–B | Càng gần khoảng cách A–B càng gọn |
+| Thời gian hoàn thành | Từ lúc tay bắt đầu nhúc nhích đến lúc tới B | Càng ngắn càng tốt |
+| Thời gian phản hồi | Từ lúc B sáng lên đến lúc tay bắt đầu nhúc nhích. Dưới 0,1 giây bị bỏ qua vì đó là đoán trước | Càng ngắn càng tốt |
+| Độ mượt | Luôn là số âm. Tay đi một mạch thì gần 0, đi giật cục thì âm hơn. Ví dụ −1,6 mượt hơn −3,0. Màn hình còn ghi là SPARC | Càng gần 0 càng tốt |
+| Số lượt hoàn thành | Số lượt tới được B trong 10 giây | Càng nhiều càng tốt |
 
 ### Bài Kiểm soát vận động
 
-Bài này cho biết tay đưa vào đúng chỗ và giữ yên được tốt đến đâu.
+Cho biết tay đưa vào đúng chỗ và giữ yên được tốt đến đâu.
 
 | Con số | Nói lên điều gì | Thế nào là tốt |
 |---|---|---|
-| Độ chính xác | Phần trăm số vòng tròn hoàn thành trên tổng 10 vòng. Một vòng được tính là hoàn thành khi tay vào trong vòng và giữ yên được 0,6 giây trước khi hết 6 giây | Càng cao càng tốt |
-| Mục tiêu hoàn thành | Số vòng tròn làm được | Càng nhiều càng tốt |
-| Mục tiêu bỏ lỡ | Số vòng tròn hết giờ mà chưa làm được | Càng ít càng tốt |
+| Độ chính xác | Phần trăm vòng tròn hoàn thành. Một vòng được tính khi tay vào trong và giữ yên 0,6 giây trước khi hết 6 giây | Càng cao càng tốt |
+| Mục tiêu hoàn thành, bỏ lỡ | Số vòng làm được và số vòng hết giờ | Hoàn thành nhiều, bỏ lỡ ít |
 | Thời gian phản hồi | Từ lúc vòng tròn hiện ra đến lúc tay bắt đầu di chuyển | Càng ngắn càng tốt |
-| Dao động khi giữ đích | Tay còn rung nhẹ bao nhiêu trong lúc giữ yên, đo ở 0,4 giây cuối | Càng nhỏ thì tay càng vững |
-| Độ mượt | Giống như ở bài Tốc độ | Càng gần 0 càng tốt |
+| Dao động khi giữ đích | Tay còn rung bao nhiêu trong 0,4 giây cuối lúc giữ yên | Càng nhỏ tay càng vững |
+| Độ mượt | Giống bài Tốc độ | Càng gần 0 càng tốt |
 
 ### Trò chơi Thu hoạch trái cây
 
-Trò chơi giúp tập luyện vui hơn và cũng ghi lại vài con số để theo dõi.
-
 | Con số | Nói lên điều gì | Thế nào là tốt |
 |---|---|---|
-| Điểm số | Mỗi trái hứng được 10 điểm, hứng đúng giữa giỏ được 15 điểm | Càng cao càng tốt |
-| Mục tiêu hoàn thành | Số trái cây hứng được | Càng nhiều càng tốt |
-| Mục tiêu bỏ lỡ | Số trái cây rơi ra ngoài giỏ | Càng ít càng tốt |
-| Độ chính xác | Phần trăm số trái hứng được trên tổng số trái đã rơi | Càng cao càng tốt |
+| Điểm số | Mỗi trái hứng được 10 điểm, hứng đúng giữa giỏ 15 điểm | Càng cao càng tốt |
+| Mục tiêu hoàn thành, bỏ lỡ | Số trái hứng được và số trái rơi ra ngoài | Hứng nhiều, rơi ít |
+| Độ chính xác | Phần trăm số trái hứng được | Càng cao càng tốt |
 | Thời gian phản hồi | Từ lúc trái cây xuất hiện đến lúc tay bắt đầu di chuyển về phía nó | Càng ngắn càng tốt |
-| Tổng quãng đường | Cộng tất cả đoạn đường tay đã đi trong lượt chơi | Chỉ để theo dõi, không có tốt hay xấu |
-| Tốc độ trung bình | Tốc độ của tay, chỉ tính những lúc tay đang di chuyển | Càng lớn càng tốt |
-| Tốc độ lớn nhất | Khoảnh khắc tay đi nhanh nhất | Càng lớn càng tốt |
-| Thời gian tay chuyển động | Số giây tay thực sự di chuyển, không tính lúc đứng yên | Chỉ để theo dõi, không có tốt hay xấu |
+| Tổng quãng đường, thời gian tay chuyển động | Tay đã đi bao xa và bao lâu | Chỉ để theo dõi |
+| Tốc độ trung bình, lớn nhất | Chỉ tính những lúc tay đang di chuyển | Càng lớn càng tốt |
 
 ### Bài Chuyển động theo đường tròn
 
-Bài này cho biết tay vẽ vòng tròn có tròn và đều không. Chỉ tính từ lúc con trỏ chạm điểm Bắt đầu, đoạn đi từ tâm ra vòng không được tính.
+Cho biết tay vẽ vòng tròn có tròn, đều và đúng chiều không. Chỉ tính từ lúc con trỏ chạm điểm Bắt đầu.
 
 | Con số | Nói lên điều gì | Thế nào là tốt |
 |---|---|---|
-| Bán kính mục tiêu | Bán kính vòng xanh đã xác nhận lúc hiệu chỉnh | Chỉ để tham chiếu |
-| Bán kính thực hiện trung bình | Khoảng cách trung bình từ con trỏ tới tâm | Càng gần bán kính mục tiêu càng tốt |
-| Chu vi đường tròn mẫu | Bằng 2 × 3,1416 × bán kính mục tiêu. Bán kính 5 cm thì chu vi khoảng 31,4 cm | Chỉ để tham chiếu |
-| Tổng quãng đường | Quãng đường thật tay đã đi | Gần bằng chu vi nhân số vòng là đi gọn |
-| Tốc độ trung bình | Tổng quãng đường chia thời gian | So với các buổi trước |
-| Góc quét | Tổng số độ đã quay quanh tâm theo đúng chiều. Một vòng là 360° | Đủ số vòng yêu cầu |
-| Tốc độ góc trung bình | Số độ quay được trong một giây | So với các buổi trước |
-| Sai lệch quỹ đạo | Trung bình tay lệch ra ngoài hoặc vào trong vòng xanh bao nhiêu | Càng nhỏ càng tốt |
 | Số vòng hoàn thành | Số vòng trọn vẹn theo đúng chiều | Đủ số vòng yêu cầu |
 | Tỷ lệ bám đúng quỹ đạo | Phần trăm thời gian con trỏ nằm trong dải xanh | Càng cao càng tốt |
+| Sai lệch quỹ đạo | Trung bình tay lệch ra ngoài hoặc vào trong vòng xanh bao nhiêu | Càng nhỏ càng tốt |
+| Bán kính mục tiêu | Bán kính vòng xanh đã chọn lúc hiệu chỉnh | Chỉ để tham chiếu |
+| Bán kính thực hiện trung bình | Trung bình con trỏ cách tâm bao xa | Càng gần bán kính mục tiêu càng tốt |
+| Chu vi đường tròn mẫu | Bằng 2 × 3,1416 × bán kính. Bán kính 5 cm thì chu vi khoảng 31,4 cm | Chỉ để tham chiếu |
+| Tổng quãng đường | Quãng đường thật tay đã đi | Gần bằng chu vi nhân số vòng là đi gọn |
+| Tốc độ trung bình, lớn nhất | Tay đi nhanh đến đâu | So với các buổi trước |
+| Góc quét | Tổng số độ đã quay quanh tâm theo đúng chiều. Một vòng là 360° | Đủ số vòng yêu cầu |
+| Tốc độ góc | Số độ quay được trong một giây | So với các buổi trước |
 
-Đưa tay qua lại trên một đoạn cung ngắn, hoặc cắt ngang qua tâm, đều không được tính là đã quay thêm vòng.
+Đưa tay qua lại trên một đoạn cung ngắn, hoặc cắt ngang qua tâm, không được tính là quay thêm vòng.
 
-Trò chơi **Chinh phục vòng tròn** có thêm điểm số và số vật phẩm nhặt được. Mỗi vật phẩm được 10 điểm, nếu đoạn đường tới vật phẩm đó bám sát vòng xanh thì được 15 điểm. **Độ chính xác** là phần trăm vật phẩm được nhặt trong lúc bám sát vòng.
+Trò chơi **Chinh phục vòng tròn** có thêm điểm số: mỗi vật phẩm 10 điểm, nếu đoạn đường tới vật phẩm đó bám sát vòng xanh thì 15 điểm. **Độ chính xác** là phần trăm vật phẩm nhặt được trong lúc bám sát vòng.
 
 ### Bài Đo góc quét bằng chuột
 
-Bài này đo tay cầm quay được bao nhiêu độ quanh một điểm gọi là tâm quay. Tâm quay do người hướng dẫn đánh dấu trên mặt bàn, thường là chỗ đặt khuỷu tay, không phải điểm giữa lúc bắt đầu. Hướng từ tâm quay tới vị trí bắt đầu được tính là 0°.
+Cho biết tay cầm quay được bao nhiêu độ quanh một điểm gọi là **tâm quay**. Tâm quay do người hướng dẫn đánh dấu trên bàn, thường là chỗ đặt khuỷu tay. Hướng từ tâm quay tới vị trí bắt đầu được tính là 0°.
 
 | Con số | Nói lên điều gì |
 |---|---|
 | Góc quay lớn nhất, nhỏ nhất | Góc xa nhất về mỗi phía so với hướng 0° |
-| Tổng góc quét | Từ góc nhỏ nhất tới góc lớn nhất |
-| Góc mục tiêu, sai lệch | Sai lệch dương là vượt mục tiêu, âm là chưa tới |
+| Tổng góc quét | Từ góc nhỏ nhất đến góc lớn nhất |
+| Sai lệch so với góc mục tiêu | Số dương là vượt mục tiêu, số âm là chưa tới |
 | Bán kính quay | Khoảng cách từ tâm quay tới vị trí bắt đầu |
 | Tốc độ góc | Số độ quay được trong một giây |
 
-Đây là góc quỹ đạo của tay cầm, không phải góc của khớp tay.
+Đây là góc mà tay cầm quay được, không phải góc của khớp tay.
 
 ### Bài Chuyển động theo đường ziczac
 
+Cho biết tay đi chéo và đổi hướng có chính xác không.
+
 | Con số | Nói lên điều gì | Thế nào là tốt |
 |---|---|---|
-| Tổng quãng đường mẫu | Chiều dài đường ziczac, bằng tổng chiều dài các đoạn thẳng | Chỉ để tham chiếu |
+| Số điểm đi qua đúng thứ tự | Số điểm đã chạm theo đúng thứ tự | Đủ tất cả các điểm |
+| Tỷ lệ bám đúng quỹ đạo | Phần trăm thời gian con trỏ nằm trong dải xanh | Càng cao càng tốt |
+| Sai lệch quỹ đạo | Trung bình con trỏ cách đoạn đường đang đi bao xa | Càng nhỏ càng tốt |
+| Tổng quãng đường mẫu | Chiều dài đường ziczac, bằng tổng các đoạn thẳng | Chỉ để tham chiếu |
 | Tổng quãng đường thực tế | Quãng đường thật tay đã đi | Gần bằng quãng đường mẫu là đi gọn |
 | Tốc độ trung bình, lớn nhất | Tay đi nhanh đến đâu | So với các buổi trước |
 | Số lần thay đổi hướng | Số lần tay thật sự đổi từ đi lên sang đi xuống hoặc ngược lại | Gần bằng số đỉnh là đi gọn |
-| Góc thay đổi hướng | Tay bẻ hướng bao nhiêu độ ở mỗi đỉnh, so với góc của đường mẫu | Càng gần góc mẫu càng tốt |
-| Sai lệch quỹ đạo | Trung bình con trỏ cách đoạn đường đang đi bao xa | Càng nhỏ càng tốt |
-| Số điểm đi qua đúng thứ tự | Số điểm đã chạm theo thứ tự | Đủ tất cả các điểm |
-| Tỷ lệ bám đúng quỹ đạo | Phần trăm thời gian con trỏ nằm trong dải xanh | Càng cao càng tốt |
+| Góc thay đổi hướng | Tay bẻ hướng bao nhiêu độ ở mỗi đỉnh | Càng gần góc của đường mẫu càng tốt |
 
-Trò chơi **Hành trình ziczac** tính điểm giống trò chơi vòng tròn: mỗi điểm đi qua được 10 điểm, đoạn đường bám sát dải xanh được 15 điểm.
+Trò chơi **Hành trình ziczac** tính điểm giống trò chơi vòng tròn: mỗi điểm đi qua 10 điểm, đoạn đường bám sát dải xanh 15 điểm.
 
 ### Góc khuỷu tay bằng webcam
 
-Webcam tìm ba điểm vai, khuỷu tay, cổ tay rồi tính góc tại khuỷu tay. Tay duỗi thẳng là khoảng 180°, gập càng nhiều thì góc càng nhỏ. Kết quả gồm góc lớn nhất, góc nhỏ nhất, **biên độ** bằng hiệu của hai góc đó, và phần trăm thời gian camera thấy đủ ba điểm. Lúc không thấy đủ ba điểm, trang web ghi là không có dữ liệu chứ không đoán số. Đây là góc ước lượng trên ảnh phẳng, đặt camera nhìn ngang cánh tay thì số đo sát hơn. Webcam không đo được động tác xoay sấp – ngửa cẳng tay.
+| Con số | Nói lên điều gì |
+|---|---|
+| Góc khuỷu lớn nhất | Lúc tay duỗi ra nhiều nhất. Tay thẳng là khoảng 180° |
+| Góc khuỷu nhỏ nhất | Lúc tay gập vào nhiều nhất |
+| Biên độ | Góc lớn nhất trừ góc nhỏ nhất. Càng lớn thì khuỷu tay cử động càng rộng |
+| Thời gian nhận diện đủ ba điểm | Phần trăm thời gian camera thấy rõ vai, khuỷu tay và cổ tay |
 
-### So sánh giữa các buổi
+Lúc camera không thấy đủ ba điểm, trang web ghi là không có dữ liệu chứ không đoán. Đây là góc ước lượng trên hình phẳng, đặt camera nhìn ngang cánh tay thì sát hơn. Webcam không đo được động tác xoay cẳng tay.
 
-Với bài đường tròn và ziczac, bác sĩ chỉ thấy mức tăng giảm khi hai lần làm có cùng điều kiện: cùng kích thước, cùng chiều, cùng số vòng hoặc số đỉnh, cùng mức độ. Nếu khác điều kiện, báo cáo ghi rõ là không so sánh. Báo cáo còn có biểu đồ vẽ quỹ đạo mẫu màu xanh lá và quỹ đạo bệnh nhân màu xanh dương trên cùng một hình, hai trục cùng tỷ lệ.
+### Ba loại góc khác nhau
+
+Dễ nhầm nên ghi riêng ra đây:
+
+| Loại góc | Đo bằng gì | Ý nghĩa |
+|---|---|---|
+| Góc quét | Tay cầm, quanh tâm quay | Tay cầm quay được bao nhiêu độ trên mặt bàn |
+| Góc đổi hướng | Tay cầm, ở bài ziczac | Đường đi bẻ hướng bao nhiêu độ ở mỗi đỉnh |
+| Góc khuỷu tay | Webcam | Khuỷu tay đang mở hay gập bao nhiêu độ |
 
 ### Các con số về tư thế
 
-Những con số này chỉ có khi buổi tập dùng webcam. Mọi thứ đều được so với tư thế chuẩn đã ghi ở bước 2, nên mỗi người được so với chính mình chứ không so với người khác.
+Chỉ có khi buổi tập dùng webcam. Mọi thứ được so với tư thế chuẩn ghi ở bước 2, nên mỗi người được so với chính mình.
 
 | Con số | Nói lên điều gì | Thế nào là tốt |
 |---|---|---|
-| Thời gian tư thế đạt | Trong những lúc camera nhìn rõ, người tập ngồi đúng tư thế được bao nhiêu phần trăm thời gian | Càng cao càng tốt |
-| Thời gian có dữ liệu camera hợp lệ | Bao nhiêu phần trăm thời gian camera nhìn rõ mặt và hai vai | Càng cao càng tốt. Nếu thấp, hãy kiểm tra ánh sáng và chỗ ngồi |
-| Số lần cần điều chỉnh | Số lần người tập ngồi lệch liên tục quá 3 giây và được nhắc | Càng ít càng tốt |
-| Mất nhận diện | Số giây camera không nhìn thấy rõ người tập | Càng ít càng tốt |
-| Lệch góc đầu trung bình | Đầu nghiêng sang một bên bao nhiêu độ so với tư thế chuẩn. Mặc định cho phép tới 5 độ | Càng nhỏ càng tốt |
-| Lệch góc vai trung bình | Hai vai lệch nhau, bên cao bên thấp bao nhiêu độ so với tư thế chuẩn. Mặc định cho phép tới 5 độ | Càng nhỏ càng tốt |
-| Lệch ngang đầu | Đầu dịch sang trái hoặc phải bao nhiêu so với điểm giữa hai vai, tính theo phần trăm bề ngang hai vai. Mặc định cho phép tới 10%. Con số này hiện trong báo cáo của bác sĩ | Càng nhỏ càng tốt |
+| Thời gian tư thế đạt | Trong lúc camera nhìn rõ, người tập ngồi đúng được bao nhiêu phần trăm thời gian | Càng cao càng tốt |
+| Thời gian có dữ liệu camera hợp lệ | Bao nhiêu phần trăm thời gian camera thấy rõ mặt và hai vai | Càng cao càng tốt. Nếu thấp, kiểm tra ánh sáng và chỗ ngồi |
+| Số lần cần điều chỉnh | Số lần ngồi lệch liên tục quá 3 giây và được nhắc | Càng ít càng tốt |
+| Mất nhận diện | Số giây camera không thấy rõ người tập | Càng ít càng tốt |
+| Lệch góc đầu | Đầu nghiêng bao nhiêu độ so với tư thế chuẩn. Mặc định cho phép 5° | Càng nhỏ càng tốt |
+| Lệch góc vai | Hai vai bên cao bên thấp bao nhiêu độ so với tư thế chuẩn. Mặc định cho phép 5° | Càng nhỏ càng tốt |
+| Lệch ngang đầu | Đầu dịch sang trái hoặc phải bao nhiêu phần trăm bề ngang hai vai. Mặc định cho phép 10% | Càng nhỏ càng tốt |
 
-Các mức cho phép ở trên là mức mặc định để thử nghiệm, bác sĩ có thể chỉnh lại cho từng người. Đây không phải tiêu chuẩn y khoa. Góc đo được là góc nhìn trên hình của webcam, không phải góc thật của cổ.
+Các mức cho phép là mức thử nghiệm, bác sĩ chỉnh được cho từng người. Đây không phải tiêu chuẩn y khoa.
 
 ### Nên xem các con số thế nào?
 
-Đừng chỉ nhìn một buổi. Hãy so nhiều buổi với nhau trên cùng một máy và cùng một tay cầm. Nếu tổng phạm vi vận động tăng dần, thời gian phản hồi ngắn dần và độ mượt nhích dần về gần 0 thì tay đang tiến bộ. Mục **Bệnh nhân** của bác sĩ có sẵn biểu đồ tiến triển và chức năng so sánh hai buổi để xem việc này dễ hơn.
+- Đừng chỉ nhìn một buổi. Hãy so nhiều buổi trên cùng một máy và cùng một tay cầm.
+- Tổng phạm vi tăng dần, thời gian phản hồi ngắn dần, độ mượt nhích về gần 0, sai lệch quỹ đạo nhỏ dần là dấu hiệu tay đang tiến bộ.
+- Với bài đường tròn và ziczac, chỉ so hai lần làm có cùng kích thước, cùng chiều và cùng mức độ. Báo cáo tự ghi rõ khi hai lần khác điều kiện.
 
-## Bác sĩ dùng những gì?
+## 7. Bác sĩ dùng những gì?
 
-Bác sĩ đăng nhập bằng tài khoản của mình, hoặc bấm **Bác sĩ Demo** nếu chỉ muốn xem thử. Thanh menu trên cùng có các mục sau:
+Bác sĩ đăng nhập bằng tài khoản của mình, hoặc bấm **Bác sĩ Demo** để xem thử.
 
 | Mục | Dùng để làm gì |
 |---|---|
-| **Tổng quan** | Xem nhanh có bao nhiêu bệnh nhân, bao nhiêu buổi tập và các buổi gần đây |
-| **Bệnh nhân** | Tạo hồ sơ, xem người bệnh tiến bộ thế nào, xem phân tích tư thế, so sánh hai buổi với nhau, ghi nhận xét và đặt kế hoạch tập |
-| **Thiết bị** | Kiểm tra tay cầm và đo bằng thước để kết quả hiện ra theo đơn vị cm |
+| **Tổng quan** | Xem nhanh số bệnh nhân, số buổi tập và các buổi gần đây |
+| **Bệnh nhân** | Tạo hồ sơ, xem tiến triển, phân tích tư thế, so sánh hai buổi, ghi nhận xét, đặt kế hoạch tập và mức trò chơi cao nhất |
+| **Thiết bị** | Kiểm tra tay cầm, đo bằng thước, kiểm tra độ chính xác |
 | **Dữ liệu** | Tải tệp sao lưu và khôi phục dữ liệu |
 | **Tài khoản** | Đổi mật khẩu |
 
-Trong báo cáo của mỗi buổi tập có nút **Xuất PDF** để in ra giấy và nút **CSV** để mở bằng Excel.
+Báo cáo mỗi buổi tập có:
 
-## Dữ liệu được lưu ở đâu?
+- Bảng con số của từng bài.
+- Với bài đường tròn và ziczac: hình vẽ đường mẫu màu xanh lá và đường người tập đi màu xanh dương chồng lên nhau, hai trục cùng tỷ lệ để vòng tròn không bị méo.
+- Kết quả hiệu chỉnh của buổi đó.
+- Nút **Xuất PDF** để in và nút **CSV** để mở bằng Excel.
 
-Đây là phần quan trọng nhất. Dữ liệu không nằm trên mạng mà nằm ngay trong trình duyệt của chiếc máy đang dùng. Vì vậy cần nhớ mấy điều sau:
+## 8. Dữ liệu được lưu ở đâu?
 
-- Người tập và bác sĩ phải dùng chung một máy và chung một trình duyệt thì bác sĩ mới thấy được kết quả.
-- Nếu xóa lịch sử duyệt web thì toàn bộ dữ liệu sẽ mất. Cuối mỗi ngày tập, bác sĩ nên vào **Dữ liệu**, bấm **Tải tệp sao lưu** và cất tệp đó ở nơi an toàn.
-- Muốn chuyển sang máy khác, hãy tải tệp sao lưu ở máy cũ. Sang máy mới, vào **Dữ liệu**, chọn **Khôi phục** rồi chọn tệp vừa tải.
-- Ai dùng chung máy cũng có thể xem được dữ liệu, nên hãy đặt mã cho bệnh nhân, ví dụ BN001, thay vì ghi tên thật.
+Đây là phần quan trọng nhất. Dữ liệu không nằm trên mạng mà nằm trong trình duyệt của chiếc máy đang dùng.
 
-## Trang web được cập nhật ra sao?
+- Người tập và bác sĩ phải dùng chung một máy, chung một trình duyệt thì bác sĩ mới thấy kết quả.
+- Xóa lịch sử duyệt web là mất hết dữ liệu. Cuối mỗi ngày, bác sĩ nên vào **Dữ liệu**, bấm **Tải tệp sao lưu** và cất tệp ở nơi an toàn.
+- Muốn chuyển sang máy khác: tải tệp sao lưu ở máy cũ, sang máy mới vào **Dữ liệu**, chọn **Khôi phục** rồi chọn tệp đó.
+- Ai dùng chung máy cũng xem được dữ liệu, nên đặt mã cho bệnh nhân, ví dụ BN001, thay vì ghi tên thật.
+- Trang web không lưu video hay hình ảnh webcam, chỉ lưu các con số.
 
-Phần này chỉ để hiểu cách mọi thứ vận hành. Việc sửa và cập nhật trang web đã có người phụ trách lo.
+## 9. Gặp sự cố thì làm sao?
+
+| Gặp chuyện gì | Cách xử lý |
+|---|---|
+| Không thấy kết quả cũ | Kiểm tra có đúng máy và đúng trình duyệt không. Nếu không, khôi phục từ tệp sao lưu |
+| Bài đường tròn, ziczac bị khóa | Tay cầm đang được ghi là chỉ đi một chiều. Vào **Thiết bị**, bấm **Kiểm tra thiết bị** và làm đủ bước đẩy lên, kéo xuống |
+| Kết quả hiện count chứ không phải cm | Chưa đo bằng thước. Với bài đường tròn và ziczac thì cần đo cả trục X và trục Y |
+| Báo tay cầm chưa đứng yên | Đặt tay nhẹ lên tay cầm, không đè mạnh, giữ yên rồi nhấn Space lại. Nếu vẫn báo, kiểm tra đế có rung và mắt chuột có sạch không |
+| Bài tập tự dừng giữa chừng | Bình thường khi lỡ bấm ra ngoài cửa sổ. Bấm **Đặt lại tâm và tiếp tục** |
+| Trình duyệt không cho dùng camera | Bấm biểu tượng camera trên thanh địa chỉ rồi chọn **Cho phép**, hoặc xác nhận tư thế thủ công |
+| Camera không nhận ra mặt hoặc vai | Ngồi lùi ra sau cho thấy cả hai vai, bật thêm đèn, bỏ khẩu trang |
+| Đo góc khuỷu báo thiếu điểm | Chỉnh camera thấy trọn cánh tay từ vai đến cổ tay, kéo tay áo lên khỏi khuỷu |
+| Báo bộ nhớ trình duyệt đã đầy | Tải tệp sao lưu về, rồi xóa bớt hồ sơ cũ |
+| Tay cầm không phản hồi | Rút tay cầm ra, cắm lại vào cổng USB rồi làm lại bước 1 |
+
+## 10. Trang web được cập nhật ra sao?
+
+Phần này chỉ để hiểu cách mọi thứ vận hành. Việc sửa và cập nhật đã có người phụ trách lo.
 
 ```mermaid
 flowchart LR
@@ -299,41 +398,27 @@ flowchart LR
     C --> D[Mọi người mở labysinh.vercel.app]
 ```
 
-Cứ hình dung giống như làm một cuốn sách. Máy tính của người phụ trách là bàn viết bản thảo. GitHub là tủ cất bản thảo, mỗi lần cất vào đều có ghi chú lại đã sửa gì, nên lúc nào cũng xem lại hoặc lấy lại được bản cũ. Vercel là nhà in kiêm hiệu sách: khi bản mới được gửi sang, nó sẽ xuất hiện ngay tại địa chỉ labysinh.vercel.app cho mọi người dùng.
+Cứ hình dung như làm một cuốn sách. Máy tính của người phụ trách là bàn viết bản thảo. GitHub là tủ cất bản thảo, lần nào cất vào cũng ghi lại đã sửa gì, nên luôn lấy lại được bản cũ. Vercel là nhà in kiêm hiệu sách: bản mới gửi sang là xuất hiện ngay tại labysinh.vercel.app.
 
-Bản thảo đó nằm trên máy của người phụ trách, trong thư mục:
+Bản thảo nằm trên máy người phụ trách, trong thư mục:
 
 ```
 C:\Users\manhh\OneDrive\Documents\ARMOTION
 ```
 
-Thư mục này nằm trong Documents nên OneDrive tự sao lưu lên mạng. Nếu máy hỏng thì vẫn lấy lại được từ OneDrive hoặc từ GitHub. Các bước đăng lên Vercel được ghi trong tệp `DEPLOY.md`.
+Thư mục này được OneDrive tự sao lưu, máy hỏng vẫn lấy lại được từ OneDrive hoặc GitHub. Các bước đăng lên Vercel ghi trong tệp `DEPLOY.md`. Mỗi lần cập nhật trang web, dữ liệu đã lưu trong trình duyệt của người dùng vẫn còn nguyên.
 
-Mỗi lần cập nhật trang web, dữ liệu đã lưu trong trình duyệt của người dùng vẫn còn nguyên.
+## 11. Trong dự án có những gì?
 
-## Gặp sự cố thì làm sao?
-
-| Gặp chuyện gì | Cách xử lý |
-|---|---|
-| Không thấy kết quả cũ | Xem lại có đang dùng đúng máy và đúng trình duyệt không. Nếu không, hãy khôi phục từ tệp sao lưu |
-| Trình duyệt không cho dùng camera | Bấm vào biểu tượng camera trên thanh địa chỉ rồi chọn **Cho phép**. Hoặc chọn xác nhận tư thế thủ công |
-| Camera không nhận ra mặt hoặc vai | Ngồi lùi ra sau một chút cho thấy cả hai vai, bật thêm đèn, bỏ khẩu trang ra |
-| Bài tập tự dừng giữa chừng | Chuyện này bình thường khi lỡ bấm ra ngoài cửa sổ. Làm lại bước Tâm chuột rồi tập tiếp |
-| Hiện thông báo bộ nhớ trình duyệt đã đầy | Tải tệp sao lưu về, sau đó xóa bớt hồ sơ cũ |
-| Bài đường tròn, ziczac bị khóa | Tay cầm đang được ghi là chỉ đi một chiều. Vào Thiết bị, bấm Kiểm tra thiết bị và làm đủ bước đẩy lên, kéo xuống |
-| Tay cầm không phản hồi | Rút tay cầm ra, cắm lại vào cổng USB rồi làm lại bước 1 |
-
-## Trong dự án có những gì?
-
-Phần này để biết thôi, không cần sửa gì cả. Tất cả nằm trong thư mục `C:\Users\manhh\OneDrive\Documents\ARMOTION` đã nói ở trên.
+Phần này để biết thôi, không cần sửa gì.
 
 | Thư mục hoặc tệp | Chứa gì |
 |---|---|
 | `public/` | Toàn bộ trang web mà mọi người nhìn thấy |
-| `public/js/` | Phần xử lý chính: các bài tập, trò chơi, đo tư thế và biểu đồ |
+| `public/js/` | Phần xử lý chính: các bài tập, trò chơi, đo tư thế, đo góc và biểu đồ |
 | `public/css/` | Phần trình bày: màu sắc, cỡ chữ và cách sắp xếp trên trang |
-| `public/vendor/mediapipe/` | Công cụ nhận diện đầu và vai qua webcam |
-| `test/` | Các bài tự kiểm tra để chắc chắn trang web chạy đúng |
+| `public/vendor/mediapipe/` | Công cụ nhận diện người qua webcam |
+| `test/` | Các bài tự kiểm tra để chắc chắn trang web tính đúng |
 | `README.md` | Tài liệu kỹ thuật dành cho người viết mã |
 | `DEPLOY.md` | Cách đăng trang web lên Vercel |
 | `QUY-TRINH.md` | Chính là tài liệu bạn đang đọc |
