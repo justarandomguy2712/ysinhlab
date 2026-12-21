@@ -1,170 +1,264 @@
 # ARMOTION – Đánh giá và phục hồi vận động tay
 
-> Muốn biết cách dùng trang web? Xem [Hướng dẫn sử dụng](QUY-TRINH.md).
+> Muốn biết cách dùng trang web? Xem [Hướng dẫn sử dụng](QUY-TRINH.md). Tài liệu này dành cho người đọc và sửa mã.
 
-ARMOTION, viết tắt của Arm Movement Assessment & Rehabilitation, là hệ thống hỗ trợ đánh giá và phục hồi chức năng vận động tay. Trang web đọc chuyển động của một tay cầm làm từ chuột USB, nhờ chế độ giữ chuột Pointer Lock của trình duyệt. Tay cầm trượt một chiều dùng được các bài trái – phải. Tay cầm đi được hai chiều dùng thêm các bài đường tròn và ziczac. Webcam nhận diện tư thế đầu và vai bằng MediaPipe Pose, chạy ngay trong trình duyệt.
+ARMOTION là viết tắt của Arm Movement Assessment & Rehabilitation. Đây là trang web hỗ trợ đánh giá và luyện tập vận động tay bằng một tay cầm làm từ chuột USB.
 
-- **Bệnh nhân** đi qua 8 bước: kiểm tra chuột, kiểm tra tư thế, hiệu chỉnh tâm, hiệu chỉnh phạm vi trái – phải, chọn bài tập, trò chơi, xem kết quả, rồi bác sĩ xem báo cáo. Ở bước chọn bài tập có ba dạng: trái – phải, đường tròn, ziczac. Mỗi dạng có hiệu chỉnh, bài đánh giá, trò chơi và kết quả riêng.
-- **Bác sĩ** xem thẻ chỉ số, phân tích tư thế, so sánh các buổi, đặt kế hoạch tập và ngưỡng tư thế, xuất CSV hoặc PDF.
+- **Bệnh nhân** kiểm tra tư thế bằng webcam, hiệu chỉnh tay cầm, rồi làm các bài trái – phải, đường tròn, ziczac và chơi trò chơi.
+- **Bác sĩ** xem kết quả từng buổi, biểu đồ tiến triển, so sánh các buổi, đặt kế hoạch tập, xuất CSV hoặc PDF.
 
-> Đây là **dự án học tập thuộc lĩnh vực Kỹ thuật Y sinh**, không phải sản phẩm y tế chính thức. Hệ thống **không tự động chẩn đoán**. Các ngưỡng vận động và tư thế là ngưỡng kỹ thuật để thử nghiệm, chưa được kiểm chứng lâm sàng.
+> Đây là **dự án học tập thuộc lĩnh vực Kỹ thuật Y sinh**, không phải sản phẩm y tế chính thức. Hệ thống **không tự động chẩn đoán**. Các ngưỡng là ngưỡng kỹ thuật để thử nghiệm, chưa được kiểm chứng lâm sàng.
 
-## Thư mục dự án
+## Tóm tắt nhanh
 
-Trên máy chính, dự án nằm trong thư mục:
+| Mục | Thông tin |
+|---|---|
+| Trang web | https://labysinh.vercel.app |
+| Mã nguồn | https://github.com/justarandomguy2712/ysinhlab |
+| Thư mục trên máy chính | `C:\Users\manhh\OneDrive\Documents\ARMOTION` |
+| Công nghệ | HTML, CSS, JavaScript thuần. Không có máy chủ, không cần cài thư viện |
+| Trình duyệt | Chrome hoặc Edge trên máy tính |
+| Lưu dữ liệu | LocalStorage của trình duyệt |
+| Nhận diện qua webcam | MediaPipe Pose, chạy ngay trong trình duyệt |
 
-```
-C:\Users\manhh\OneDrive\Documents\ARMOTION
-```
+Thư mục trên máy được OneDrive tự sao lưu. Có ba thứ chỉ nằm trên máy, không có trên GitHub: tệp `du-lieu-cu.json`, thư mục `data` chứa dữ liệu cũ, và thư mục ẩn `.vercel` giữ kết nối với Vercel. Khi chép dự án sang chỗ khác, hãy chép nguyên cả thư mục.
 
-Thư mục này thuộc Documents nên được OneDrive tự sao lưu. Mã nguồn còn được lưu trên GitHub tại https://github.com/justarandomguy2712/ysinhlab. Trang web đang chạy tại https://labysinh.vercel.app.
+## 1. Chạy trên máy
 
-Một số tệp chỉ có trong thư mục trên máy, không có trên GitHub. Đó là `du-lieu-cu.json`, thư mục `data` chứa dữ liệu cũ và thư mục ẩn `.vercel` giữ kết nối với Vercel. Khi chép dự án sang chỗ khác, hãy chép nguyên cả thư mục để không mất các tệp này.
-
-## Chạy trên máy
-
-Cần cài [Node.js](https://nodejs.org) từ phiên bản 18 trở lên. Không cần chạy `npm install` vì dự án không dùng thư viện cài thêm.
+Cần cài [Node.js](https://nodejs.org) từ phiên bản 18 trở lên. Không cần chạy `npm install`.
 
 1. Nhấp đúp vào `start.bat`, hoặc chạy `npm start` trong thư mục dự án.
-2. Mở http://localhost:5178 bằng **Chrome hoặc Edge** trên máy tính.
+2. Mở http://localhost:5178 bằng Chrome hoặc Edge.
 
-Nếu không có tay cầm thật, chọn **Mô phỏng bằng bàn phím** ở trang Thiết bị và dùng phím mũi tên trái, phải thay cho tay cầm. Kết quả khi đó luôn được gắn nhãn **Mô phỏng**.
+Không có tay cầm thật thì vào trang **Thiết bị**, chọn **Mô phỏng bằng bàn phím**. Dùng các phím mũi tên để di chuyển, phím Home để về giữa, giữ Shift để đi chậm. Kết quả khi đó luôn được gắn nhãn **Mô phỏng**.
 
 Chạy kiểm thử tự động bằng lệnh `npm test`.
 
-## Vào thử
+## 2. Tài khoản thử
 
-Trang Đăng nhập có ba nút, bấm là vào luôn, không cần mật khẩu:
+Trang Đăng nhập có ba nút, bấm là vào luôn, không cần mật khẩu. Các hồ sơ này đều là hư cấu.
 
-- **Bác sĩ Demo**
-- **Bệnh nhân Demo A**: đã có sẵn 8 buổi tập mô phỏng, kèm dữ liệu tư thế mô phỏng.
-- **Bệnh nhân Demo B**: chưa có buổi tập nào.
+| Nút | Có gì |
+|---|---|
+| **Bác sĩ Demo** | Quản lý hai bệnh nhân demo bên dưới |
+| **Bệnh nhân Demo A** | Có sẵn 8 buổi tập mô phỏng, kèm dữ liệu tư thế |
+| **Bệnh nhân Demo B** | Chưa có buổi tập nào |
 
-Các hồ sơ demo đều là hư cấu.
+## 3. Trang web hoạt động thế nào?
 
-## Kiểm tra tư thế bằng webcam
+```mermaid
+flowchart LR
+    A[Tay cầm USB] --> B[motion.js đọc chuột]
+    W[Webcam] --> P[posture.js nhận diện]
+    B --> R[runner.js chạy bài]
+    P --> R
+    R --> M[metrics.js, geometry.js tính chỉ số]
+    M --> S[store.js lưu vào trình duyệt]
+    S --> D[doctor.js báo cáo, biểu đồ, CSV]
+```
 
-1. **Camera:** trang web xin phép trước khi bật. Người dùng chọn có lưu chỉ số tư thế hay không. Hình ảnh chỉ được xử lý trên máy, không quay phim, không chụp ảnh và không gửi đi đâu.
-2. **Tư thế tham chiếu:** bệnh nhân ngồi thoải mái. Khi tư thế đã ổn định, người hướng dẫn bấm **Ghi tư thế tham chiếu**. Mỗi bệnh nhân có tham chiếu riêng, không dùng chung một tỷ lệ cơ thể cho mọi người.
-3. **Kiểm tra:** bảng 7 tiêu chí được cập nhật liên tục.
-   - Các tiêu chí gồm camera, khuôn mặt, hai vai, vị trí đầu, độ nghiêng đầu, độ cân bằng vai và giữ ổn định.
-   - Khi mọi tiêu chí đạt liên tục trong khoảng thời gian quy định, mặc định là 3 giây, dấu tích xanh hiện ra và nút **Xác nhận và tiếp tục** được bật.
+Một buổi tập đi qua 8 bước: thiết bị, tư thế, tâm chuột, phạm vi trái – phải, chọn bài tập, trò chơi, kết quả, bác sĩ xem. Thanh 8 bước luôn hiện trên đầu trang của bệnh nhân.
 
-Các chỉ số được dùng:
+## 4. Đọc tay cầm và đổi ra cm
+
+### Tay cầm được đọc ra sao
+
+- Trang web dùng **Pointer Lock** để giữ con trỏ, rồi đọc `movementX` và `movementY` của từng sự kiện chuột. Vị trí con trỏ trên màn hình không được dùng.
+- Mỗi sự kiện được cộng ngay khi nhận, nên quãng đường không phụ thuộc màn hình vẽ nhanh hay chậm.
+- Trục ngang dương là sang phải. Trục dọc dương là đẩy tay cầm ra xa người.
+- Rung nhỏ tại chỗ bị bỏ qua nhờ **vùng lọc rung**. Khi tay đã thật sự di chuyển, vị trí thật được trả về đầy đủ, nên chuyển động nhỏ có chủ đích không bị mất.
+
+### Tay cầm một chiều và hai chiều
+
+Bước **Kiểm tra thiết bị** cho người dùng đẩy sang phải, sang trái, lên và xuống. Tay cầm chỉ trượt trái – phải thì người dùng nhấn N ở bước đẩy lên.
+
+| Loại | Dùng được | Ghi chú |
+|---|---|---|
+| Một chiều | Các bài trái – phải, trò chơi Thu hoạch trái cây | Bài đường tròn, ziczac bị khóa. Hệ thống không tự tạo dữ liệu hai chiều |
+| Hai chiều | Tất cả các bài | Cần hiệu chuẩn cả trục X và trục Y để có cm |
+
+### Hiệu chuẩn bằng thước
+
+| Bước | Cách làm | Kết quả |
+|---|---|---|
+| Trục X | Đi qua lại 6 lượt giữa hai vạch ngang đã biết khoảng cách | **Kx** bằng số count trung bình chia khoảng cách thật |
+| Trục Y | Như trên, theo phương dọc. Phải làm trục X trước | **Ky** |
+| Kiểm tra độ chính xác | Đo một khoảng cách khác trên thước | Sai số tuyệt đối và sai số tương đối |
+
+- Chỉ lưu khi 6 lượt lệch nhau không quá 5%. Con số này là **độ lặp lại**, khác với **độ chính xác** so với thước.
+- Làm lại trục X sẽ xóa trục Y cũ, vì đổi chuột hoặc DPI làm cả hai trục thay đổi.
+- Chưa hiệu chuẩn thì kết quả tính bằng count. Bài hai chiều chỉ dùng cm khi có cả Kx và Ky. Hệ thống không bao giờ dùng hệ số cố định.
+- Đổi mức phóng to của trình duyệt sau khi hiệu chuẩn thì hệ thống báo cần hiệu chuẩn lại.
+
+### Mốc tâm trước mỗi bài
+
+Trước mỗi bài và trò chơi: đưa tay cầm về giữa, nhấn Space, giữ yên 3 giây. Hệ thống kiểm tra rung và trôi trên cả hai trục, đặt mốc 0 cho bài một chiều hoặc mốc 0 trên cả hai trục cho bài hai chiều, hiện dấu tích xanh, đếm ngược rồi mới bắt đầu. Mốc không bao giờ tự đặt lại khi đang đo. Mất Pointer Lock, tạm dừng hoặc trình duyệt bị khựng thì bài dừng và phải lấy lại mốc.
+
+### Các công thức chính
+
+| Đại lượng | Công thức |
+|---|---|
+| Quãng đường mỗi sự kiện | deltaX_cm = dX / Kx, deltaY_cm = dY / Ky, deltaS = √(deltaX_cm² + deltaY_cm²) |
+| Tổng quãng đường | S = tổng các deltaS |
+| Tốc độ trung bình | V = S / t |
+| Sai số so với thước | Sai số tuyệt đối = \|đo được − thật\|, sai số tương đối = sai số tuyệt đối / thật × 100% |
+| Bán kính tới tâm | R = √((X − Cx)² + (Y − Cy)²) |
+| Chu vi đường tròn mẫu | C = 2 × π × R mục tiêu |
+| Sai lệch đường tròn | \|R − R mục tiêu\| |
+| Đoạn ziczac | L = √((X2 − X1)² + (Y2 − Y1)²) |
+| Góc | Theta = atan2(Y − Cy, X − Cx) × 180 / π |
+| Tốc độ góc | Độ thay đổi góc chia thời gian |
+
+Góc quét được cộng dồn liên tục qua mốc ±180°, ví dụ 179° sang −179° là thêm 2°. Đi qua lại trên một cung nhỏ hoặc cắt ngang qua tâm không được tính thành vòng.
+
+## 5. Các bài tập
+
+| Dạng | Bài | Đo gì | Tệp |
+|---|---|---|---|
+| Trái – phải | Phạm vi vận động | Xa nhất mỗi bên, ROM | `activities.js` |
+| Trái – phải | Tốc độ vận động | Tốc độ, thời gian phản hồi, độ mượt SPARC | `activities.js` |
+| Trái – phải | Kiểm soát vận động | Độ chính xác, độ vững khi giữ đích | `activities.js` |
+| Trái – phải | Trò chơi Thu hoạch trái cây | Điểm, độ chính xác, quãng đường | `activities.js` |
+| Đường tròn | Chuyển động theo đường tròn | Số vòng, góc quét, sai lệch quỹ đạo, tỷ lệ bám đúng | `activities2d.js` |
+| Đường tròn | Đo góc quét bằng chuột | Góc lớn nhất, nhỏ nhất, tổng góc quét, sai lệch so với mục tiêu | `activities2d.js` |
+| Đường tròn | Trò chơi Chinh phục vòng tròn | Điểm, vật phẩm, số vòng | `activities2d.js` |
+| Ziczac | Chuyển động theo đường ziczac | Số điểm đúng thứ tự, số lần và góc đổi hướng, sai lệch | `activities2d.js` |
+| Ziczac | Trò chơi Hành trình ziczac | Điểm, số điểm đi qua | `activities2d.js` |
+| Webcam | Góc khuỷu tay | Góc lớn nhất, nhỏ nhất, biên độ | `elbow.js` |
+
+Bài đường tròn và ziczac cần **hiệu chỉnh riêng** trong `calib2d.js`: giữ yên ở tâm, đo phạm vi trái, phải, lên, xuống, thử vẽ vòng tròn theo hai chiều hoặc thử một đường ziczac ngắn. Hệ thống đề xuất kích thước, người hướng dẫn xác nhận. Kích thước không được vượt phạm vi đã đo. Ba mức trò chơi chỉ đổi độ rộng đường dẫn, số vật phẩm và số vòng.
+
+**Ba loại góc khác nhau**, không thay thế cho nhau:
+
+| Góc | Nguồn | Ý nghĩa |
+|---|---|---|
+| Góc quét | Tay cầm, quanh tâm quay do người hướng dẫn đặt | Tay cầm quay được bao nhiêu độ trên mặt bàn, không phải góc khớp |
+| Góc đổi hướng | Tay cầm, tại các đỉnh ziczac | Đường đi bẻ hướng bao nhiêu độ |
+| Góc khuỷu tay | Webcam, từ ba điểm vai, khuỷu tay, cổ tay | Góc ước lượng trên ảnh 2D. Không đo được động tác xoay sấp – ngửa cẳng tay |
+
+Màn hình bài tập chỉ hiện vài con số cho bệnh nhân. Toàn bộ chỉ số nằm trong báo cáo của bác sĩ. Ý nghĩa từng con số được giải thích trong [Hướng dẫn sử dụng](QUY-TRINH.md).
+
+## 6. Webcam
+
+Trang web luôn hỏi trước khi bật camera, và người dùng chọn có lưu chỉ số hay không. Hình ảnh chỉ được xử lý trên máy, không quay phim, không chụp ảnh, không gửi đi đâu. Chỉ các con số được lưu.
+
+**Kiểm tra tư thế trước buổi tập:** người hướng dẫn ghi **tư thế tham chiếu** của chính bệnh nhân, rồi bảng 7 tiêu chí được kiểm tra liên tục. Đạt liên tục 3 giây thì hiện dấu tích xanh.
 
 | Chỉ số | Cách tính |
 |---|---|
-| Độ cân bằng vai | Góc của đường nối hai vai so với phương ngang, tính bằng hàm `atan2` từ chênh lệch tọa độ dọc và tọa độ ngang giữa vai phải và vai trái. Góc được đưa về giá trị nhỏ nhất rồi so với tư thế tham chiếu |
-| Độ nghiêng đầu | Tính giống như trên nhưng cho đường nối hai mắt. Nếu không thấy mắt thì dùng đường nối hai tai |
-| Vị trí đầu | Khoảng lệch ngang giữa điểm giữa hai mắt và điểm giữa hai vai, chia cho bề ngang hai vai, tính theo phần trăm |
-| Ổn định | Các tiêu chí phải đạt liên tục trong một khoảng thời gian, bác sĩ có thể chỉnh khoảng này |
+| Độ cân bằng vai | Góc của đường nối hai vai so với phương ngang |
+| Độ nghiêng đầu | Góc của đường nối hai mắt. Không thấy mắt thì dùng hai tai |
+| Vị trí đầu | Khoảng lệch ngang giữa điểm giữa hai mắt và điểm giữa hai vai, chia bề ngang hai vai, tính theo phần trăm |
+| Ổn định | Các tiêu chí phải đạt liên tục trong thời gian bác sĩ đặt |
 
-Mọi số đo đều là tỷ lệ trên ảnh 2D. Trang web không đổi điểm ảnh webcam ra cm và không coi góc trên ảnh là góc khớp cổ thật. Khi mất nhận diện, hệ thống không bao giờ báo đạt.
+- Mọi số đo là tỷ lệ trên ảnh 2D, không đổi ra cm và không coi là góc khớp cổ thật.
+- Mất nhận diện thì không bao giờ báo đạt.
+- Không có camera hoặc bệnh nhân không đồng ý thì người hướng dẫn xác nhận thủ công, báo cáo ghi rõ cách xác nhận.
 
-**Khi không có camera hoặc bệnh nhân không đồng ý:** người hướng dẫn xác nhận tư thế thủ công và ghi rõ lý do. Báo cáo cũng ghi rõ tư thế được xác nhận bằng cách nào.
+**Trong lúc tập:** nếu bác sĩ bật theo dõi, webcam hiện ở cột bên phải, phím C để thu nhỏ hoặc ẩn. Lệch tư thế ngắn thì bài vẫn chạy, lệch lâu thì nhắc nhẹ và có thể tạm dừng nếu bác sĩ bật. Tỷ lệ tư thế đạt chỉ tính trên thời gian camera có dữ liệu hợp lệ. Máy yếu thì có thể tắt theo dõi trong lúc tập.
 
-**Trong lúc tập:**
-- **Cột camera:** nếu bác sĩ bật theo dõi, webcam hiện ở cột bên phải, không che mục tiêu. Phím **C** dùng để thu nhỏ hoặc ẩn cột này.
-- **Lệch tư thế:** lệch trong thời gian ngắn thì bài tập vẫn chạy tiếp. Nếu lệch liên tục quá thời gian cài đặt, trang web nhắc nhẹ và có thể tạm dừng bài nếu bác sĩ bật chức năng này.
-- **Tỷ lệ đạt:** chỉ tính trên khoảng thời gian camera có dữ liệu hợp lệ. Thời gian mất nhận diện được hiện riêng.
-- **Máy yếu:** bác sĩ hoặc bệnh nhân có thể tắt theo dõi trong lúc tập, khi đó chỉ kiểm tra tư thế một lần trước khi tập.
+## 7. Dữ liệu
 
-## Hiệu chỉnh chuột
+Dữ liệu nằm trong LocalStorage của trình duyệt, không có máy chủ.
 
-- **Trước mỗi buổi:** đưa tay cầm về giữa và giữ yên 3 giây để đo độ ổn định và vùng chết. Con trỏ ảo được đặt về giữa và lấy làm mốc 0. Sau đó ghi giới hạn bên trái, bên phải rồi trở về giữa để kiểm tra sai lệch.
-- **Mốc 0 khi đang tập:** không bao giờ tự đặt lại. Nếu mất Pointer Lock, tạm dừng hoặc trình duyệt bị khựng thì bài tập dừng lại và phải lấy lại mốc.
-- **Đơn vị cm và cm/s:** chỉ hiển thị sau khi đã hiệu chuẩn bằng thước, gồm 6 lượt đo với sai số lặp lại không quá 5%. Nếu chưa hiệu chuẩn, kết quả được tính bằng count.
-- **Dữ liệu chuyển động:** lưu cả vị trí thô lẫn vị trí sau khi bỏ vùng chết. Các chỉ số được tính từ tín hiệu đã qua bộ lọc thông thấp.
+| Điều cần biết | Chi tiết |
+|---|---|
+| Phải dùng chung máy | Bác sĩ chỉ thấy kết quả trên đúng trình duyệt mà bệnh nhân đã tập. Chuyển máy bằng tệp sao lưu ở **Bác sĩ → Dữ liệu** |
+| Có thể mất | Xóa dữ liệu duyệt web là mất hết. Nên sao lưu sau mỗi ngày đo |
+| Không bảo mật | Người dùng chung máy đọc được. Nên dùng mã thay tên thật. Tệp `.gitignore` đã chặn tệp sao lưu khỏi GitHub |
+| Dung lượng | Khoảng 5 MB, đủ cho hơn 100 buổi tập. Mẫu chuyển động được thưa về 20 mẫu mỗi giây khi lưu |
+| Dữ liệu cũ | Bản mới vẫn đọc được dữ liệu và tệp sao lưu của bản trước |
 
-## Chuyển động hai chiều
+Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh, hệ số Kx và Ky, chuỗi tọa độ X và Y, các chỉ số, điểm số, trạng thái hoàn thành và điều kiện bài như bán kính, kích thước ziczac, mức độ. Khi so sánh hai buổi, bác sĩ chỉ thấy mức tăng giảm của bài đường tròn và ziczac nếu hai lần có cùng điều kiện.
 
-- **Đọc chuột:** dùng đồng thời movementX và movementY, xử lý ngay ở từng sự kiện chuột nên quãng đường không phụ thuộc tốc độ vẽ màn hình. Trục dọc dương là đẩy tay cầm ra xa người.
-- **Một chiều hay hai chiều:** bước Kiểm tra thiết bị có thêm lượt đẩy lên, kéo xuống. Nếu tay cầm chỉ trượt trái – phải, người dùng nhấn N, bài đường tròn và ziczac bị khóa kèm thông báo rõ lý do. Hệ thống không tự tạo dữ liệu hai chiều.
-- **Hiệu chuẩn hai trục:** trục X và trục Y được hiệu chuẩn riêng bằng thước, mỗi trục 6 lượt. Kx và Ky bằng số count trung bình chia khoảng cách thật. Bài hai chiều chỉ hiện cm khi cả hai trục đã hiệu chuẩn, nếu không thì tính bằng count. Hiệu chuẩn lại trục X sẽ xóa trục Y cũ.
-- **Công thức quãng đường:** deltaX_cm = dX / Kx, deltaY_cm = −movementY / Ky, deltaS = √(deltaX_cm² + deltaY_cm²), S là tổng các deltaS, tốc độ trung bình V = S / t. Vị trí đi qua vùng lọc rung trước khi cộng nên rung tại chỗ không bị tính là quãng đường.
-- **Độ lặp lại và độ chính xác:** sai số lặp lại CV lúc hiệu chuẩn cho biết các lượt có đều nhau không. Mục Đo thử ở trang Thiết bị cho biết độ chính xác so với thước: sai số tuyệt đối bằng trị tuyệt đối của hiệu giữa khoảng cách website ghi nhận và khoảng cách thật, sai số tương đối bằng sai số tuyệt đối chia khoảng cách thật nhân 100%.
-- **Hiệu chỉnh trước bài hai chiều:** đặt tâm, giữ yên 3 giây để kiểm tra rung trên hai trục, lấy mốc (0, 0), đo phạm vi trái, phải, lên, xuống. Bài đường tròn thử thêm một vòng theo mỗi chiều quay, bài ziczac thử một đường ngắn. Hệ thống đề xuất kích thước, người hướng dẫn xác nhận hoặc sửa nhưng không được vượt phạm vi đã đo.
-- **Đường tròn:** R = √((X − Cx)² + (Y − Cy)²), chu vi mẫu C = 2 × π × R mục tiêu, sai lệch quỹ đạo là |R − R mục tiêu|. Góc quét được cộng dồn qua mốc ±180°, đi qua lại trên một cung nhỏ hoặc đi tắt qua tâm không được tính thành vòng.
-- **Ziczac:** chiều dài mẫu là tổng các đoạn L = √((X2 − X1)² + (Y2 − Y1)²). Chỉ điểm kế tiếp mới được tính, không bỏ qua được điểm nào. Sai lệch là khoảng cách từ con trỏ tới đoạn đang đi.
-- **Ba loại góc khác nhau:** góc quét của tay cầm quanh một tâm quay do người hướng dẫn đặt, góc đổi hướng tại các đỉnh ziczac, và góc khuỷu tay ước lượng bằng webcam từ ba điểm vai, khuỷu tay, cổ tay. Góc quét của chuột không thay cho góc khớp. Webcam không đo được động tác xoay sấp – ngửa cẳng tay.
-
-## Lưu ý về dữ liệu
-
-Dữ liệu được lưu trong LocalStorage của trình duyệt, không có máy chủ.
-
-- **Cùng một máy, cùng một trình duyệt:** bác sĩ chỉ thấy kết quả trên đúng trình duyệt mà bệnh nhân đã tập. Muốn chuyển máy thì dùng tệp sao lưu ở **Bác sĩ → Dữ liệu**.
-- **Có thể mất dữ liệu:** xóa dữ liệu duyệt web là mất hết, vì vậy nên sao lưu sau mỗi ngày đo.
-- **Không bảo mật:** người dùng chung máy có thể đọc được dữ liệu. Nên dùng mã thay cho tên thật của bệnh nhân. Không đưa tệp sao lưu có dữ liệu bệnh nhân lên GitHub, tệp `.gitignore` đã loại sẵn các tệp này.
-- **Dung lượng:** khoảng 5 MB, đủ cho hơn 100 buổi tập.
-
-## Chức năng của từng thư mục và tệp
+## 8. Chức năng của từng tệp
 
 ### Thư mục gốc
 
 | Tệp | Chức năng |
 |---|---|
 | `README.md` | Tài liệu kỹ thuật này |
-| `QUY-TRINH.md` | Hướng dẫn sử dụng viết bằng lời thường, kèm giải thích các con số trong kết quả |
+| `QUY-TRINH.md` | Hướng dẫn sử dụng viết bằng lời thường, kèm giải thích các con số |
 | `DEPLOY.md` | Hướng dẫn đưa trang web lên Vercel |
-| `package.json` | Thông tin dự án và hai lệnh `npm start` để chạy, `npm test` để kiểm thử |
-| `server.js` | Máy chủ nhỏ để mở trang web trên máy tại địa chỉ localhost:5178. Dùng chung các header bảo mật với Vercel để lỗi trên Vercel cũng thấy được khi chạy trên máy |
-| `start.bat` | Nhấp đúp để chạy trên Windows: kiểm tra đã cài Node.js chưa, mở trình duyệt rồi khởi động `server.js` |
-| `vercel.json` | Cấu hình Vercel: lấy thư mục `public` làm trang web và đặt các header bảo mật, trong đó có quyền dùng camera |
-| `.gitignore` | Danh sách tệp không đưa lên GitHub, như dữ liệu bệnh nhân, tệp sao lưu và tệp cấu hình riêng |
-| `.vercelignore` | Danh sách tệp không đưa lên Vercel, như tài liệu, kiểm thử và các tệp chỉ dùng trên máy |
+| `package.json` | Thông tin dự án và hai lệnh `npm start`, `npm test` |
+| `server.js` | Máy chủ nhỏ để chạy trên máy tại localhost:5178, dùng chung header bảo mật với Vercel |
+| `start.bat` | Nhấp đúp để chạy trên Windows: kiểm tra Node.js, mở trình duyệt, khởi động `server.js` |
+| `vercel.json` | Cấu hình Vercel: lấy thư mục `public` làm trang web, đặt header bảo mật và quyền dùng camera |
+| `.gitignore` | Các tệp không đưa lên GitHub, như dữ liệu bệnh nhân và tệp sao lưu |
+| `.vercelignore` | Các tệp không đưa lên Vercel, như tài liệu và kiểm thử |
 
-### Thư mục `public` – toàn bộ trang web
+### Thư mục `public`
 
 | Tệp | Chức năng |
 |---|---|
-| `index.html` | Trang duy nhất của website. Nạp giao diện và mã JavaScript, mọi trang con đều được vẽ vào đây |
-| `css/app.css` | Toàn bộ giao diện: màu xanh, menu ngang trên cùng, thẻ chỉ số, màn hình tập, khung camera, thanh 8 bước và kiểu in báo cáo |
-| `vendor/mediapipe/vision_bundle.mjs` | Thư viện MediaPipe Tasks Vision bản 1.4.0, dùng để nhận diện cơ thể từ webcam |
-| `vendor/mediapipe/wasm/` | Phần lõi của MediaPipe được biên dịch sẵn để chạy nhanh trong trình duyệt |
-| `vendor/mediapipe/pose_landmarker_lite.task` | Mô hình nhận diện tư thế bản nhẹ, nặng khoảng 5,5 MB |
+| `index.html` | Trang duy nhất của website, mọi trang con được vẽ vào đây |
+| `css/app.css` | Toàn bộ giao diện: màu xanh, menu, thẻ chỉ số, màn hình tập, khung camera, thanh 8 bước, kiểu in |
+| `vendor/mediapipe/vision_bundle.mjs` | Thư viện MediaPipe Tasks Vision bản 1.4.0 |
+| `vendor/mediapipe/wasm/` | Phần lõi của MediaPipe chạy trong trình duyệt |
+| `vendor/mediapipe/pose_landmarker_lite.task` | Mô hình nhận diện tư thế bản nhẹ, khoảng 5,5 MB |
 | `vendor/mediapipe/LICENSE` | Giấy phép Apache 2.0 của MediaPipe |
 
-### Thư mục `public/js` – phần xử lý
+### Thư mục `public/js`, chia theo nhóm
+
+**Khung trang và giao diện**
 
 | Tệp | Chức năng |
 |---|---|
-| `app.js` | Điểm khởi đầu của trang web: điều hướng giữa các trang, vẽ khung trang và menu, trang giới thiệu và trang đăng nhập |
-| `state.js` | Ghi nhớ người đang đăng nhập, buổi tập đang mở và lần kiểm tra tư thế của buổi đó, kể cả khi tải lại trang |
-| `store.js` | Kho dữ liệu: lưu tài khoản, hồ sơ bệnh nhân, buổi tập, nhận xét vào LocalStorage. Xuất CSV, tạo và khôi phục tệp sao lưu |
-| `seed.js` | Tạo tài khoản demo và 8 buổi tập mô phỏng cho Bệnh nhân Demo A |
-| `ui.js` | Các thành phần giao diện dùng chung: tạo HTML an toàn, thông báo nhỏ, hộp thoại, thanh 8 bước, thanh trượt minh họa và màn hình tập toàn trang |
-| `motion.js` | Đọc tay cầm: nhận chuyển động của chuột qua Pointer Lock, cộng dồn thành vị trí một chiều và hai chiều, đo quãng đường theo từng sự kiện. Có thêm tay cầm mô phỏng bằng bàn phím |
-| `device.js` | Trang Thiết bị: kiểm tra tín hiệu và số chiều của tay cầm, hiệu chuẩn trục X và trục Y bằng thước, đo thử khoảng cách và tính sai số, hiệu chỉnh tâm và phạm vi trái – phải trước mỗi buổi |
-| `posture.js` | Bật webcam, tải MediaPipe khi cần, vẽ các điểm nhận diện lên hình và hiển thị màn hình kiểm tra tư thế |
-| `posture-math.js` | Phần tính toán tư thế: góc vai, góc đầu, độ lệch đầu, độ ổn định, nhật ký tư thế trong lúc tập, ngưỡng mặc định và góc khuỷu tay từ ba điểm vai, khuỷu, cổ tay |
-| `activities.js` | Ba bài đánh giá Phạm vi, Tốc độ, Kiểm soát và trò chơi Thu hoạch trái cây: luật chơi và cách vẽ từng bài |
-| `activities2d.js` | Bài đường tròn, bài ziczac, bài đo góc quét bằng chuột và hai trò chơi Chinh phục vòng tròn, Hành trình ziczac: luật chơi, ba mức độ và cách vẽ |
-| `calib2d.js` | Hiệu chỉnh hai chiều trước bài đường tròn và ziczac: đặt tâm, kiểm tra rung, đo phạm vi bốn hướng, thử bài, đề xuất kích thước |
-| `geometry.js` | Phần toán của chuyển động hai chiều: góc, góc quét qua mốc ±180°, khoảng cách tới đoạn thẳng, đường ziczac mẫu và các chỉ số của bài đường tròn, ziczac, góc quét, góc khuỷu tay |
-| `elbow.js` | Màn hình ước lượng góc khuỷu tay bằng webcam: vẽ hai đoạn tay và cung góc, ghi góc lớn nhất, nhỏ nhất, biên độ |
-| `runner.js` | Khung chạy chung cho mọi bài một chiều và hai chiều: lấy mốc tâm, đếm giờ, đọc tay cầm, tạm dừng, theo dõi tư thế trong lúc tập, rồi tính và lưu kết quả |
-| `signal.js` | Xử lý tín hiệu chuyển động: lọc nhiễu, bỏ vùng chết, tính vận tốc, độ mượt SPARC và phân tích từng lần với tới |
-| `metrics.js` | Tính các chỉ số của từng bài từ tín hiệu, đặt tên và đơn vị hiển thị cho từng chỉ số |
-| `charts.js` | Vẽ biểu đồ đường, biểu đồ chuyển động, biểu đồ tư thế, biểu đồ so sánh quỹ đạo mẫu với quỹ đạo thực tế và biểu đồ góc khuỷu tay bằng SVG |
-| `patient.js` | Các trang của bệnh nhân: trang chủ, đồng ý thu thập dữ liệu, tư thế, đánh giá, trò chơi, kết thúc buổi, lịch sử và thông tin cá nhân |
-| `doctor.js` | Các trang của bác sĩ: tổng quan, danh sách và hồ sơ bệnh nhân, phân tích tư thế, so sánh buổi, kế hoạch tập, dữ liệu, tài khoản. Có cả báo cáo buổi tập dùng chung cho hai vai trò |
+| `app.js` | Điểm khởi đầu: điều hướng, khung trang, menu, trang giới thiệu, đăng nhập |
+| `ui.js` | Thành phần dùng chung: tạo HTML an toàn, thông báo, hộp thoại, thanh 8 bước, thanh trượt minh họa, màn hình tập toàn trang |
+| `state.js` | Ghi nhớ người đăng nhập, buổi tập đang mở và lần kiểm tra tư thế, kể cả khi tải lại trang |
+| `patient.js` | Các trang của bệnh nhân: trang chủ, đồng ý thu thập dữ liệu, thiết bị, tư thế, hiệu chỉnh, chọn bài tập, trò chơi, kết thúc buổi, lịch sử |
+| `doctor.js` | Các trang của bác sĩ và báo cáo buổi tập dùng chung cho hai vai trò |
 
-### Thư mục `test` – kiểm thử tự động
+**Đọc tay cầm và hiệu chỉnh**
+
+| Tệp | Chức năng |
+|---|---|
+| `motion.js` | Đọc chuột qua Pointer Lock, cộng dồn vị trí một chiều và hai chiều, đo quãng đường theo từng sự kiện, tay cầm mô phỏng |
+| `device.js` | Kiểm tra tay cầm một chiều hay hai chiều, hiệu chuẩn trục X và Y, đo thử và tính sai số, hiệu chỉnh tâm và phạm vi trái – phải |
+| `calib2d.js` | Hiệu chỉnh trước bài đường tròn và ziczac, đề xuất kích thước bài |
+| `signal.js` | Xử lý tín hiệu: vùng lọc rung một chiều và hai chiều, kiểm tra độ ổn định, bộ lọc, vận tốc, độ mượt SPARC |
+
+**Bài tập và chỉ số**
+
+| Tệp | Chức năng |
+|---|---|
+| `runner.js` | Khung chạy chung cho mọi bài: lấy mốc tâm, đếm giờ, tạm dừng, theo dõi tư thế, tính và lưu kết quả |
+| `activities.js` | Ba bài trái – phải và trò chơi Thu hoạch trái cây |
+| `activities2d.js` | Bài đường tròn, ziczac, đo góc quét và hai trò chơi hai chiều với ba mức độ |
+| `metrics.js` | Chỉ số của các bài trái – phải, tên và đơn vị hiển thị của mọi chỉ số |
+| `geometry.js` | Toán hai chiều: góc, góc quét qua ±180°, khoảng cách tới đoạn thẳng, đường ziczac mẫu, chỉ số bài đường tròn, ziczac, góc quét, góc khuỷu |
+
+**Webcam**
+
+| Tệp | Chức năng |
+|---|---|
+| `posture.js` | Bật webcam, tải MediaPipe khi cần, vẽ điểm nhận diện, màn hình kiểm tra tư thế |
+| `posture-math.js` | Tính góc vai, góc đầu, độ lệch đầu, nhật ký tư thế, ngưỡng mặc định và góc khuỷu tay |
+| `elbow.js` | Màn hình đo góc khuỷu tay: vẽ hai đoạn tay và cung góc, ghi góc lớn nhất, nhỏ nhất, biên độ |
+
+**Dữ liệu và biểu đồ**
+
+| Tệp | Chức năng |
+|---|---|
+| `store.js` | Lưu tài khoản, hồ sơ, buổi tập, hiệu chuẩn, nhận xét. Xuất CSV, sao lưu và khôi phục |
+| `seed.js` | Tạo tài khoản demo và 8 buổi tập mô phỏng |
+| `charts.js` | Biểu đồ tiến triển, chuyển động, tư thế, quỹ đạo mẫu so với quỹ đạo thực tế cùng tỷ lệ hai trục, góc khuỷu tay |
+
+### Thư mục `test`
 
 | Tệp | Kiểm tra điều gì |
 |---|---|
-| `core.test.mjs` | Phần xử lý tín hiệu và chỉ số vận động: vùng chết, độ ổn định, bộ lọc, độ mượt và cách tính phạm vi vận động |
-| `posture.test.mjs` | Phần tính tư thế: góc vai, góc đầu, độ lệch, không báo đạt khi mất nhận diện, so với tham chiếu riêng và nhật ký tư thế |
-| `geometry.test.mjs` | Công thức hai chiều: đi chéo 3 cm và 4 cm ra 5 cm, chu vi đường tròn, tốc độ trung bình, góc vuông, góc qua mốc ±180°, không tính đi qua lại là một vòng, ziczac, góc quét, góc khuỷu tay |
-| `store.test.mjs` | Kho dữ liệu: tài khoản, phân quyền, buổi tập, xuất CSV, sao lưu, xử lý khi bộ nhớ đầy và lưu dữ liệu tư thế |
+| `core.test.mjs` | Vùng lọc rung, độ ổn định, bộ lọc, độ mượt, cách tính phạm vi vận động |
+| `posture.test.mjs` | Góc vai, góc đầu, độ lệch, không báo đạt khi mất nhận diện, nhật ký tư thế |
+| `geometry.test.mjs` | Đi chéo 3 cm và 4 cm ra 5 cm, chu vi đường tròn, tốc độ trung bình, góc vuông, góc qua ±180°, đi qua lại không thành vòng, ziczac, góc quét, góc khuỷu |
+| `store.test.mjs` | Tài khoản, phân quyền, buổi tập, CSV, sao lưu, bộ nhớ đầy, dữ liệu tư thế |
 
-## Về công nghệ
+Kiểm thử tự động chỉ chứng minh phần tính toán đúng. Độ chính xác trên tay cầm thật phải kiểm chứng riêng bằng thước, theo mục Đo thử ở trang Thiết bị.
 
-Dự án chỉ dùng HTML, CSS và JavaScript thuần, không dùng React, TypeScript, Tailwind hay Recharts. Nhờ vậy người dùng không phải cài môi trường lập trình và dự án không phải xây lại từ đầu. Biểu đồ được vẽ bằng SVG, trò chơi được vẽ bằng HTML5 Canvas, dữ liệu lưu bằng LocalStorage.
+## 9. Đưa lên mạng
 
-## Đưa lên mạng
-
-Muốn cập nhật trang web sau khi sửa, mở PowerShell rồi chạy:
+Sau khi sửa, mở PowerShell rồi chạy:
 
 ```powershell
 cd "C:\Users\manhh\OneDrive\Documents\ARMOTION"
