@@ -2,7 +2,35 @@
 
 Website chỉ gồm các tệp tĩnh. Không cần cơ sở dữ liệu, không cần biến môi trường. Dự án có khoảng 21 MB tệp MediaPipe và mô hình nhận diện tư thế trong `public/vendor`, nên lần đưa lên đầu tiên sẽ lâu hơn một chút.
 
-## Các bước
+## Cập nhật trang web hiện tại
+
+Dự án đang nằm trong thư mục:
+
+```
+C:\Users\manhh\OneDrive\Documents\ARMOTION
+```
+
+Thư mục này đã được nối sẵn với dự án `scratch-2026-12-16-50b662` trên Vercel, có địa chỉ https://labysinh.vercel.app. Mỗi lần sửa xong và muốn cập nhật trang web, chỉ cần mở PowerShell rồi chạy hai lệnh:
+
+```powershell
+cd "C:\Users\manhh\OneDrive\Documents\ARMOTION"
+```
+
+```powershell
+npx --yes vercel@latest deploy --prod --yes
+```
+
+Khi thấy dòng **Aliased** kèm địa chỉ `labysinh.vercel.app` là đã xong. Mở trang và nhấn Ctrl + F5 để xem bản mới.
+
+Thư mục ẩn `.vercel` bên trong dự án giữ thông tin kết nối với Vercel. Nếu chép dự án sang máy khác hoặc thư mục khác, hãy chép cả thư mục này. Nếu lỡ mất, chạy lệnh sau rồi chọn lại dự án `scratch-2026-12-16-50b662`:
+
+```powershell
+npx --yes vercel@latest link
+```
+
+## Đưa lên Vercel lần đầu
+
+Phần này chỉ cần khi làm lại từ đầu với một tài khoản Vercel mới.
 
 1. Tạo tài khoản tại https://vercel.com/signup.
 2. Mở PowerShell tại thư mục dự án, tức là thư mục có tệp `vercel.json`, rồi đăng nhập:
@@ -21,7 +49,7 @@ Website chỉ gồm các tệp tĩnh. Không cần cơ sở dữ liệu, không 
 
 4. Mở địa chỉ trong mục **Domains** của dự án bằng Chrome hoặc Edge trên máy tính.
 
-Sửa mã xong, chạy lại lệnh ở bước 3 để cập nhật. Dữ liệu trong trình duyệt của người dùng không bị mất.
+Sau lần đầu, mỗi lần cập nhật làm theo mục **Cập nhật trang web hiện tại** ở trên. Dữ liệu trong trình duyệt của người dùng không bị mất.
 
 ## Kiểm tra webcam sau khi đưa lên
 
