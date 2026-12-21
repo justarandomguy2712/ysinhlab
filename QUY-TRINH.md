@@ -74,7 +74,38 @@ Làm xong mỗi bài, trang web hiện ra một bảng các con số. Phần nà
 
 Nếu bác sĩ đã đo tay cầm bằng thước ở mục **Thiết bị**, khoảng cách sẽ tính bằng cm và tốc độ tính bằng cm/s, tức là số cm đi được trong một giây.
 
-Nếu chưa đo bằng thước, trang web dùng đơn vị **count**. Đây là đơn vị riêng của chuột máy tính, không đổi ra cm được. Số count vẫn dùng để so sánh giữa các buổi tập được, miễn là vẫn dùng đúng tay cầm đó.
+Nếu chưa đo bằng thước, trang web dùng đơn vị **count**. Số count vẫn dùng để so sánh giữa các buổi tập được, miễn là vẫn dùng đúng tay cầm đó.
+
+#### Count là gì?
+
+Bên trong tay cầm là một con chuột máy tính. Dưới đáy chuột có mắt cảm biến nhìn xuống mặt trượt. Mỗi khi mặt trượt lướt qua một khoảng rất nhỏ, chuột báo về máy tính 1 count. Vì thế trang web không biết trực tiếp tay đã đi bao nhiêu cm, nó chỉ biết chuột đã báo bao nhiêu count rồi cộng dồn lại để ra vị trí tay cầm.
+
+Mỗi con chuột có một thông số gọi là **DPI**, nghĩa là số count chuột báo về khi đi được 1 inch, tức 2,54 cm. Chuột càng nhạy thì DPI càng cao:
+
+| DPI của chuột | Đi 1 cm thì báo khoảng |
+|---|---|
+| 800 | 315 count |
+| 1600 | 630 count |
+| 3200 | 1.260 count |
+
+Cùng một lần đẩy tay 10 cm, chuột 800 DPI báo khoảng 3.150 count, còn chuột 1600 DPI báo khoảng 6.300 count. Đó là lý do số count của hai con chuột khác nhau không so sánh với nhau được.
+
+#### Đổi count ra cm như thế nào?
+
+Ở mục **Thiết bị**, bước **Đo bằng thước** làm như sau:
+
+1. Dán hai vạch A và B trên thanh trượt, đo bằng thước để biết chính xác hai vạch cách nhau bao nhiêu cm.
+2. Đưa tay cầm qua lại giữa hai vạch 6 lượt.
+3. Trang web lấy số count đếm được chia cho số cm, ra con số **count trên mỗi cm**. Ví dụ 630 count/cm.
+4. Con số này chỉ được lưu khi các lượt đo lệch nhau không quá 5%. Nếu lệch nhiều hơn, cần đo lại cho cẩn thận.
+
+Từ đó về sau, mọi khoảng cách đều được chia cho con số này để hiện ra bằng cm, và tốc độ hiện ra bằng cm/s.
+
+#### Những điều cần lưu ý
+
+- Ở trang **Thiết bị**, dòng trạng thái nên ghi **chuyển động thô, không gia tốc**. Khi đó số count tỉ lệ đúng với quãng đường tay đi.
+- Nếu dòng đó ghi **có gia tốc con trỏ của hệ điều hành**, nghĩa là Windows đang tự phóng to những cú đẩy nhanh. Lúc này số count không còn tỉ lệ đúng với cm và trang web sẽ không cho lưu kết quả đo bằng thước. Hãy dùng Chrome hoặc Edge bản mới.
+- Chỉ cần đo bằng thước một lần cho mỗi tay cầm. Phải đo lại khi thay chuột khác hoặc khi chỉnh DPI của chuột, vì lúc đó số count trên mỗi cm đã thay đổi.
 
 Kết quả có nhãn **Mô phỏng** là kết quả tập bằng bàn phím, chỉ để thử chứ không phải số đo thật của người bệnh.
 
