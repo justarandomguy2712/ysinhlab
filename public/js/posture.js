@@ -33,45 +33,55 @@ const holder = Object.assign(document.createElement('div'), { className: 'cam-ho
 holder.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;overflow:hidden;z-index:-1';
 
 class Camera extends EventTarget {
-  constructor() { super(); Object.assign(this, { stream: null, video: null, timer: 0, f: null, lm: null, live: false, dark: false, lastFrame: 0, lastT: -1, lastLight: 0, cost: 0, msg: '' }); }
+  // run: số thứ tự của lần mở. Lần mở cũ xong muộn, khi người dùng đã rời đi, thì phải tắt luồng vừa nhận chứ không được giữ.
+  constructor() { super(); Object.assign(this, { run: 0, pending: null, why: '', fails: 0, stream: null, video: null, timer: 0, f: null, lm: null, live: false, dark: false, lastFrame: 0, lastT: -1, lastLight: 0, cost: 0, msg: '' }); }
   get on() { return !!this.stream; }
   emit(t) { this.dispatchEvent(new Event(t)); }
   say(m) { this.msg = m; this.emit('change'); }
-  async start() {
-    if (this.stream) return;
+  /** Mở camera. Gọi nhiều lần trong lúc đang mở thì dùng chung một lần mở. Nếu bị hủy giữa chừng thì kết thúc êm và cam.on là false. */
+  start() {
+    if (this.pending) return this.pending; if (this.stream) return Promise.resolve();
+    const p = this.pending = this.open(++this.run).finally(() => { if (this.pending === p) this.pending = null; }); return p;
+  }
+  async open(my) {
+    const gone = () => my !== this.run; this.why = '';
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không cho dùng camera ở địa chỉ này. Camera chỉ hoạt động qua https hoặc localhost.');
-    this.say('Đang mở camera…');
-    try { this.stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false }); }
+    this.say('Đang mở camera…'); let stream;
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false }); }
     catch (e) {
-      this.say('');
+      if (gone()) return; this.say('');
       throw new Error(e.name === 'NotAllowedError' ? 'Trình duyệt chưa cho phép dùng camera. Bấm biểu tượng camera trên thanh địa chỉ để cho phép, hoặc chọn xác nhận tư thế thủ công.' : e.name === 'NotFoundError' ? 'Không tìm thấy camera trên máy này. Hãy chọn xác nhận tư thế thủ công.' : 'Không mở được camera. Có thể camera đang được ứng dụng khác dùng.');
     }
-    const v = this.video = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('aria-label', 'Hình ảnh camera trực tiếp'); v.srcObject = this.stream;
-    this.stream.getVideoTracks()[0].onended = () => this.stop();
-    this.park(); await v.play().catch(() => {});
+    if (gone()) return stream.getTracks().forEach((t) => t.stop());
+    this.stream = stream; const v = this.video = document.createElement('video'); v.muted = true; v.playsInline = true; v.setAttribute('aria-label', 'Hình ảnh camera trực tiếp'); v.srcObject = this.stream;
+    stream.getVideoTracks()[0].onended = () => { if (!gone()) this.stop('Mất tín hiệu camera. Kiểm tra dây cắm hoặc ứng dụng khác đang dùng camera, rồi bật lại.'); };
+    this.park(); await v.play().catch(() => {}); if (gone()) return;
     this.say('Đang tải mô hình nhận diện tư thế…');
-    try { await loadModel(); } catch { this.stop(); throw new Error('Không tải được mô hình nhận diện tư thế. Tải lại trang rồi thử lại, hoặc chọn xác nhận tư thế thủ công.'); }
-    if (!this.stream) return;
-    this.say(''); this.lastFrame = performance.now(); this.tick();
+    try { await loadModel(); } catch { if (gone()) return; this.stop(); throw new Error('Không tải được mô hình nhận diện tư thế. Tải lại trang rồi thử lại, hoặc chọn xác nhận tư thế thủ công.'); }
+    if (gone()) return;
+    this.say(''); this.lastFrame = performance.now(); this.fails = 0; this.tick(my);
   }
-  stop() {
-    clearTimeout(this.timer); this.stream?.getTracks().forEach((t) => t.stop());
+  /** Tắt camera. Gọi bao nhiêu lần cũng an toàn, kể cả khi camera còn đang mở. why: lý do, nếu không phải do người dùng tắt. */
+  stop(why = '') {
+    this.run++; this.pending = null; this.why = why; clearTimeout(this.timer); this.stream?.getTracks().forEach((t) => t.stop());
     if (this.video) { this.video.srcObject = null; this.video.remove(); }
     Object.assign(this, { stream: null, video: null, f: null, lm: null, live: false, msg: '' }); this.emit('change'); this.emit('pose');
   }
-  tick() {
-    if (!this.stream) return;
+  tick(my) {
+    if (my !== this.run || !this.stream) return;
     const v = this.video, now = performance.now();
     if (v.readyState >= 2 && v.videoWidth && v.currentTime !== this.lastT) {
       this.lastT = v.currentTime; this.lastFrame = now;
-      const t0 = performance.now(), r = landmarker.detectForVideo(v, now); this.cost = this.cost * 0.8 + (performance.now() - t0) * 0.2;
+      // Mô hình có thể hỏng giữa chừng, ví dụ khi trình điều khiển đồ họa khởi động lại. Hỏng liên tục thì tắt camera và báo, không để treo.
+      const t0 = performance.now(); let r; try { r = landmarker.detectForVideo(v, now); this.fails = 0; } catch (e) { console.warn(e); r = {}; if (++this.fails > 8) { landmarker = loading = null; return this.stop('Nhận diện tư thế bị gián đoạn. Hãy bật lại camera.'); } }
+      this.cost = this.cost * 0.8 + (performance.now() - t0) * 0.2;
       this.lm = r.landmarks?.[0] ?? null; this.f = features(this.lm, v.videoWidth / v.videoHeight);
       if (now - this.lastLight > 1000) { this.lastLight = now; this.dark = brightness(v) < DARK; }
     }
     this.live = now - this.lastFrame < 1500;
     this.emit('pose');
     // Máy yếu thì nhận diện thưa hơn để không làm chậm việc đọc chuột.
-    this.timer = setTimeout(() => this.tick(), 1000 / (this.cost > 60 ? 5 : this.cost > 35 ? 8 : 12));
+    this.timer = setTimeout(() => this.tick(my), 1000 / (this.cost > 60 ? 5 : this.cost > 35 ? 8 : 12));
   }
   status() { return { on: this.on, live: this.on && this.live, dark: this.dark }; }
   /** Đưa video vào một khung hiển thị, hoặc về khung ẩn khi không ai hiển thị. */
@@ -148,7 +158,7 @@ export function askCamera() {
  * record = { method: 'camera' | 'manual', at, passed, save, ref?, thr?, reason?, checks? }
  */
 export function postureCheck(el, { thr, head = '', done }) {
-  let phase = 'off', ref = null, consent = null, passed = false, steady = new Steady(thr.hold), items = [];
+  let phase = 'off', ref = null, consent = null, passed = false, fault = '', steady = new Steady(thr.hold), items = [];
   mount(el, html`<div class="stack l">${head}<div class="pose"><div class="pose-video"><div class="vbox" id="vbox"><canvas id="ov"></canvas><div class="vmsg" id="vmsg"></div></div>
       <div class="row between"><span class="tag" id="camtag">Camera đang tắt</span><button class="btn sm" id="camb">Bật camera</button></div></div>
     <section class="card stack pose-side" aria-live="polite"><div class="row between"><h2>Kiểm tra tư thế</h2><span class="tag" id="ph"></span></div><div id="guide"></div><div id="list"></div>
@@ -172,7 +182,7 @@ export function postureCheck(el, { thr, head = '', done }) {
   const camUi = () => {
     const on = cam.on; $('#camb', el).textContent = on ? 'Tắt camera' : 'Bật camera'; $('#camb', el).className = on ? 'btn sm' : 'btn sm p';
     const tag = $('#camtag', el); tag.textContent = !on ? 'Camera đang tắt' : cam.msg || (cam.live ? 'Camera đang hoạt động' : 'Không nhận được hình'); tag.className = 'tag ' + (!on ? '' : cam.msg ? 'warn' : cam.live ? 'good' : 'bad');
-    $('#vmsg', el).textContent = !on ? 'Camera chưa bật' : cam.msg; $('#vmsg', el).hidden = on && !cam.msg;
+    $('#vmsg', el).textContent = !on ? cam.msg || fault || cam.why || 'Camera chưa bật' : cam.msg; $('#vmsg', el).hidden = on && !cam.msg;
     if (on) cam.place(box);
   };
   const update = () => {
@@ -191,15 +201,16 @@ export function postureCheck(el, { thr, head = '', done }) {
     drawOverlay(ov, phase === 'check' ? ref : null, thr, items);
   };
   const start = async () => {
-    consent ??= await askCamera(); if (!consent) return;
-    try { await cam.start(); if (cam.on && phase === 'off') setPhase('ref'); } catch (e) { toast(e.message); camUi(); }
+    consent ??= await askCamera(); if (!consent) return; fault = '';
+    try { await cam.start(); if (cam.on && phase === 'off') setPhase('ref'); } catch (e) { fault = e.message; toast(e.message); camUi(); }
   };
   $('#camb', el).onclick = () => { if (cam.on) { cam.stop(); setPhase('off'); } else start(); };
   $('#refb', el).onclick = () => { ref = steady.mean(); setPhase('check'); toast('Đã ghi tư thế tham chiếu.'); };
   $('#reb', el).onclick = () => { ref = null; setPhase('ref'); };
   $('#okb', el).onclick = () => { const rec = { method: 'camera', at: new Date().toISOString(), passed: true, save: consent.save, ref: round(ref), thr }; cam.stop(); done(rec); };
   $('#manual', el).onclick = (e) => { e.preventDefault(); manual(thr, (rec) => { cam.stop(); done(rec); }); };
-  const onPose = () => { if (document.body.contains(el)) update(); };
+  let seen = false; // nhãn camera phải đổi ngay khi hình bắt đầu về hoặc ngừng về
+  const onPose = () => { if (!document.body.contains(el)) return; if (cam.live !== seen) { seen = cam.live; camUi(); } update(); };
   cam.addEventListener('pose', onPose); cam.addEventListener('change', camUi);
   onLeave(() => { cam.removeEventListener('pose', onPose); cam.removeEventListener('change', camUi); cam.stop(); });
   setPhase('off'); camUi();

@@ -1,5 +1,6 @@
 // Tiện ích giao diện dùng chung: mẫu HTML tự thoát ký tự, thanh bước, thanh trượt minh họa, màn hình bài tập.
 import { motion } from './motion.js';
+import { ST, Life, Scope } from './lifecycle.js';
 
 class Raw { constructor(s) { this.s = s; } toString() { return this.s; } }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -11,10 +12,12 @@ export const $ = (q, el = document) => el.querySelector(q);
 export const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 export const mount = (el, h) => { el.innerHTML = String(h); return el; };
 
-// Việc cần dọn khi rời trang (tắt camera, gỡ trình nghe sự kiện).
+// Việc cần dọn khi rời trang (tắt camera, gỡ trình nghe sự kiện). Hộp thoại còn mở cũng được đóng, để không chặn trang mới.
 let leaving = [];
 export const onLeave = (fn) => { leaving.push(fn); };
-export const runLeave = () => { const l = leaving; leaving = []; l.forEach((f) => { try { f(); } catch { /* bỏ qua */ } }); };
+export const runLeave = () => { const l = leaving; leaving = []; l.forEach((f) => { try { f(); } catch { /* bỏ qua */ } }); closeDialogs(); };
+/** Chuyển hướng thay cho trang hiện tại, không thêm mục vào lịch sử. Nhờ vậy nút Quay lại của trình duyệt không bị kẹt. */
+export const redirect = (h) => { history.replaceState(history.state, '', h); dispatchEvent(new Event('hashchange')); };
 
 let tm;
 export function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tm); tm = setTimeout(() => t.classList.remove('on'), 4500); }
@@ -33,9 +36,11 @@ export function onSubmit(form, fn) {
     b.disabled = false;
   });
 }
+const dialogs = new Set();
+export const closeDialogs = () => [...dialogs].forEach((d) => d.close());
 export function dialog(content) {
-  const d = document.createElement('dialog'); mount(d, content); document.body.append(d); d.showModal();
-  d.addEventListener('close', () => d.remove());
+  const d = document.createElement('dialog'); mount(d, content); document.body.append(d); d.showModal(); dialogs.add(d);
+  d.addEventListener('close', () => { dialogs.delete(d); d.remove(); });
   $$('[data-close]', d).forEach((b) => b.addEventListener('click', () => d.close()));
   return d;
 }
@@ -79,26 +84,67 @@ export class Rail {
   }
 }
 
-/** Màn hình toàn trang cho hiệu chỉnh và bài tập. Khi chuột bị giữ bởi Pointer Lock, thao tác bằng phím. */
+// Bài đang mở. Cả website chỉ có tối đa một bài nhận tín hiệu chuột và bàn phím tại một thời điểm.
+let current = null;
+export const stage = () => current;
+/** Làm fn khi không còn bài dở. Đang có bài dở thì tạm dừng và hỏi trước. */
+export function guard(fn) { if (current?.busy) return current.ask(fn); current?.close(); return fn(); }
+
+const NAV_KEYS = [' ', 'Enter'];
+/**
+ * Màn hình toàn trang cho hiệu chỉnh và bài tập. Khi chuột bị giữ bởi Pointer Lock, thao tác bằng phím; bấm chuột là tạm dừng.
+ * Mọi trình nghe sự kiện, vòng vẽ và bộ hẹn giờ đăng ký qua scope, đóng màn hình là dọn hết.
+ * handlers: { ok, esc, lost, hold(lý do), leave(), keep(), unsaved() }.
+ *   hold  tạm dừng và hiện bảng có nút. Bấm chuột, mất chuột, đổi thẻ, bấm sang chức năng khác đều đi qua đây.
+ *   leave lưu phần đã làm, được gọi khi người dùng chọn kết thúc để chuyển trang. keep là câu cho biết phần đó có được lưu không.
+ *   unsaved cho biết bài đã xong nhưng chưa lưu được.
+ * wide: xếp chữ hướng dẫn sang cột trái để khu vực bài tập cao hết màn hình.
+ */
 export class Stage {
-  constructor(title) {
-    this.el = document.createElement('section'); this.el.className = 'stage'; this.el.setAttribute('aria-label', title);
-    mount(this.el, html`<header><h2>${title}</h2><div class="stat"></div></header><div class="bar"><i></i></div>
+  constructor(title, { wide = false } = {}) {
+    current?.close(); current = this;
+    this.life = new Life(); this.scope = new Scope(); this.handlers = {}; this.freed = 0;
+    this.el = document.createElement('section'); this.el.className = 'stage' + (wide ? ' wide' : ''); this.el.setAttribute('aria-label', title);
+    mount(this.el, html`<header><h2>${title}</h2><div class="stat"></div><button class="btn sm pausebtn" type="button">Tạm dừng</button></header><div class="bar"><i></i></div>
       <div class="body"><div class="alert" role="alert"></div><div class="main"></div></div>
       <footer><div class="say" aria-live="polite"></div><div class="keys"></div></footer>`);
     document.body.append(this.el); document.body.style.overflow = 'hidden';
-    this.main = $('.main', this.el); this.body = $('.body', this.el); this.handlers = {}; this.off = [];
+    $('#main')?.setAttribute('inert', ''); // trang phía sau không nhận phím Tab và Enter khi bài đang mở
+    this.main = $('.main', this.el); this.body = $('.body', this.el);
     this.listen(window, 'keydown', (e) => {
+      // Giữ lì phím Space hoặc Enter không được tự bấm vào nút vừa hiện ra.
+      if (e.repeat && NAV_KEYS.includes(e.key)) { e.preventDefault(); return; }
       if (this.panelEl || e.repeat) return;
-      const k = e.key === ' ' || e.key === 'Enter' ? 'ok' : e.key === 'Escape' ? 'esc' : e.key.length === 1 ? e.key.toLowerCase() : null;
+      const k = NAV_KEYS.includes(e.key) ? 'ok' : e.key === 'Escape' ? 'esc' : e.key.length === 1 ? e.key.toLowerCase() : null;
       if (k && this.handlers[k]) { e.preventDefault(); this.handlers[k](); }
     }, true);
-    this.listen(window, 'mousedown', () => { if (!this.panelEl && document.pointerLockElement) this.handlers.click?.(); });
+    // Đang làm bài mà bấm chuột ở bất cứ đâu thì tạm dừng, không có cú bấm nào rơi vào chỗ không phản ứng.
+    // Chỉ bỏ qua cú thứ hai của người bấm đúp vào nút Bắt đầu hoặc Tiếp tục.
+    this.listen(window, 'mousedown', (e) => { if (!this.panelEl && performance.now() - this.freed > (e.detail > 1 ? 600 : 150) && !e.target.closest?.('.pausebtn')) this.handlers.hold?.('Bạn vừa bấm chuột.'); });
+    this.listen($('.pausebtn', this.el), 'click', () => this.handlers.hold?.('Bạn vừa bấm Tạm dừng.'));
     this.listen(motion, 'lost', () => this.handlers.lost?.());
-    this.listen(document, 'visibilitychange', () => { if (document.hidden) this.handlers.lost?.(); });
-    this.listen(window, 'hashchange', () => this.close());
+    this.listen(document, 'visibilitychange', () => { if (document.hidden) this.handlers.hold?.('Bạn vừa chuyển sang cửa sổ hoặc thẻ khác.'); });
+    this.listen(window, 'blur', () => this.handlers.hold?.('Bạn vừa chuyển sang cửa sổ khác.'));
+    this.listen(document, 'fullscreenchange', () => { if (!document.fullscreenElement) this.handlers.hold?.('Bạn vừa rời chế độ toàn màn hình.'); });
+    this.listen(window, 'resize', () => this.fit());
+    this.set(ST.READY);
   }
-  listen(t, e, f, o) { t.addEventListener(e, f, o); this.off.push(() => t.removeEventListener(e, f, o)); }
+  get closed() { return this.scope.ended; }
+  /** Còn phần đang làm dở, hoặc đã làm xong nhưng chưa lưu được. Rời đi lúc này thì phải hỏi. */
+  get busy() { return this.life.busy || !!this.handlers.unsaved?.(); }
+  get state() { return this.life.state; }
+  set(s) { this.life.to(s); this.el.dataset.state = this.life.state; }
+  /** Gắn trình nghe sự kiện. Hàm xử lý có lỗi thì bài dừng ở trạng thái ERROR và có lối ra, thay vì đứng im. */
+  listen(t, e, f, o) { this.scope.on(t, e, this.safe(f), o); }
+  loop(f) { this.scope.loop(this.safe(f)); }
+  safe(f) { return (...a) => { try { return f(...a); } catch (e) { this.crash(e); } }; }
+  crash(e) {
+    if (this.closed || this.state === ST.ERROR) return;
+    console.error(e); const { leave } = this.handlers; this.handlers = {};
+    try { leave?.()?.catch(() => {}); } catch { /* phần đã làm không cứu được thì vẫn phải nhả màn hình cho người dùng */ }
+    this.set(ST.ERROR);
+    this.panel(html`<h2>Bài đang làm gặp lỗi</h2><p>Bài đã dừng và chuột đã được nhả. Phần đã làm được lưu nếu đủ dữ liệu, những bài đã lưu trước đó vẫn còn nguyên. Bạn có thể đóng màn hình này rồi mở lại bài.</p><p class="muted small">Chi tiết: ${e.message}</p><div class="row"><button class="btn p" data-b="x">Đóng</button></div>`, { x: () => this.close() });
+  }
   on(h) { this.handlers = h; }
   say(a, b = '') { const k = a + '|' + b; if (k !== this.said) { this.said = k; mount($('.say', this.el), html`${a}${b && html`<small>${b}</small>`}`); } }
   keys(list) { mount($('.keys', this.el), list.map(([k, l]) => html`<span><kbd>${k}</kbd>${l}</span>`).join('')); }
@@ -107,6 +153,7 @@ export class Stage {
   alert(s) { const a = $('.alert', this.el); if (a.textContent !== s) a.textContent = s; }
   /** Cột bên phải (camera tư thế, trạng thái). Trả về phần tử cột, hoặc gỡ cột khi el = null. */
   side(on) {
+    if (this.closed) return null;
     this.body.classList.toggle('has-side', !!on);
     if (on && !this.sideEl) { this.sideEl = document.createElement('aside'); this.sideEl.className = 'stage-side'; this.body.append(this.sideEl); }
     if (!on && this.sideEl) { this.sideEl.remove(); this.sideEl = null; }
@@ -116,11 +163,15 @@ export class Stage {
   async fullscreen() {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch { toast('Trình duyệt không cho bật toàn màn hình. Có thể nhấn F11.'); }
   }
+  /** Khi có bảng nút thì chuột đã được nhả: hạ màn hình bài xuống dưới thanh menu để người dùng bấm được sang chức năng khác. */
+  fit() { const free = !!this.panelEl; document.body.classList.toggle('nav-on', free); this.el.style.top = free ? `${$('.top')?.offsetHeight || 0}px` : ''; }
   /** Bảng có nút bấm; luôn nhả chuột trước để bấm được. buttons: {id: fn} */
   panel(h, buttons = {}) {
-    this.unpanel(); motion.disconnect();
-    const p = this.panelEl = document.createElement('div'); p.className = 'panel'; mount(p, html`<div>${h}</div>`); this.body.append(p);
+    if (this.closed) return document.createElement('div'); // tác vụ cũ trả lời muộn: không được đụng tới bài khác đang chạy
+    this.unpanel(); motion.disconnect(); const born = performance.now();
+    const p = this.panelEl = document.createElement('div'); p.className = 'panel'; mount(p, html`<div>${h}</div>`); this.body.append(p); this.fit();
     for (const [id, fn] of Object.entries(buttons)) $(`[data-b=${id}]`, p)?.addEventListener('click', async (e) => {
+      if (e.detail > 1 && performance.now() - born < 500) return; // cú bấm đúp rơi trúng nút của bảng vừa hiện ra
       const b = e.currentTarget; b.disabled = true;
       try { await fn(); } catch (x) { let n = $('.perr', p); if (!n) { n = document.createElement('div'); n.className = 'note bad perr'; n.setAttribute('role', 'alert'); p.firstElementChild.append(n); } n.textContent = x.message; }
       b.disabled = false;
@@ -128,11 +179,33 @@ export class Stage {
     $('.btn.p', p)?.focus({ preventScroll: true }); p.scrollTop = 0;
     return p;
   }
-  unpanel() { this.panelEl?.remove(); this.panelEl = null; }
+  unpanel() { this.panelEl?.remove(); this.panelEl = null; this.freed = performance.now(); this.fit(); }
+  /** Bảng tạm dừng chung cho các bước hiệu chỉnh và kiểm tra: tiếp tục, làm lại từ đầu, kết thúc. */
+  paused(why, note, { go, again }) {
+    this.set(ST.PAUSED); this.alert(''); this.say('Đã tạm dừng'); this.keys([]);
+    return this.panel(html`<h2>Đã tạm dừng</h2><p>${why} ${note}</p><div class="row"><button class="btn p" data-b="go">Tiếp tục</button><button class="btn" data-b="again">Làm lại từ đầu</button><button class="btn stop" data-b="x">Kết thúc</button></div>`, { go, again, x: () => { this.set(ST.CANCELLED); this.close(); } });
+  }
+  /** Người dùng muốn đi nơi khác khi bài còn dở: tạm dừng, nhả chuột, rồi hỏi. Chỉ có một hộp thoại dù bấm nhiều lần. */
+  ask(next) {
+    this.next = next; if (this.asking) return;
+    this.handlers.hold?.('Bạn vừa chọn chức năng khác.'); motion.disconnect();
+    const d = this.asking = dialog(html`<div class="stack"><h2>Bài tập chưa hoàn thành</h2><p>Bạn đang thực hiện một bài tập chưa hoàn thành. Bạn có muốn kết thúc bài tập hiện tại để chuyển sang chức năng khác không?</p>${this.handlers.keep?.() && html`<p class="muted small">${this.handlers.keep()}</p>`}<div class="err"></div><div class="row"><button class="btn p" data-a="stay" autofocus>Tiếp tục bài tập</button><button class="btn" data-a="leave">Kết thúc và chuyển trang</button></div></div>`);
+    d.addEventListener('close', () => { this.asking = null; if (this.panelEl) $('.btn.p', this.panelEl)?.focus({ preventScroll: true }); });
+    $('[data-a=stay]', d).onclick = () => d.close();
+    $('[data-a=leave]', d).onclick = async (e) => {
+      const b = e.currentTarget; b.disabled = true;
+      try { await this.handlers.leave?.(); }
+      catch (x) { mount($('.err', d), html`<div class="note bad" role="alert">Chưa lưu được phần đã làm: ${x.message}</div>`); this.handlers.leave = null; b.textContent = 'Chuyển trang, không lưu'; b.disabled = false; return; }
+      const go = this.next; this.set(ST.CANCELLED); this.close(); go?.();
+    };
+  }
   close() {
-    if (this.closed) return; this.closed = true; this.handlers = {}; motion.disconnect(); this.off.forEach((f) => f()); this.el.remove(); document.body.style.overflow = '';
+    if (this.closed) return; if (current === this) current = null;
+    // Gỡ trình nghe trước khi nhả chuột, để sự kiện mất chuột không gọi lại màn hình vừa đóng.
+    this.handlers = {}; this.scope.end(); motion.disconnect(); closeDialogs(); this.el.remove();
+    document.body.style.overflow = ''; document.body.classList.remove('nav-on'); $('#main')?.removeAttribute('inert');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    this.onclose?.();
+    this.life.to(ST.IDLE); this.onclose?.();
   }
 }
 export const SIM_KEYS = ['← → ↑ ↓', 'di chuyển tay cầm mô phỏng, Home về giữa'];

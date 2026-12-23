@@ -95,14 +95,15 @@ export function pathChart(el, samples, unit, tmpl) {
   if (samples.length < 2) return mount(el, html`<p class="muted small">Không có dữ liệu chuyển động.</p>`);
   const all = [...samples.map((s) => ({ x: s[1], y: s[2] })), ...tmpl.lines.flat(), ...(tmpl.dots || [])];
   const x0 = minOf(all.map((p) => p.x)), x1 = maxOf(all.map((p) => p.x)), y0 = minOf(all.map((p) => p.y)), y1 = maxOf(all.map((p) => p.y));
-  const pad = Math.max(x1 - x0, y1 - y0, 1e-6) * 0.08, W = 620, l = 50, r = 14, t = 14, b = 34;
-  const k = (W - l - r) / (x1 - x0 + 2 * pad), H = Math.min(620, Math.max(220, (y1 - y0 + 2 * pad) * k + t + b)), kk = Math.min(k, (H - t - b) / (y1 - y0 + 2 * pad));
+  // Hình vẽ to gần hết bề ngang thẻ và luôn thấp hơn một màn hình, để xem trọn quỹ đạo mà không phải cuộn.
+  const pad = Math.max(x1 - x0, y1 - y0, 1e-6) * 0.06, W = 860, l = 50, r = 14, t = 14, b = 34;
+  const k = (W - l - r) / (x1 - x0 + 2 * pad), H = Math.min(860, Math.max(260, (y1 - y0 + 2 * pad) * k + t + b)), kk = Math.min(k, (H - t - b) / (y1 - y0 + 2 * pad));
   const X = (v) => l + (v - x0 + pad) * kk, Y = (v) => H - b - (v - y0 + pad) * kk, T = ticks(x0 - pad, x1 + pad, 6).filter((v) => X(v) >= l - 1 && X(v) <= W - r + 1), TY = ticks(y0 - pad, y1 + pad, 6).filter((v) => Y(v) >= t - 1 && Y(v) <= H - b + 1), dd = dec(T.length > 1 ? T : [0, 1]);
   let d = '', seg; const step = Math.max(1, Math.floor(samples.length / 2000));
   samples.forEach((s, i) => { if (i % step && s[3] === seg) return; d += `${s[3] === seg ? 'L' : 'M'}${X(s[1]).toFixed(1)} ${Y(s[2]).toFixed(1)}`; seg = s[3]; });
   const line = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)} ${Y(p.y).toFixed(1)}`).join('');
   mount(el, html`<div class="legend"><span><i class="key" style="background:#2e9e5b;height:4px"></i>Quỹ đạo chuẩn của bài</span><span><i class="key" style="background:#1f6fc4"></i>Quỹ đạo bệnh nhân thực hiện</span></div>
-    <div class="chart" style="max-width:${W}px"><svg viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="So sánh quỹ đạo mẫu và quỹ đạo thực tế">
+    <div class="chart path" style="max-width:${W}px"><svg viewBox="0 0 ${W} ${H.toFixed(0)}" role="img" aria-label="So sánh quỹ đạo mẫu và quỹ đạo thực tế">
     ${T.map((v) => html`<path d="M${X(v)} ${t}V${H - b}" stroke="${v === 0 ? '#8fa5b5' : '#e1e8ed'}"/><text x="${X(v)}" y="${H - 12}" text-anchor="middle">${fmt(v, dd)}</text>`)}
     ${TY.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="${v === 0 ? '#8fa5b5' : '#e1e8ed'}"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, dd)}</text>`)}
     ${tmpl.lines.map((p) => html`<path d="${line(p)}" fill="none" stroke="#2e9e5b" stroke-width="4" stroke-linejoin="round" opacity=".75"/>`)}

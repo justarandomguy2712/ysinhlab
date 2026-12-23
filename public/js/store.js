@@ -72,7 +72,7 @@ export function thinXY(samples) {
   return out;
 }
 const pack = (a, samples) => a.format === 'xy' ? thinXY(samples) : a.format === 'angle' ? samples : thin(samples);
-export const GAMES = ['game', 'circleGame', 'zigzagGame'];
+export const GAMES = ['game', 'circleGame', 'zigzagGame', 'wipeGame'];
 
 async function insertUser(d, u, password) {
   const username = text(u.username, 60, 'tên đăng nhập');
@@ -157,6 +157,8 @@ export const db = {
     const s = insertSession(d, { patient_id: u.id, arm, source, device, postures: posture ? [postureRec(posture)] : [] }); s.calibrations.push({ id: ++d.seq, at: now(), data: calibration }); write(d);
     return { id: s.id, code: s.code };
   },
+  /** Buổi tập này còn mở không. Buổi có thể đã được kết thúc ở một thẻ khác của trình duyệt. */
+  isOpen(sid) { const s = read().sessions.find((x) => x.id === Number(sid)); return !!s && !s.ended; },
   async addPosture(sid, rec) { const d = read(), s = openIn(d, sid); (s.postures ??= []).push(postureRec(rec)); write(d); },
   async addCalibration(sid, data) { const d = read(); openIn(d, sid).calibrations.push({ id: ++d.seq, at: now(), data }); write(d); },
   async addActivity(sid, a) {

@@ -5,7 +5,9 @@ import { db } from './store.js';
 import { stability, mean, sd } from './signal.js';
 import { fmt } from './metrics.js';
 import { S, saveSession } from './state.js';
+import { ST } from './lifecycle.js';
 
+const LOSE = () => 'Phần hiệu chỉnh đang làm dở sẽ không được lưu.';
 const simKeys = () => motion.source === 'simulated' ? [SIM_KEYS] : [];
 const signalText = () => {
   if (!motion.connected) return ['Chưa kết nối', 'warn'];
@@ -18,13 +20,18 @@ export async function loadScale() { motion.scale = await db.device(); }
 
 /** Kiểm tra thiết bị: xác định trục, chiều trái – phải, rồi thử lên – xuống để biết tay cầm có đi được hai chiều không. */
 export function testDevice(done) {
-  const st = new Stage('Kiểm tra thiết bị'); st.onclose = done;
+  const st = new Stage('Kiểm tra thiết bị'), before = { axis: motion.axis, sign: motion.sign, vsign: motion.vsign }; let ok = false, held = 0;
+  // Bỏ dở thì trả lại trục và chiều đã lưu lần trước, để các bài khác không bị chạy ngược.
+  st.onclose = () => { if (!ok) Object.assign(motion, before); done(); };
   mount(st.main, html`<div class="center"><span class="tag" id="sig"></span><canvas id="scope" style="position:static;width:min(1000px,90vw);height:300px"></canvas><div class="muted num" id="dx"></div></div>`);
   const cv = $('#scope', st.el), g = cv.getContext('2d'), hist = []; let phase = 0, ext = 0, base = [0, 0], dims = null;
-  const restart = () => st.panel(html`<h2>Kiểm tra tín hiệu chuột</h2><p>Trình duyệt sẽ giữ con trỏ để đọc chuyển động tương đối. Vị trí con trỏ trên màn hình không ảnh hưởng kết quả. Trong lúc kiểm tra, đừng chạm vào chuột khác hay bàn di chuột vì máy tính cộng dồn tín hiệu của mọi chuột.</p>
+  const restart = () => { st.set(ST.READY); st.say(''); st.progress(0); return st.panel(html`<h2>Kiểm tra tín hiệu chuột</h2><p>Trình duyệt sẽ giữ con trỏ để đọc chuyển động tương đối. Vị trí con trỏ trên màn hình không ảnh hưởng kết quả. Trong lúc kiểm tra, đừng chạm vào chuột khác hay bàn di chuột vì máy tính cộng dồn tín hiệu của mọi chuột.</p>
     <p>Có bốn bước: sang phải, sang trái, đẩy lên, kéo xuống. Nếu tay cầm chỉ trượt được trái – phải, ở bước đẩy lên hãy nhấn phím <kbd>N</kbd>.</p>
     <div class="row"><button class="btn p" data-b="go">Bắt đầu kiểm tra</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
-    go: async () => { await motion.connect(); st.unpanel(); phase = 1; dims = null; hist.length = 0; motion.axis = 'x'; motion.sign = 1; motion.vsign = -1; motion.setDeadZone(2); step(); }, x: () => st.close() });
+    go: async () => { await motion.connect(); st.unpanel(); st.set(ST.CALIBRATING); phase = 1; dims = null; hist.length = 0; motion.axis = 'x'; motion.sign = 1; motion.vsign = -1; motion.setDeadZone(2); step(); }, x: () => st.close() }); };
+  // Tiếp tục đúng bước đang dở. Mốc đo cũ không còn nên bước đó đo lại từ vị trí hiện tại của tay cầm.
+  const resume = async () => { await motion.connect(); st.unpanel(); st.set(ST.CALIBRATING); phase = held; ext = 0; base = [0, 0]; hist.length = 0; step(); };
+  const hold = (why) => { if (!phase) return; held = phase; phase = 0; st.paused(why, 'Các bước đã xong vẫn được giữ, bước đang dở làm lại từ đầu bước.', { go: resume, again: restart }); };
   const step = () => {
     st.progress((phase - 1) / 4);
     if (phase === 1) st.say('Di chuyển tay cầm sang PHẢI', 'Hệ thống nhận biết trục và chiều lắp của chuột.');
@@ -34,9 +41,8 @@ export function testDevice(done) {
     if (phase === 5) st.say(dims === 2 ? 'Thiết bị đi được hai chiều' : 'Thiết bị chỉ đi một chiều trái – phải', dims === 2 ? 'Dùng được cả bài trái – phải, đường tròn và ziczac. Nhấn Space để hoàn tất.' : 'Chỉ dùng được các bài trái – phải. Bài đường tròn và ziczac sẽ bị khóa. Nhấn Space để hoàn tất.');
     st.keys([...simKeys(), ...(phase === 3 || phase === 4 ? [['N', 'chỉ trượt trái – phải']] : []), ...(phase === 5 ? [['Space', 'hoàn tất']] : []), ['Esc', 'dừng']]);
   };
-  const fail = () => { if (phase) { phase = 0; restart(); } };
   const oneDim = () => { if (phase === 3 || phase === 4) { dims = 1; phase = 5; step(); } };
-  st.on({ ok: () => { if (phase === 5) { motion.tested = true; motion.dims = dims; motion.save(); st.close(); toast(dims === 2 ? 'Đã xác nhận thiết bị đi được hai chiều.' : 'Đã xác nhận thiết bị một chiều.'); } }, n: oneDim, esc: fail, lost: fail });
+  st.on({ ok: () => { if (phase === 5) { ok = true; motion.tested = true; motion.dims = dims; motion.save(); st.set(ST.COMPLETED); st.close(); toast(dims === 2 ? 'Đã xác nhận thiết bị đi được hai chiều.' : 'Đã xác nhận thiết bị một chiều.'); } }, n: oneDim, hold, esc: () => hold('Bạn vừa nhấn Esc.'), lost: () => hold('Chuột đã được nhả hoặc mất kết nối.'), keep: () => 'Kết quả kiểm tra thiết bị lần trước vẫn được giữ.' });
   st.listen(motion, 'frame', (e) => {
     const [dx, dy] = motion.dxy;
     if (phase === 1 && (motion.source === 'simulated' ? dx : Math.max(Math.abs(dx), Math.abs(dy))) > 80) {
@@ -66,7 +72,7 @@ export function testDevice(done) {
 
 /** Hiệu chuẩn count/cm bằng thước thật: 6 lượt A↔B, kiểm tra độ lặp lại. axis: 'x' ngang hoặc 'y' dọc. */
 export function rulerCalibration(D, name, done, axis = 'x') {
-  const Y = axis === 'y', st = new Stage(Y ? 'Hiệu chuẩn thước đo · trục Y dọc' : 'Hiệu chuẩn thước đo · trục X ngang'), N = 6; st.onclose = done; let d = [], phase = 0;
+  const Y = axis === 'y', st = new Stage(Y ? 'Hiệu chuẩn thước đo · trục Y dọc' : 'Hiệu chuẩn thước đo · trục X ngang'), N = 6; st.onclose = done; let d = [], phase = 0; // phase: 1 đặt vào vạch xuất phát, 2 đang đo giữa hai vạch
   const A = Y ? 'A, gần người' : 'A, bên trái', B = Y ? 'B, xa người' : 'B, bên phải';
   mount(st.main, html`<div class="center">${Y ? html`<div class="big num" id="v" style="min-height:110px"></div>` : html`<div id="r" style="width:min(1000px,92vw)"></div>`}<table style="width:auto" id="t"></table></div>`);
   const rail = Y ? null : new Rail($('#r', st.el)); rail?.set({ span: D * 1.3 / 2, step: D / 10, zero: false, left: D / 2, right: D / 2, pos: -D / 2 });
@@ -76,31 +82,33 @@ export function rulerCalibration(D, name, done, axis = 'x') {
   const table = () => mount($('#t', st.el), html`<tr>${Array.from({ length: N }, (_, i) => html`<th class="n" style="padding:6px 16px">Lượt ${i + 1}</th>`)}</tr><tr>${Array.from({ length: N }, (_, i) => html`<td class="n" style="padding:6px 16px">${d[i] ? fmt(d[i], 0) : '—'}</td>`)}</tr>`);
   const step = () => {
     table(); st.progress(d.length / N);
-    if (phase === 1) st.say(`Đặt tay cầm đúng vạch ${A}, rồi nhấn Space`, `Hai vạch A và B cách nhau ${fmt(D)} cm theo thước thật.`);
+    if (phase === 1) st.say(`Đặt tay cầm đúng vạch ${d.length % 2 ? B : A}, rồi nhấn Space`, `Hai vạch A và B cách nhau ${fmt(D)} cm theo thước thật.`);
     else { const toB = d.length % 2 === 0; st.say(`Đưa tay cầm đến đúng vạch ${toB ? 'B' : 'A'}, rồi nhấn Space`, `Lượt ${d.length + 1}/${N}. Thử lúc nhanh, lúc chậm để kiểm tra độ lặp lại.`); rail?.set({ pos: toB ? D / 2 : -D / 2 }); }
     st.keys([...simKeys(), ['Space', 'xác nhận tới vạch'], ['Esc', 'dừng']]);
   };
-  const intro = (msg) => { phase = 0; st.panel(html`<h2>Hiệu chuẩn trục ${Y ? 'Y theo phương dọc' : 'X theo phương ngang'}</h2>${msg && html`<div class="note warn">${msg}</div>`}
+  const intro = (msg) => { phase = 0; st.set(ST.READY); st.say(''); st.keys([]); st.panel(html`<h2>Hiệu chuẩn trục ${Y ? 'Y theo phương dọc' : 'X theo phương ngang'}</h2>${msg && html`<div class="note warn">${msg}</div>`}
     <p>Đặt chuột trên mặt phẳng có thước. Dán hai vạch ${A} và ${B}, cách nhau đúng ${fmt(D)} cm đo bằng thước${Y ? ', theo phương dọc ra xa người' : ''}. Bạn sẽ đưa tay cầm qua lại giữa hai vạch ${N} lượt. Hệ thống tính K${Y ? 'y' : 'x'} bằng số count trung bình chia cho khoảng cách thật, và chỉ chấp nhận khi các lượt lệch nhau không quá 5%.</p>
     <p class="muted small">Con số này cho biết độ lặp lại của phép đo. Muốn biết độ chính xác so với thước, dùng mục Đo thử và kiểm tra độ chính xác sau khi hiệu chuẩn.</p>
     <div class="row"><button class="btn p" data-b="go">Bắt đầu</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
-    go: async () => { await motion.connect(); if (!motion.rawInput) { intro('Trình duyệt không hỗ trợ đọc chuyển động thô nên không thể hiệu chuẩn cm đáng tin cậy. Hãy dùng Chrome hoặc Edge bản mới trên Windows.'); return; } d = []; phase = 1; st.unpanel(); step(); }, x: () => st.close() }); };
+    go: async () => { await motion.connect(); if (!motion.rawInput) { intro('Trình duyệt không hỗ trợ đọc chuyển động thô nên không thể hiệu chuẩn cm đáng tin cậy. Hãy dùng Chrome hoặc Edge bản mới trên Windows.'); return; } d = []; phase = 1; st.unpanel(); st.set(ST.CALIBRATING); step(); }, x: () => st.close() }); };
   const finish = () => {
     phase = 0; st.progress(1); const m = mean(d), cv = sd(d) / m * 100, k = m / D, ok = cv <= 5;
     st.panel(html`<h2>${ok ? 'Hiệu chuẩn đạt yêu cầu' : 'Chưa đạt độ lặp lại'}</h2>
       <div class="tiles"><div><b>${fmt(k, 1)}</b><span>K${Y ? 'y' : 'x'}, count trên mỗi cm</span></div><div><b>${fmt(cv, 1)}<small> %</small></b><span>sai số lặp lại CV</span></div><div><b>${fmt(Math.max(...d.map((x) => Math.abs(x - m))) / k, 2)}<small> cm</small></b><span>lệch lớn nhất giữa các lượt</span></div></div>
       <p>${ok ? (cv <= 2 ? 'Các lượt rất đồng đều.' : 'Các lượt khá đồng đều. Có thể làm lại để giảm sai số.') : 'Các lượt lệch nhau quá 5% nên không lưu. Kiểm tra chuột có trượt trên bề mặt, rồi đặt tay cầm thật khớp vạch và làm lại.'}</p>
       <div class="row">${ok && html`<button class="btn p" data-b="save">Lưu hiệu chuẩn</button>`}<button class="btn" data-b="re">Làm lại</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
-      save: async () => { await db.saveDevice({ axis, name, countsPerCm: k, cv, raw: true, dpr: devicePixelRatio, distance: D, trials: d }); await loadScale(); st.close(); toast(`Đã lưu hiệu chuẩn trục ${Y ? 'Y' : 'X'}.`); }, re: () => intro(), x: () => st.close() });
+      save: async () => { await db.saveDevice({ axis, name, countsPerCm: k, cv, raw: true, dpr: devicePixelRatio, distance: D, trials: d }); await loadScale(); st.set(ST.COMPLETED); st.close(); toast(`Đã lưu hiệu chuẩn trục ${Y ? 'Y' : 'X'}.`); }, re: () => intro(), x: () => st.close() });
   };
-  const halt = () => { if (phase) intro('Đã dừng giữa chừng. Cần làm lại từ lượt đầu.'); };
+  // Mỗi lượt đều lấy mốc lại ở vạch xuất phát, nên các lượt đã xong vẫn dùng được sau khi tạm dừng.
+  const resume = async () => { await motion.connect(); st.unpanel(); st.set(ST.CALIBRATING); phase = 1; step(); };
+  const hold = (why) => { if (!phase) return; phase = 0; st.paused(why, `Đã xong ${d.length}/${N} lượt. Lượt đang dở sẽ đo lại từ vạch xuất phát.`, { go: resume, again: () => intro() }); };
   st.on({ ok: () => {
     if (phase === 1) { motion.zero(); phase = 2; step(); return; }
     if (phase !== 2) return;
     const c = read() * (d.length % 2 ? -1 : 1);
     if (c < 50) { st.alert('Quãng di chuyển quá nhỏ hoặc sai chiều. Đưa tay cầm tới đúng vạch rồi nhấn Space.'); return; }
     st.alert(''); d.push(c); motion.zero(); if (d.length === N) { table(); finish(); } else step();
-  }, esc: halt, lost: halt });
+  }, hold, esc: () => hold('Bạn vừa nhấn Esc.'), lost: () => hold('Chuột đã được nhả hoặc mất kết nối.'), keep: LOSE });
   if (Y) st.listen(motion, 'frame', () => { if (phase === 2) $('#v', st.el).textContent = `${fmt(Math.abs(read()), 0)} count`; });
   table(); intro();
 }
@@ -117,7 +125,7 @@ export function measureDistance(done) {
   const val = () => { const p = motion.vec(), t = (performance.now() - t0) / 1000, S = motion.evPath - p0; return { x: p.x, y: two ? p.y : 0, S, t, v: speed, avg: t > 0 ? S / t : 0, peak }; };
   const tiles = (r) => html`<div><b>${fmt(r.x, dd)}<small> ${u}</small></b><span>Khoảng cách ngang</span></div>${two && html`<div><b>${fmt(r.y, dd)}<small> ${u}</small></b><span>Khoảng cách dọc</span></div>`}<div><b>${fmt(r.S, dd)}<small> ${u}</small></b><span>Tổng quãng đường</span></div><div><b>${fmt(r.v, dd)}<small> ${u}/s</small></b><span>Tốc độ hiện tại</span></div><div><b>${fmt(r.avg, dd)}<small> ${u}/s</small></b><span>Tốc độ trung bình</span></div><div><b>${fmt(r.peak, dd)}<small> ${u}/s</small></b><span>Tốc độ lớn nhất</span></div><div><b>${fmt(r.t, 1)}<small> giây</small></b><span>Thời gian thực hiện</span></div>`;
   const intro = (msg) => {
-    phase = '';
+    phase = ''; st.set(ST.READY); st.say(''); st.keys([]);
     const p = st.panel(html`<h2>Đo thử khoảng cách</h2>${msg && html`<div class="note warn">${msg}</div>`}
       ${!cm && html`<div class="note warn">${two && kx && !s2.ky ? 'Trục Y chưa hiệu chuẩn bằng thước.' : 'Chưa hiệu chuẩn bằng thước.'} Kết quả hiển thị bằng count và không tính được sai số so với thước.</div>`}
       <p>Đặt tay cầm tại vạch xuất phát rồi nhấn Space để lấy mốc. Di chuyển đến vạch đích rồi nhấn Space lần nữa. Muốn kiểm tra độ chính xác, nhập khoảng cách thật đo bằng thước, nên khác khoảng cách đã dùng lúc hiệu chuẩn.</p>
@@ -125,13 +133,16 @@ export function measureDistance(done) {
         <label class="f">Hướng di chuyển<select id="ax"><option value="x">Ngang, theo trục X</option>${two && html`<option value="y" ${cfg.axis === 'y' && 'selected'}>Dọc, theo trục Y</option><option value="xy" ${cfg.axis === 'xy' && 'selected'}>Đường thẳng xiên</option>`}</select></label></div>
       <div class="row"><button class="btn p" data-b="go">Bắt đầu</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
       go: async () => {
-        const D = Number($('#dd', p).value); cfg = { D: cm && D > 0 ? D : null, axis: $('#ax', p).value };
-        motion.setDeadZone(2); motion.setScale2(KX, KY); await motion.connect(); st.unpanel(); phase = 'ready';
-        st.say('Đặt tay cầm đúng vạch xuất phát, rồi nhấn Space'); st.keys([...simKeys(), ['Space', 'lấy mốc'], ['Esc', 'dừng']]); mount($('#live', st.el), tiles({ x: 0, y: 0, S: 0, t: 0, v: 0, avg: 0, peak: 0 }));
+        const D = Number($('#dd', p).value); cfg = { D: cm && D > 0 ? D : null, axis: $('#ax', p).value }; await ready();
       }, x: () => st.close() });
   };
+  const ready = async () => {
+        motion.setDeadZone(2); motion.setScale2(KX, KY); await motion.connect(); st.unpanel(); st.set(ST.CALIBRATING); phase = 'ready';
+        st.say('Đặt tay cầm đúng vạch xuất phát, rồi nhấn Space'); st.keys([...simKeys(), ['Space', 'lấy mốc'], ['Esc', 'dừng']]); mount($('#live', st.el), tiles({ x: 0, y: 0, S: 0, t: 0, v: 0, avg: 0, peak: 0 }));
+  };
+  const hold = (why) => { if (!phase) return; phase = ''; st.paused(why, 'Lượt đo đang dở sẽ đo lại từ vạch xuất phát.', { go: ready, again: () => intro() }); };
   const result = () => {
-    phase = ''; const r = res, m = cfg.axis === 'x' ? Math.abs(r.x) : cfg.axis === 'y' ? Math.abs(r.y) : Math.hypot(r.x, r.y), D = cfg.D;
+    phase = ''; st.set(ST.COMPLETED); const r = res, m = cfg.axis === 'x' ? Math.abs(r.x) : cfg.axis === 'y' ? Math.abs(r.y) : Math.hypot(r.x, r.y), D = cfg.D;
     const err = D ? Math.abs(m - D) : null, rel = D ? err / D * 100 : null;
     st.panel(html`<h2>Kết quả đo</h2><div class="tiles">${tiles(r)}</div>
       ${D ? html`<h3>Độ chính xác so với thước</h3><div class="tiles"><div><b>${fmt(D, 1)}<small> cm</small></b><span>Khoảng cách thật</span></div><div><b>${fmt(m, 2)}<small> cm</small></b><span>Website ghi nhận</span></div><div><b>${fmt(err, 2)}<small> cm</small></b><span>Sai số tuyệt đối</span></div><div><b>${fmt(rel, 1)}<small> %</small></b><span>Sai số tương đối</span></div></div>
@@ -140,9 +151,9 @@ export function measureDistance(done) {
       save: async () => { await db.verifyDevice({ axis: cfg.axis, actual: D, measured: Math.round(m * 1000) / 1000, abs: Math.round(err * 1000) / 1000, rel: Math.round(rel * 100) / 100 }); await loadScale(); toast('Đã lưu kết quả kiểm tra độ chính xác.'); st.close(); }, re: () => intro(), x: () => st.close() });
   };
   st.on({ ok: () => {
-    if (phase === 'ready') { motion.zero(); p0 = motion.evPath; t0 = last = performance.now(); speed = peak = prevS = 0; phase = 'run'; st.say('Di chuyển đến vạch đích, rồi nhấn Space'); st.keys([...simKeys(), ['Space', 'kết thúc đo'], ['Esc', 'dừng']]); }
+    if (phase === 'ready') { motion.zero(); p0 = motion.evPath; t0 = last = performance.now(); speed = peak = prevS = 0; phase = 'run'; st.set(ST.RUNNING); st.say('Di chuyển đến vạch đích, rồi nhấn Space'); st.keys([...simKeys(), ['Space', 'kết thúc đo'], ['Esc', 'dừng']]); }
     else if (phase === 'run') { res = val(); result(); }
-  }, esc: () => phase && intro('Đã dừng giữa chừng.'), lost: () => phase && intro('Đã dừng hoặc mất kết nối chuột.') });
+  }, hold, esc: () => hold('Bạn vừa nhấn Esc.'), lost: () => hold('Chuột đã được nhả hoặc mất kết nối.'), keep: () => 'Lượt đo đang dở sẽ không được lưu.' });
   st.listen(motion, 'frame', (e) => {
     if (phase !== 'run') return;
     const now = e.detail.now, dt = Math.max(1e-3, (now - last) / 1000); last = now;
@@ -163,7 +174,7 @@ export const calibSummary = (c) => {
 export function calibrate(arm, onDone) {
   const st = new Stage(`Hiệu chỉnh · ${armName(arm)}`);
   mount(st.main, html`<div class="center"><div id="r" style="width:min(1080px,94vw)"></div><div class="big num" id="v" style="min-height:110px"></div></div>`);
-  const rail = new Rail($('#r', st.el)), V = $('#v', st.el); let phase = '', k = null, left = 0, right = 0, buf = [], t0 = 0, res, dz = 2;
+  const rail = new Rail($('#r', st.el)), V = $('#v', st.el); let phase = '', k = null, left = 0, right = 0, buf = [], t0 = 0, res, dz = 2, after = 'left', held = ''; // after: bước làm tiếp sau khi đặt tâm xong
   const u = () => k || 1, unit = () => k ? 'cm' : 'count', show = (c) => fmt(c / u(), k ? 1 : 0);
   const PH = {
     center: ['Đưa tay cầm về chính giữa, rồi nhấn Space', 'Đặt tay lên tay cầm, ngồi thẳng, thả lỏng vai.', 0],
@@ -178,22 +189,29 @@ export function calibrate(arm, onDone) {
     if (p === 'center') { rail.set({ pos: 0, left: null, right: null, span: 10, step: 1 }); V.textContent = ''; }
     if (p === 'still') { buf = []; t0 = performance.now(); }
   };
-  const intro = (msg) => { phase = ''; const sc = motion.scaleStatus(); st.panel(html`<h2>Hiệu chỉnh trước buổi tập</h2>${msg && html`<div class="note warn">${msg}</div>`}
+  const intro = (msg) => { phase = ''; after = 'left'; left = right = 0; st.set(ST.READY); st.say(''); st.keys([]); st.stat(''); st.progress(0); V.textContent = ''; const sc = motion.scaleStatus(); st.panel(html`<h2>Hiệu chỉnh trước buổi tập</h2>${msg && html`<div class="note warn">${msg}</div>`}
     <p>Có năm bước ngắn. <b>Tâm chuột:</b> đưa tay cầm về giữa thanh trượt, giữ yên 3 giây để đo độ ổn định, rồi con trỏ ảo được đặt về chính giữa và quy ước là 0. <b>Phạm vi:</b> sang trái, sang phải đến mức thoải mái, rồi trở về giữa. Chỉ di chuyển trong phạm vi thoải mái.</p>
     ${!sc.k && html`<div class="note warn">${sc.reason} Kết quả sẽ tính bằng count (đơn vị thô của chuột), không hiển thị cm.</div>`}
     ${motion.source === 'simulated' && html`<div class="note warn">Đang dùng tay cầm mô phỏng. Buổi tập sẽ được gắn nhãn “Mô phỏng”.</div>`}
     <div class="row"><button class="btn p xl" data-b="go">Bắt đầu hiệu chỉnh</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
-    go: async () => { motion.setDeadZone(2); await motion.connect(); k = motion.scaleStatus().k; st.unpanel(); go('center'); }, x: () => st.close() }); };
+    go: begin, x: () => st.close() }); };
+  const begin = async () => { motion.setDeadZone(2); await motion.connect(); k = motion.scaleStatus().k; st.unpanel(); st.set(ST.CALIBRATING); go('center'); };
+  // Tạm dừng: bên đã đo xong được giữ. Mốc giữa không còn hiệu lực nên khi tiếp tục phải đặt tâm lại rồi mới đo bước còn dở.
+  // Dừng ở bước trở về giữa thì đo lại bên phải, vì bước đó so với mốc giữa của chính lượt đo này.
+  const hold = (why) => {
+    if (!phase) return; held = phase; phase = ''; after = held === 'right' || held === 'back' ? 'right' : held === 'left' ? 'left' : after;
+    st.paused(why, after === 'right' ? 'Phạm vi bên trái đã đo vẫn được giữ. Khi tiếp tục, bạn đặt lại tâm rồi đo bên phải.' : 'Khi tiếp tục, bạn đặt lại tâm rồi đo tiếp.', { go: begin, again: () => intro() });
+  };
   const unstable = () => { phase = ''; st.panel(html`<h2>Tín hiệu chưa ổn định</h2><p>${res.continuous || Math.abs(res.drift) > res.limit / 2 ? 'Chuột vẫn phát sinh chuyển động dù tay cầm đứng yên.' : 'Tay cầm bị xê dịch trong lúc đo.'} Dao động đo được là ${show(res.p2p)} ${unit()}, mức cho phép là ${show(res.limit)} ${unit()}.</p>
-    <p class="muted">Kiểm tra đế có bị rung, mắt đọc chuột có sạch và bề mặt trượt có bóng quá không. Dữ liệu rung không được tính là chuyển động của bệnh nhân.</p><div class="row"><button class="btn p" data-b="go">Làm lại từ đầu</button><button class="btn plain" data-b="x">Đóng</button></div>`, { go: () => intro(), x: () => st.close() }); };
+    <p class="muted">Kiểm tra đế có bị rung, mắt đọc chuột có sạch và bề mặt trượt có bóng quá không. Dữ liệu rung không được tính là chuyển động của bệnh nhân.</p><div class="row"><button class="btn p" data-b="go">Đo lại độ ổn định</button><button class="btn plain" data-b="x">Đóng</button></div>`, { go: begin, x: () => { st.set(ST.CANCELLED); st.close(); } }); st.set(ST.PAUSED); };
   const review = () => {
     phase = ''; const range = left + right, close = Math.abs(motion.pos), e = close / range, round = (c) => Math.round(c / u() * 1000) / 1000;
     const cal = { unit: unit(), k, left: round(left), right: round(right), range: round(range), deadZone: round(dz), deadZoneCounts: dz, p2p: round(res.p2p), drift: round(res.drift), grade: res.grade, closingError: round(close), countsLeft: left, countsRight: right };
     const bad = e > 0.15; st.progress(1);
     st.panel(html`<h2>Kết quả hiệu chỉnh</h2>${calibSummary(cal)}
       ${bad ? html`<div class="note bad">Tay cầm lệch quá 15% phạm vi khi trở về giữa. Chuột có thể bị trượt hoặc mất tín hiệu. Cần hiệu chỉnh lại.</div>` : e > 0.05 && html`<div class="note warn">Sai lệch khi trở về giữa trên 5%. Nên hiệu chỉnh lại để kết quả chính xác hơn.</div>`}
-      <div class="row">${!bad && html`<button class="btn p" data-b="ok">Xác nhận và tiếp tục</button>`}<button class="btn ${bad && 'p'}" data-b="re">Hiệu chỉnh lại</button></div>`, {
-      re: () => intro(), ok: async () => { await store(arm, cal); st.close(); onDone(); } });
+      <div class="row">${!bad && html`<button class="btn p" data-b="ok">Xác nhận và tiếp tục</button>`}<button class="btn ${bad && 'p'}" data-b="re">Hiệu chỉnh lại</button><button class="btn plain" data-b="x">Đóng, không lưu</button></div>`, {
+      re: () => intro(), x: () => { st.set(ST.CANCELLED); st.close(); }, ok: async () => { await store(arm, cal); st.set(ST.COMPLETED); st.close(); onDone(); } });
   };
   const need = () => Math.max(6 * dz, k ? k : 60);
   st.on({ ok: () => {
@@ -202,7 +220,7 @@ export function calibrate(arm, onDone) {
       if ((phase === 'left' ? left : right) < need()) { st.alert(`Cần di chuyển ít nhất ${show(need())} ${unit()} để phân biệt với nhiễu.`); return; }
       if (phase === 'left') { rail.set({ left }); go('right'); } else { rail.set({ right }); go('back'); }
     } else if (phase === 'back') review();
-  }, esc: () => phase && intro('Đã dừng. Mốc trung tâm không còn hiệu lực nên cần làm lại từ đầu.'), lost: () => phase && intro('Đã dừng hoặc mất kết nối chuột. Cần làm lại từ đầu.') });
+  }, hold, esc: () => hold('Bạn vừa nhấn Esc.'), lost: () => hold('Chuột đã được nhả hoặc mất kết nối.'), keep: LOSE });
   st.listen(motion, 'frame', (e) => {
     if (phase === 'still') {
       const s = (e.detail.now - t0) / 1000; V.textContent = Math.max(1, Math.ceil(3 - s)); st.progress((1 + s / 3) / 5);
@@ -211,7 +229,7 @@ export function calibrate(arm, onDone) {
         const limit = k ? 0.3 * k : 80; res = { ...stability(buf, limit), limit };
         if (!res.ok) return unstable();
         // Tay vẫn đang giữ yên ở mốc giữa: chốt mốc 0 và áp vùng chết vừa đo.
-        dz = res.deadZone; motion.setDeadZone(dz); motion.zero(); left = right = 0; rail.set({ span: k ? 8 * k : 500, step: k || 100 }); go('left');
+        dz = res.deadZone; motion.setDeadZone(dz); motion.zero(); right = 0; if (after === 'left') left = 0; rail.set({ span: Math.max(k ? 8 * k : 500, left * 1.15), step: k || 100, left: left || null, right: null }); go(after);
       }
     } else if (phase === 'left' || phase === 'right' || phase === 'back') {
       const p = motion.pos;
@@ -227,7 +245,8 @@ export function calibrate(arm, onDone) {
 
 async function store(arm, cal) {
   const source = motion.source, cur = S.session;
-  if (cur && cur.arm === arm && cur.source === source && cur.cal.unit === cal.unit) { await db.addCalibration(cur.id, cal); cur.cal = cal; }
+  // Buổi tập đã bị đóng ở nơi khác, ví dụ ở một thẻ khác, thì mở buổi mới thay vì báo lỗi mãi.
+  if (cur && cur.arm === arm && cur.source === source && cur.cal.unit === cal.unit && db.isOpen(cur.id)) { await db.addCalibration(cur.id, cal); cur.cal = cal; }
   else {
     if (cur) await db.endSession(cur.id).catch(() => {});
     const s2 = motion.scale2Status();

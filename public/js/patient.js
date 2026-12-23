@@ -1,5 +1,5 @@
 // Các trang của bệnh nhân.
-import { html, mount, $, $$, toast, download, onSubmit, date, armName, mins, srcTag, Rail, stepper } from './ui.js';
+import { html, mount, $, $$, toast, download, onSubmit, date, armName, mins, srcTag, Rail, stepper, redirect } from './ui.js';
 import { postureCheck, thrOf } from './posture.js';
 import { motion } from './motion.js';
 import { db } from './store.js';
@@ -7,12 +7,13 @@ import { S, saveSession, setUser } from './state.js';
 import { testDevice, rulerCalibration, measureDistance, calibrate, calibSummary, loadScale } from './device.js';
 import { runActivity } from './runner.js';
 import { DEFS, LEVELS } from './activities.js';
-import { DEFS2, LEVELS2 } from './activities2d.js';
+import { DEFS2 as TWO, LEVELS2 } from './activities2d.js';
+import { WIPE } from './wipe-game.js';
 import { calibrate2D } from './calib2d.js';
 import { elbowMeasure } from './elbow.js';
 import { fmt, fmtMetric, unitOf, METRIC } from './metrics.js';
 
-const go = (h) => { location.hash = h; };
+const go = (h) => { location.hash = h; }, DEFS2 = { ...TWO, wipeGame: WIPE };
 // Quy trình 8 bước: bước nào đã xong thì có dấu tích xanh lá, bước đang làm tô xanh dương.
 const TESTS = ['rom', 'speed', 'control'];
 function flow() {
@@ -42,7 +43,7 @@ export function consent(el) {
 
 export async function home(el) {
   const { sessions, notes } = await db.patient(S.user.id), p = S.patient, last = sessions.filter((s) => s.activities.length).at(-1), s = S.session;
-  const rom = last?.activities.findLast((a) => a.type === 'rom'), ctl = last?.activities.findLast((a) => a.type === 'control');
+  const rom = last?.activities.findLast((a) => a.type === 'rom' && a.complete), ctl = last?.activities.findLast((a) => a.type === 'control' && a.complete);
   mount(el, html`<div class="stack l"><div class="stack s"><h1>Xin chào, ${p.name}</h1><p class="muted">${sessions.length ? `Bạn đã có ${sessions.length} buổi tập.` : 'Đây là buổi tập đầu tiên của bạn.'}</p></div>
     <div class="card stack">${s && sessionBar()}<h2>${s ? 'Buổi tập đang mở' : 'Buổi tập hôm nay'}</h2><p>Ngồi thẳng lưng, đặt tay lên tay cầm và tập trong mức thoải mái.</p><div class="row"><a class="btn p xl" href="${nextHash()}">${s ? 'Tiếp tục buổi tập' : 'Bắt đầu đánh giá vận động'}</a>${s && html`<a class="btn plain" href="#/p/finish">Kết thúc buổi</a>`}</div></div>
     <div class="grid2"><section class="card stack"><h2>Buổi gần nhất</h2>${last ? html`<div class="row small">${date(last.started)} <span class="tag">${armName(last.arm)}</span>${srcTag(last.source)}</div><div class="tiles">${rom && html`<div><b>${fmtMetric('rom', rom.metrics.rom, rom.unit)}<small> ${unitOf('rom', rom.unit)}</small></b><span>Phạm vi vận động</span></div>`}${ctl && html`<div><b>${fmt(ctl.metrics.accuracy, 0)}<small> %</small></b><span>Độ chính xác</span></div>`}</div><a href="#/p/result/${last.id}">Xem chi tiết</a>` : html`<p class="muted">Kết quả sẽ hiện ở đây sau buổi tập đầu tiên.</p>`}</section>
@@ -75,7 +76,7 @@ export async function device(el) {
 }
 
 export function posture(el) {
-  if (!motion.tested) return go('#/p/device');
+  if (!motion.tested) return redirect('#/p/device');
   const p = S.posture, thr = thrOf(S.patient.plan), next = S.session ? '#/p/assess' : '#/p/calib';
   postureCheck(el, {
     thr,
@@ -86,8 +87,8 @@ export function posture(el) {
 }
 
 export async function calib(el) {
-  if (!motion.tested) return go('#/p/device');
-  if (!S.posture) return go('#/p/posture');
+  if (!motion.tested) return redirect('#/p/device');
+  if (!S.posture) return redirect('#/p/posture');
   await loadScale(); const s = S.session;
   mount(el, html`<div class="stack l">${steps(3)}<h1>Hiệu chỉnh tâm và phạm vi trái – phải</h1>
     <div class="card stack l"><div id="r"></div><p>Bước 3: đưa tay cầm về giữa thanh trượt, giữ yên để đo độ rung, rồi đặt con trỏ ảo về chính giữa (mốc 0). Bước 4: ghi giới hạn trái, phải thoải mái hôm nay và trở về giữa để kiểm tra sai lệch. Không thể bỏ qua bước này.</p>
@@ -100,16 +101,18 @@ export async function calib(el) {
 const start = (def, again) => { runActivity(def, again); };
 // Chọn bài tập: ba dạng chuyển động, mỗi dạng có hiệu chỉnh, đánh giá, trò chơi và kết quả gần nhất.
 export function assess(el) {
-  if (!S.session) return go('#/p/calib');
+  if (!S.session) return redirect('#/p/calib');
   const ses = S.session, list = ['rom', 'speed', 'control'], done = ses.done, next = list.find((t) => !done[t]), two = motion.two, c2 = ses.cal2 || {}, pl = S.patient.plan;
   const again = () => location.hash === '#/p/assess' && assess(el);
-  const tag = (t) => done[t] && html`<span class="tag good">Đã làm</span>`;
-  const last = (t) => { const x = ses.last?.[t]; return x && html`<p class="small">Kết quả gần nhất: ${Object.entries(x.m).map(([k, v]) => `${METRIC[k].l.toLowerCase()} ${fmtMetric(k, v, x.unit)}${unitOf(k, x.unit) ? ' ' + unitOf(k, x.unit) : ''}`).join(' · ')}${x.score != null ? ` · ${x.score} điểm` : ''}</p>`; };
+  const tag = (t) => done[t] ? html`<span class="tag good">Đã làm</span>` : ses.last?.[t]?.complete === false && html`<span class="tag warn">Chưa hoàn thành</span>`;
+  const last = (t) => { const x = ses.last?.[t]; return x && html`<p class="small">${x.complete === false ? 'Lần gần nhất, chưa hoàn thành' : 'Kết quả gần nhất'}: ${Object.entries(x.m).map(([k, v]) => `${METRIC[k].l.toLowerCase()} ${fmtMetric(k, v, x.unit)}${unitOf(k, x.unit) ? ' ' + unitOf(k, x.unit) : ''}`).join(' · ')}${x.score != null ? ` · ${x.score} điểm` : ''}</p>`; };
   const dirName = (d) => d < 0 ? 'theo chiều kim đồng hồ' : 'ngược chiều kim đồng hồ', u = (c) => c.unit;
   const calStatus = (k) => { const c = c2[k]; if (!c) return html`<span class="tag warn">Chưa hiệu chỉnh</span>`;
     return html`<span class="tag good">Đã hiệu chỉnh</span> <span class="muted small">${k === 'circle' ? `Bán kính ${fmt(c.radius, c.unit === 'cm' ? 1 : 0)} ${u(c)}, ${dirName(c.dir)}, ${c.laps} vòng` : `Rộng ${fmt(c.width, c.unit === 'cm' ? 1 : 0)} × cao ${fmt(c.height, c.unit === 'cm' ? 1 : 0)} ${u(c)}, ${c.peaks} đỉnh`}</span>`; };
   const levels = (group, name) => html`<div class="grid3 pick">${[1, 2, 3].map((l) => { const off = l > pl.maxLevel; return html`<label style="${off ? 'opacity:.55;cursor:not-allowed' : ''}"><input type="radio" name="${name}" value="${l}" ${l === Math.min(pl.level, pl.maxLevel) && 'checked'} ${off && 'disabled'}><span>${LEVELS2[group][l].name}<br><span class="small muted" style="font-weight:400">${off ? 'Bác sĩ chưa mở mức này.' : LEVELS2[group][l].desc}</span></span></label>`; })}</div>`;
   const row = (title, body, btn) => html`<div class="todo"><div class="stack s">${title}${body}</div>${btn}</div>`;
+  // Nút bị mờ thì phải nói rõ vì sao, để người dùng không tưởng website bị hỏng.
+  const need = (k) => two && !c2[k] && html`<p class="small"><b>Cần bấm Hiệu chỉnh ở mục trên trước rồi mới làm được.</b></p>`;
   const lock = !two && html`<div class="note warn">Tay cầm hiện tại chỉ được xác nhận là trượt một chiều trái – phải nên chưa làm được bài này. Nếu tay cầm đi được hai chiều, vào trang Thiết bị và kiểm tra lại thiết bị.</div>`;
   mount(el, html`<div class="stack l">${steps(5)}<div class="stack s"><h1>Chọn bài tập</h1>${sessionBar()}</div>
     <section class="card stack"><h2>1. Chuyển động trái – phải</h2>
@@ -119,14 +122,14 @@ export function assess(el) {
 
     <section class="card stack"><h2>2. Chuyển động đường tròn</h2>${lock}
       ${row(html`<div class="row"><h3>Hiệu chỉnh đường tròn</h3>${calStatus('circle')}</div>`, html`<p class="muted small">Đặt tâm, đo phạm vi bốn hướng, thử vẽ vòng tròn theo hai chiều, rồi xác nhận bán kính phù hợp.</p>`, html`<button class="btn ${two && !c2.circle ? 'p' : ''}" data-c="circle" ${!two && 'disabled'}>${c2.circle ? 'Hiệu chỉnh lại' : 'Hiệu chỉnh'}</button>`)}
-      ${row(html`<div class="row"><h3>Đánh giá: ${DEFS2.circle.title}</h3>${tag('circle')}</div>`, html`<p>${DEFS2.circle.short}</p><p class="muted small">${DEFS2.circle.goal}</p>${last('circle')}`, html`<button class="btn ${c2.circle && !done.circle ? 'p' : ''}" data-t2="circle" ${(!two || !c2.circle) && 'disabled'}>${done.circle ? 'Làm lại' : 'Bắt đầu'}</button>`)}
+      ${row(html`<div class="row"><h3>Đánh giá: ${DEFS2.circle.title}</h3>${tag('circle')}</div>`, html`<p>${DEFS2.circle.short}</p><p class="muted small">${DEFS2.circle.goal}</p>${need('circle')}${last('circle')}`, html`<button class="btn ${c2.circle && !done.circle ? 'p' : ''}" data-t2="circle" ${(!two || !c2.circle) && 'disabled'}>${done.circle ? 'Làm lại' : 'Bắt đầu'}</button>`)}
       ${row(html`<div class="row"><h3>Đo góc quét bằng chuột</h3>${tag('sweep')}</div>`, html`<p>${DEFS2.sweep.short} ${DEFS2.sweep.goal}</p><div class="formgrid"><label class="f">Góc mục tiêu, độ<input id="sa" type="number" min="5" max="270" step="5" value="90"></label><label class="f">Chiều quay<select id="sd"><option value="1">Ngược chiều kim đồng hồ</option><option value="-1">Theo chiều kim đồng hồ</option></select></label></div>${last('sweep')}`, html`<button class="btn" data-t2="sweep" ${(!two || !c2.circle) && 'disabled'}>${done.sweep ? 'Đo lại' : 'Bắt đầu'}</button>`)}
-      ${row(html`<div class="row"><h3>Trò chơi: Chinh phục vòng tròn</h3>${tag('circleGame')}</div>`, html`<p class="muted small">Điều khiển quả bóng đi theo đường tròn, thu vật phẩm theo thứ tự, bám sát vòng xanh.</p>${levels('circle', 'lc')}${last('circleGame')}`, html`<button class="btn" data-t2="circleGame" ${(!two || !c2.circle) && 'disabled'}>Chơi</button>`)}</section>
+      ${row(html`<div class="row"><h3>Trò chơi: Chinh phục vòng tròn</h3>${tag('circleGame')}</div>`, html`<p class="muted small">Đưa con trỏ đi theo đường tròn lớn, thu các ngôi sao theo thứ tự, bám sát vòng xanh.</p>${levels('circle', 'lc')}${need('circle')}${last('circleGame')}`, html`<button class="btn" data-t2="circleGame" ${(!two || !c2.circle) && 'disabled'}>Chơi</button>`)}</section>
 
     <section class="card stack"><h2>3. Chuyển động ziczac</h2>${lock}
       ${row(html`<div class="row"><h3>Hiệu chỉnh ziczac</h3>${calStatus('zigzag')}</div>`, html`<p class="muted small">Đặt tâm, đo phạm vi ngang và dọc, thử đi một đường ziczac ngắn, rồi xác nhận chiều rộng, chiều cao phù hợp.</p>`, html`<button class="btn ${two && !c2.zigzag ? 'p' : ''}" data-c="zigzag" ${!two && 'disabled'}>${c2.zigzag ? 'Hiệu chỉnh lại' : 'Hiệu chỉnh'}</button>`)}
-      ${row(html`<div class="row"><h3>Đánh giá: ${DEFS2.zigzag.title}</h3>${tag('zigzag')}</div>`, html`<p>${DEFS2.zigzag.short}</p><p class="muted small">${DEFS2.zigzag.goal}</p>${last('zigzag')}`, html`<button class="btn ${c2.zigzag && !done.zigzag ? 'p' : ''}" data-t2="zigzag" ${(!two || !c2.zigzag) && 'disabled'}>${done.zigzag ? 'Làm lại' : 'Bắt đầu'}</button>`)}
-      ${row(html`<div class="row"><h3>Trò chơi: Hành trình ziczac</h3>${tag('zigzagGame')}</div>`, html`<p class="muted small">Đưa quả bóng đi qua các điểm theo đúng thứ tự, thu vật phẩm ở các đỉnh và về đích.</p>${levels('zigzag', 'lz')}${last('zigzagGame')}`, html`<button class="btn" data-t2="zigzagGame" ${(!two || !c2.zigzag) && 'disabled'}>Chơi</button>`)}</section>
+      ${row(html`<div class="row"><h3>Đánh giá: ${DEFS2.zigzag.title}</h3>${tag('zigzag')}</div>`, html`<p>${DEFS2.zigzag.short}</p><p class="muted small">${DEFS2.zigzag.goal}</p>${need('zigzag')}${last('zigzag')}`, html`<button class="btn ${c2.zigzag && !done.zigzag ? 'p' : ''}" data-t2="zigzag" ${(!two || !c2.zigzag) && 'disabled'}>${done.zigzag ? 'Làm lại' : 'Bắt đầu'}</button>`)}
+      ${row(html`<div class="row"><h3>Trò chơi: Lau bàn sạch sẽ</h3>${tag('wipeGame')}</div>`, html`<p class="muted small">Đưa khăn lau đi theo đường ziczac trên mặt bàn, qua lần lượt từng điểm và lau sạch vết bẩn dọc đường.</p>${levels('zigzag', 'lz')}${need('zigzag')}${last('wipeGame')}`, html`<button class="btn" data-t2="wipeGame" ${(!two || !c2.zigzag) && 'disabled'}>Chơi</button>`)}</section>
 
     <section class="card stack"><h2>Góc khuỷu tay bằng webcam</h2>
       ${row(html`<div class="row"><h3>Ước lượng góc khuỷu tay</h3>${tag('elbow')}</div>`, html`<p class="muted small">Webcam nhận diện vai, khuỷu tay và cổ tay để ước lượng góc tại khuỷu tay. Góc này khác với góc quét của tay cầm.</p><div class="pick" style="max-width:420px">${['L', 'R'].map((a) => html`<label><input type="radio" name="ea" value="${a}" ${ses.arm === a && 'checked'}>${armName(a)}</label>`)}</div>${last('elbow')}`, html`<button class="btn" id="elb">Đo góc</button>`)}</section>
@@ -137,7 +140,7 @@ export function assess(el) {
   $$('[data-t2]', el).forEach((b) => { b.onclick = () => {
     const t = b.dataset.t2, d = DEFS2[t], game = t.endsWith('Game'), group = d.group, lv = game ? Number($(`[name=${group === 'circle' ? 'lc' : 'lz'}]:checked`, el)?.value || 1) : undefined;
     const cfg = t === 'sweep' ? { target: Math.min(270, Math.max(5, Number($('#sa', el).value) || 90)), dir: Number($('#sd', el).value) } : undefined;
-    const intro = game ? html`<p>Mức ${LEVELS2[group][lv].name.toLowerCase()}. ${LEVELS2[group][lv].desc}</p><p>${group === 'circle' ? 'Đi theo chiều mũi tên, thu vật phẩm màu vàng theo thứ tự. Bám sát vòng xanh để được thêm điểm.' : 'Đi qua các điểm theo đúng số thứ tự. Điểm kế tiếp có màu vàng, điểm đã qua có dấu tích xanh. Không thể bỏ qua điểm nào.'}</p><p class="muted small">Nhấn Space để tạm dừng. Trong bảng tạm dừng có nút kết thúc và nút hiệu chỉnh lại.</p>`
+    const intro = game ? html`<p>Mức ${LEVELS2[group][lv].name.toLowerCase()}. ${LEVELS2[group][lv].desc}</p><p>${group === 'circle' ? 'Đi theo chiều mũi tên, thu các ngôi sao màu vàng theo thứ tự. Bám sát vòng xanh để được thêm điểm.' : `Đưa khăn tới điểm Bắt đầu, rồi lau theo đường nét đứt qua từng điểm theo đúng số thứ tự. Cần sạch ít nhất ${LEVELS2.zigzag[lv].need}% mặt bàn. Không phải giữ nút chuột và không tính giờ gấp.`}</p><p class="muted small">Bấm chuột hoặc nhấn Space để tạm dừng. Trong bảng tạm dừng có nút chơi lại, hiệu chỉnh lại và kết thúc.</p>`
       : t === 'sweep' ? html`<p>${d.short}</p><p>Góc mục tiêu ${cfg.target}°, quay ${dirName(cfg.dir)}.</p><p class="muted">${d.goal} Nhấn Esc để tạm dừng.</p>` : html`<p>${d.short}</p><p class="muted">${d.goal}</p>`;
     start({ ...d, level: lv, cfg, intro }, again);
   }; });
@@ -145,7 +148,7 @@ export function assess(el) {
 }
 
 export function gamePage(el) {
-  if (!S.session) return go('#/p/calib');
+  if (!S.session) return redirect('#/p/calib');
   const pl = S.patient.plan;
   mount(el, html`<div class="stack l">${steps(6)}<div class="stack s"><h1>Thu hoạch trái cây</h1>${sessionBar()}</div>
     <form class="card stack l"><p>Di chuyển tay cầm sang trái, sang phải để đưa giỏ đến dưới trái cây. Hứng được 10 điểm, hứng đúng giữa giỏ 15 điểm. Trái cây chỉ xuất hiện trong phạm vi bạn đã hiệu chỉnh.</p>${S.posture?.method === 'camera' && thrOf(pl).monitor ? html`<p class="muted small">Webcam sẽ theo dõi tư thế trong lúc chơi và hiện ở cột bên phải, không che mục tiêu.</p>` : ''}
@@ -156,14 +159,14 @@ export function gamePage(el) {
 }
 
 export async function finish(el) {
-  const s = S.session; if (!s) return go('#/p');
-  const n = Object.keys(s.done).length;
-  mount(el, html`<div class="stack l">${steps(7)}<h1>Xem và lưu kết quả</h1>${sessionBar()}<form class="card stack" style="max-width:820px"><p>${n ? `Bạn đã làm ${n} loại bài trong buổi này.` : 'Buổi này chưa có bài nào được lưu.'}</p><label class="f">Bạn cảm thấy thế nào? (không bắt buộc)<textarea name="note" rows="3" maxlength="1000" placeholder="Ví dụ: hơi mỏi vai ở bài cuối"></textarea></label><div class="err"></div><div class="row"><button class="btn p" type="submit">Lưu và xem kết quả</button><a class="btn plain" href="#/p/assess">Tập tiếp</a></div></form></div>`);
+  const s = S.session; if (!s) return redirect('#/p');
+  const n = Object.keys(s.done).length, half = Object.values(s.last || {}).filter((x) => x.complete === false).length;
+  mount(el, html`<div class="stack l">${steps(7)}<h1>Xem và lưu kết quả</h1>${sessionBar()}<form class="card stack" style="max-width:820px"><p>${n ? `Bạn đã làm xong ${n} loại bài trong buổi này.` : 'Buổi này chưa có bài nào làm xong.'}${half > 0 ? ` Có ${half} bài kết thúc giữa chừng, được ghi là chưa hoàn thành.` : ''}</p><label class="f">Bạn cảm thấy thế nào? (không bắt buộc)<textarea name="note" rows="3" maxlength="1000" placeholder="Ví dụ: hơi mỏi vai ở bài cuối"></textarea></label><div class="err"></div><div class="row"><button class="btn p" type="submit">Lưu và xem kết quả</button><a class="btn plain" href="#/p/assess">Tập tiếp</a></div></form></div>`);
   onSubmit($('form', el), async (f) => { await db.endSession(s.id, f.note); S.session = null; S.posture = null; saveSession(); toast('Đã lưu buổi tập.'); go(`#/p/result/${s.id}`); });
 }
 
 export const sessionTable = (sessions, base, who) => html`<div class="scroll"><table><tr><th>Ngày giờ</th>${who && html`<th>Bệnh nhân</th>`}<th>Tay</th><th>Nguồn</th><th class="n">ROM</th><th class="n">Độ chính xác</th><th class="n">Điểm</th><th class="n">Thời gian</th><th></th></tr>${sessions.map((s) => {
-  const f = (t) => s.activities.findLast((a) => a.type === t), rom = f('rom'), c = f('control'), g = f('game');
+  const f = (t) => s.activities.findLast((a) => a.type === t && a.complete), rom = f('rom'), c = f('control'), g = f('game');
   return html`<tr><td>${date(s.started)}</td>${who && html`<td>${s.patient}</td>`}<td>${armName(s.arm)}</td><td>${srcTag(s.source)}</td><td class="n">${rom ? `${fmtMetric('rom', rom.metrics.rom, rom.unit)} ${rom.unit}` : '—'}</td><td class="n">${c ? fmt(c.metrics.accuracy, 0) + '%' : '—'}</td><td class="n">${g?.score ?? '—'}</td><td class="n">${mins(s.activities.reduce((a, x) => a + x.duration, 0))}</td><td class="n"><a href="${base}${s.id}">Xem</a></td></tr>`; })}</table></div>`;
 
 export async function history(el) {

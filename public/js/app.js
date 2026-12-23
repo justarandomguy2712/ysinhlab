@@ -1,8 +1,9 @@
 // Điều hướng, khung trang, trang giới thiệu và đăng nhập.
-import { html, mount, $, $$, onSubmit, Rail, runLeave } from './ui.js';
+import { html, mount, $, $$, onSubmit, Rail, runLeave, redirect, stage, guard } from './ui.js';
 import { db } from './store.js';
 import { DEMO_PASSWORD } from './seed.js';
-import { S, setUser } from './state.js';
+import { S, setUser, saveSession } from './state.js';
+import { loadScale } from './device.js';
 import * as P from './patient.js';
 import * as D from './doctor.js';
 
@@ -22,7 +23,7 @@ const brand = html`<a class="brand" href="#/"><svg width="30" height="30" viewBo
 function shell(inner) {
   const u = S.user, here = location.hash.replace(/^(#\/[pd](?:\/[a-z]+)?).*/, '$1');
   mount(app, html`<div class="top"><div class="in">${brand}${u && html`<nav aria-label="Chính">${NAV[u.role].map(([h, l]) => html`<a href="${h}" ${(here === h || (h !== homeOf() && here.startsWith(h))) && 'aria-current=page'}>${l}</a>`)}</nav>`}<div class="me">${u ? html`<span>${u.name}</span><button class="btn plain sm" id="out">Đăng xuất</button>` : location.hash !== '#/login' && html`<a class="btn p sm" href="#/login">Đăng nhập</a>`}</div></div><div class="ruler"></div></div><main id="main">${inner}</main>`);
-  if ($('#out')) $('#out').onclick = async () => { runLeave(); await db.logout(); setUser({ user: null }); location.hash = '#/'; };
+  if ($('#out')) $('#out').onclick = () => guard(async () => { runLeave(); await db.logout(); setUser({ user: null }); if (location.hash === '#/') route(); else location.hash = '#/'; });
   return $('#main');
 }
 
@@ -45,8 +46,10 @@ async function route() {
   runLeave();
   const h = location.hash || '#/', my = ++seq; scrollTo(0, 0);
   if (h === '#/') return landing();
-  if (!S.user) { if (h !== '#/login') { location.hash = '#/login'; return; } return login(); }
-  const r = ROUTES.find(([re, role]) => role === S.user.role && re.test(h)); if (!r) { location.hash = homeOf(); return; }
+  if (!S.user) { if (h !== '#/login') return redirect('#/login'); return login(); }
+  // Buổi tập đã được kết thúc hoặc xóa ở một thẻ khác: bỏ nó đi, để người dùng mở buổi mới thay vì làm bài mà không lưu được.
+  if (S.session && !db.isOpen(S.session.id)) { S.session = null; saveSession(); }
+  const r = ROUTES.find(([re, role]) => role === S.user.role && re.test(h)); if (!r) return redirect(homeOf());
   const el = shell(html`<p class="muted">Đang tải…</p>`), page = document.createElement('div');
   try {
     if (S.user.role === 'patient' && !S.patient.consent_at) P.consent(page);
@@ -57,7 +60,30 @@ async function route() {
     mount(el, html`<div class="card stack"><h2>Không tải được trang</h2><p>${e.message}</p><div><button class="btn" id="again">Thử lại</button></div></div>`); $('#again', el).onclick = route;
   }
 }
-addEventListener('hashchange', route);
+
+// Rời trang khi bài còn dở. Mỗi mục lịch sử mang một số thứ tự n, để biết người dùng bấm Quay lại hay Tiến tới
+// và đưa địa chỉ về đúng trang của bài trong lúc hỏi. Mục mới do bấm liên kết hoặc sửa địa chỉ thì chưa có số.
+let here = history.state?.n ?? 0;
+const mark = () => { if (history.state?.n == null) history.replaceState({ n: here + 1 }, ''); here = history.state.n; };
+addEventListener('hashchange', () => {
+  const st = stage(), n = history.state?.n;
+  if (st?.busy) {
+    if (n === here) return; // vừa được đưa trở lại trang của bài, không có gì để làm
+    const to = location.hash, step = n == null ? null : n - here;
+    history.go(step == null ? -1 : -step);
+    return st.ask(() => { if (step == null) location.hash = to; else history.go(step); });
+  }
+  st?.close(); mark(); route();
+});
+// Bấm một mục trên menu khi màn hình bài tập đang mở. Bấm đúng trang đang đứng cũng phải đóng được bài.
+document.addEventListener('click', (e) => {
+  const h = e.target.closest?.('a[href^="#/"]')?.getAttribute('href'); if (!h || !stage() || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault(); guard(() => { if (h === location.hash) route(); else location.hash = h; });
+}, true);
+// Tải lại hoặc đóng thẻ khi bài còn dở: lưu phần đã làm, ghi là chưa hoàn thành, rồi dọn.
+addEventListener('pagehide', () => { const st = stage(); if (!st) return; if (st.busy) st.handlers.leave?.()?.catch(() => {}); st.close(); });
+
 await db.init();
-setUser(await db.me());
+history.replaceState({ n: here }, '');
+setUser(await db.me()); await loadScale();
 route();

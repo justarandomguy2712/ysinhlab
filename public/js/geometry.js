@@ -57,6 +57,21 @@ export function zigzagPoints({ width, height, peaks, dir = 1 }) {
   return out;
 }
 
+// ── Khung nhìn: đổi vị trí đo được sang điểm ảnh. Chỉ thay đổi cách vẽ, không đụng tới bán kính, quãng đường hay tốc độ thật.
+const frame = (W, H, cx, cy, s) => ({ W, H, cx, cy, s, X: (u) => cx + u * s, Y: (u) => cy - u * s });
+export const VIEW_PAD = 14;
+/** Khung nhìn đường tròn: tâm ở chính giữa, hai trục cùng tỷ lệ nên không méo thành elip.
+ *  Đường kính chiếm từ 80% đến 90% cạnh ngắn của khu vực chơi sau khi trừ đệm, và lớn nhất có thể
+ *  mà cả vùng dung sai bên ngoài vòng tròn vẫn nằm trọn trong khung. */
+export function circleView(W, H, R, tol = 0) {
+  const side = Math.min(W, H), room = Math.max(1, side - 2 * VIEW_PAD), fit = (side - 6) / room / (1 + tol / R);
+  return frame(W, H, W / 2, H / 2, Math.max(0.8, Math.min(0.9, fit)) * room / (2 * R));
+}
+/** Khung nhìn cho một hình chữ nhật rộng w, cao h quanh tâm (0, 0), đặt giữa vùng [x0, x1] × [y0, y1] của khung vẽ. */
+export function boxView(W, H, w, h, [x0, y0, x1, y1] = [0, 0, W, H]) {
+  return frame(W, H, (x0 + x1) / 2, (y0 + y1) / 2, Math.max(1e-6, Math.min((x1 - x0) / w, (y1 - y0) / h)));
+}
+
 // Chuỗi mẫu hai chiều: [giây, x, y, đoạn].
 const groups = (samples) => { const out = []; let cur = null, id; for (const s of samples) { if (!cur || s[3] !== id) { cur = []; id = s[3]; out.push(cur); } cur.push(s); } return out; };
 // Thời điểm của mẫu được làm tròn tới mili giây nên so khoảng với sai số 1 ms, để không rơi mất mẫu ở hai đầu.

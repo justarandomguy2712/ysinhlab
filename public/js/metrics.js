@@ -54,10 +54,10 @@ export function gameMetrics(samples, items) {
 export const TYPE = {
   rom: 'Phạm vi vận động (ROM)', speed: 'Tốc độ vận động', control: 'Kiểm soát vận động', game: 'Trò chơi Thu hoạch trái cây',
   circle: 'Chuyển động theo đường tròn', circleGame: 'Trò chơi Chinh phục vòng tròn', sweep: 'Đo góc quét bằng chuột',
-  zigzag: 'Chuyển động theo đường ziczac', zigzagGame: 'Trò chơi Hành trình ziczac', elbow: 'Góc khuỷu tay ước lượng bằng webcam',
+  zigzag: 'Chuyển động theo đường ziczac', zigzagGame: 'Trò chơi Hành trình ziczac', wipeGame: 'Trò chơi Lau bàn sạch sẽ', elbow: 'Góc khuỷu tay ước lượng bằng webcam',
 };
-/** Bài thuộc nhóm nào: trái – phải, đường tròn, ziczac hay góc khuỷu tay. */
-export const GROUP = { rom: 'lr', speed: 'lr', control: 'lr', game: 'lr', circle: 'circle', circleGame: 'circle', sweep: 'circle', zigzag: 'zigzag', zigzagGame: 'zigzag', elbow: 'elbow' };
+/** Bài thuộc nhóm nào: trái – phải, đường tròn, ziczac hay góc khuỷu tay. zigzagGame là trò chơi cũ, giữ lại để xem kết quả đã lưu. */
+export const GROUP = { rom: 'lr', speed: 'lr', control: 'lr', game: 'lr', circle: 'circle', circleGame: 'circle', sweep: 'circle', zigzag: 'zigzag', zigzagGame: 'zigzag', wipeGame: 'zigzag', elbow: 'elbow' };
 // u: dist = đơn vị độ dài, spd = đơn vị độ dài/giây. good: chiều thường được xem là cải thiện (0 = không gán chiều).
 export const METRIC = {
   rom: { l: 'Tổng phạm vi vận động', u: 'dist', good: 1 }, left: { l: 'Xa nhất sang trái', u: 'dist', good: 1 }, right: { l: 'Xa nhất sang phải', u: 'dist', good: 1 },
@@ -80,6 +80,10 @@ export const METRIC = {
   turnAngle: { l: 'Góc thay đổi hướng trung bình', u: '°', d: 0, good: 0, hint: 'Góc đổi hướng đo được tại các đỉnh. 0° là đi thẳng, 180° là quay ngược lại.' }, templateTurn: { l: 'Góc đổi hướng của đường mẫu', u: '°', d: 0, good: 0 },
   deviation: { l: 'Sai lệch quỹ đạo trung bình', u: 'dist', d: 2, good: -1, hint: 'Khoảng cách trung bình từ con trỏ tới đoạn đường mẫu đang đi.' }, maxDeviation: { l: 'Sai lệch quỹ đạo lớn nhất', u: 'dist', d: 2, good: -1 },
   points: { l: 'Số điểm đi qua đúng thứ tự', u: 'điểm', d: 0, good: 1 }, pointsTotal: { l: 'Tổng số điểm', u: 'điểm', d: 0, good: 0 },
+  // Trò chơi lau bàn
+  clean: { l: 'Mức độ làm sạch mặt bàn', u: '%', d: 1, good: 1, hint: 'Diện tích vết bẩn đã lau sạch chia cho diện tích vết bẩn ban đầu. Đây là kết quả lau, không phải độ chính xác khi bám đường.' },
+  dirtyArea: { l: 'Diện tích vết bẩn ban đầu', u: 'ô', d: 0, good: 0, hint: 'Đếm theo ô của mặt nạ trò chơi, không phải cm².' }, cleanedArea: { l: 'Diện tích đã làm sạch', u: 'ô', d: 0, good: 0, hint: 'Đếm theo ô của mặt nạ trò chơi, không phải cm².' },
+  stainsDone: { l: 'Số vết bẩn đã sạch', u: 'vết', d: 0, good: 0 }, pauses: { l: 'Số lần tạm dừng', u: 'lần', d: 0, good: 0 },
   // Góc quét bằng chuột
   radius: { l: 'Bán kính quay', u: 'dist', good: 0 }, startAngle: { l: 'Góc ban đầu so với phương ngang', u: '°', d: 0, good: 0 }, endAngle: { l: 'Góc lúc kết thúc', u: '°', d: 0, good: 0 },
   maxAngle: { l: 'Góc quay lớn nhất', u: '°', d: 0, good: 1 }, minAngle: { l: 'Góc quay nhỏ nhất', u: '°', d: 0, good: -1 }, totalSweep: { l: 'Tổng góc quét', u: '°', d: 0, good: 1 },
@@ -98,12 +102,13 @@ export const SHOW = {
   sweep: ['totalSweep', 'maxAngle', 'minAngle', 'targetAngle', 'targetError', 'startAngle', 'endAngle', 'radius', 'angularSpeed', 'peakAngular', 'path', 'time'],
   zigzag: ['points', 'adherence', 'deviation', 'maxDeviation', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'turns', 'turnAngle', 'templateTurn', 'time'],
   zigzagGame: ['hit', 'points', 'accuracy', 'adherence', 'deviation', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'turns', 'time'],
+  wipeGame: ['clean', 'adherence', 'points', 'deviation', 'maxDeviation', 'turns', 'turnAngle', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'time', 'pauses', 'stainsDone', 'dirtyArea', 'cleanedArea'],
   elbow: ['elbowMax', 'elbowMin', 'elbowRange', 'elbowMean', 'validRatio', 'time'],
 };
 /** Phần bệnh nhân thấy ngay sau bài: ít số, dễ hiểu. Đủ chi tiết nằm trong báo cáo. */
 export const BRIEF = {
   circle: ['laps', 'adherence', 'time'], circleGame: ['hit', 'laps', 'accuracy'], sweep: ['totalSweep', 'maxAngle', 'targetError'],
-  zigzag: ['points', 'adherence', 'time'], zigzagGame: ['hit', 'points', 'accuracy'], elbow: ['elbowMax', 'elbowMin', 'elbowRange'],
+  zigzag: ['points', 'adherence', 'time'], zigzagGame: ['hit', 'points', 'accuracy'], wipeGame: ['clean', 'points', 'adherence', 'time'], elbow: ['elbowMax', 'elbowMin', 'elbowRange'],
 };
 /** Chỉ số dùng để so sánh tiến triển giữa các buổi cho từng bài mới. */
 export const TREND = { circle: ['radialError', 'adherence', 'avgSpeed'], zigzag: ['deviation', 'adherence', 'avgSpeed'], sweep: ['totalSweep'], elbow: ['elbowRange'] };

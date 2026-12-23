@@ -8,6 +8,7 @@ import { DeadZone, PathMeter } from './signal.js';
 
 const KEY = 'armotion.input';
 export const SIM_COUNTS_PER_CM = 40;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Motion extends EventTarget {
   constructor() {
@@ -17,58 +18,74 @@ class Motion extends EventTarget {
     this.dz = new DeadZone();
     this.meter = new PathMeter(); this.rx = this.ry = 0;
     this.sim = { x: 0, y: 0, v: 0, vy: 0, keys: new Set(), frac: 0, fracY: 0, slow: false };
+    // wanted: đang có bài cần giữ chuột. req: số thứ tự của lần xin giữ chuột, để lần xin cũ trả lời muộn thì bị bỏ.
+    this.wanted = false; this.req = 0; this.raf = 0;
     document.addEventListener('mousemove', (e) => { if (this.connected && this.source === 'device' && document.pointerLockElement) this.feed(e.movementX, e.movementY); });
-    document.addEventListener('pointerlockchange', () => { if (this.source === 'device' && this.connected && !document.pointerLockElement) this.lost(); });
+    document.addEventListener('pointerlockchange', () => {
+      // Trình duyệt giữ chuột muộn, khi bài đã đóng: nhả ngay, nếu không người dùng sẽ không bấm được gì trên trang.
+      if (document.pointerLockElement) { if (!this.wanted) document.exitPointerLock(); }
+      else if (this.source === 'device' && this.connected) this.lost();
+    });
     addEventListener('keydown', (e) => {
       if (this.connected && this.source === 'simulated' && /^(Arrow(Left|Right|Up|Down)|Home)$/.test(e.key)) { this.sim.keys.add(e.key); this.sim.slow = e.shiftKey; e.preventDefault(); }
     });
     addEventListener('keyup', (e) => this.sim.keys.delete(e.key));
     addEventListener('blur', () => this.sim.keys.clear());
-    let last = performance.now();
-    const loop = () => {
-      const now = performance.now(), dt = (now - last) / 1000; last = now;
-      if (this.connected) {
-        if (this.source === 'simulated') this.stepSim(Math.min(0.1, dt));
-        this.pos = this.dz.update(this.raw, now);
-        this.dispatchEvent(new CustomEvent('frame', { detail: { now, dt } }));
-      }
-      requestAnimationFrame(loop);
-    };
-    requestAnimationFrame(loop);
   }
+  /** Vòng đọc theo khung hình. Chỉ chạy khi đang có bài, rời bài là dừng hẳn. */
+  start() {
+    cancelAnimationFrame(this.raf); let last = performance.now();
+    const loop = () => {
+      this.raf = requestAnimationFrame(loop);
+      const now = performance.now(), dt = (now - last) / 1000; last = now;
+      if (this.source === 'simulated') this.stepSim(Math.min(0.1, dt));
+      this.pos = this.dz.update(this.raw, now);
+      this.dispatchEvent(new CustomEvent('frame', { detail: { now, dt } }));
+    };
+    this.raf = requestAnimationFrame(loop);
+  }
+  stop() { cancelAnimationFrame(this.raf); this.raf = 0; this.sim.keys.clear(); this.sim.v = this.sim.vy = 0; }
   save() { localStorage.setItem(KEY, JSON.stringify({ source: this.source, axis: this.axis, sign: this.sign, vsign: this.vsign, dims: this.dims, tested: this.tested })); }
   setSource(s) { if (s !== this.source) { this.disconnect(); Object.assign(this, { source: s, axis: 'x', sign: 1, vsign: -1, dims: s === 'simulated' ? 2 : null, tested: false, rawInput: null }); this.save(); } }
 
-  /** Phải gọi từ thao tác bấm của người dùng (yêu cầu của Pointer Lock). */
+  /** Phải gọi từ thao tác bấm của người dùng (yêu cầu của Pointer Lock).
+   *  Nếu trong lúc chờ mà bài đã đóng hoặc có lần gọi mới hơn thì lần gọi này báo lỗi và không giữ chuột nữa. */
   async connect() {
     if (this.connected) return;
-    if (this.source === 'simulated') this.rawInput = true;
-    else {
-      const el = document.body;
-      if (!el.requestPointerLock) throw new Error('Trình duyệt không hỗ trợ Pointer Lock. Hãy dùng Chrome hoặc Edge trên máy tính.');
-      const ask = async (opt) => {
-        await el.requestPointerLock(opt);
-        for (let i = 0; i < 40 && !document.pointerLockElement; i++) await new Promise((r) => setTimeout(r, 50));
-        if (!document.pointerLockElement) throw new Error('lock');
-      };
-      const retry = new Error('Chưa giữ được chuột. Nếu vừa nhấn Esc, hãy đợi 2 giây rồi bấm lại.');
-      try { await ask({ unadjustedMovement: true }); this.rawInput = true; }
+    const my = ++this.req, stale = () => my !== this.req; this.wanted = true;
+    try { if (this.source === 'simulated') this.rawInput = true; else await this.hold(stale); }
+    catch (e) { if (!stale()) this.wanted = false; throw e; }
+    if (stale()) throw new Error('Đã hủy yêu cầu giữ chuột.');
+    this.connected = true; this.lastSignal = 0; this.zero(); this.start();
+  }
+  /** Xin trình duyệt giữ chuột. Ưu tiên chuyển động thô, không có thì dùng chuyển động thường và không tính cm. */
+  async hold(stale) {
+    const el = document.body, t0 = performance.now(); let raw = true;
+    if (!el.requestPointerLock) throw new Error('Trình duyệt không hỗ trợ Pointer Lock. Hãy dùng Chrome hoặc Edge trên máy tính.');
+    const ask = async () => {
+      const late = wait(3000).then(() => { if (!document.pointerLockElement) throw new Error('lock'); });
+      await Promise.race([el.requestPointerLock(raw ? { unadjustedMovement: true } : undefined), late]);
+      for (let i = 0; i < 30 && !document.pointerLockElement && !stale(); i++) await wait(50);
+      if (!document.pointerLockElement) throw new Error('lock');
+    };
+    for (;;) {
+      try { await ask(); this.rawInput = raw; return; }
       catch (e) {
+        if (stale()) throw e;
         if (e.name === 'WrongDocumentError') throw new Error('Cửa sổ này không cho phép giữ chuột. Hãy mở ' + location.origin + ' trong cửa sổ Chrome hoặc Edge, bấm vào trang rồi thử lại. Nếu chưa có tay cầm, chọn “Mô phỏng bằng bàn phím” ở trang Thiết bị.');
-        if (e.name !== 'NotSupportedError') throw retry;
-        try { await ask(); this.rawInput = false; } catch { throw retry; }
+        if (e.name === 'NotSupportedError' && raw) { raw = false; continue; }
+        // Vừa nhấn Esc thì trình duyệt từ chối giữ chuột trong hơn một giây. Đợi rồi xin lại thay người dùng.
+        if (performance.now() - t0 < 2000) { await wait(700); if (stale()) throw e; continue; }
+        throw new Error('Chưa giữ được chuột. Hãy bấm vào trang rồi thử lại.');
       }
     }
-    this.connected = true; this.lastSignal = 0; this.zero();
-    this.dispatchEvent(new Event('change'));
   }
+  /** Nhả chuột và ngừng đọc. Gọi bao nhiêu lần cũng an toàn, kể cả khi yêu cầu giữ chuột còn đang chờ. */
   disconnect() {
-    if (!this.connected) return;
-    this.connected = false; this.sim.keys.clear(); this.sim.v = this.sim.vy = 0;
+    this.req++; this.wanted = this.connected = false; this.stop();
     if (document.pointerLockElement) document.exitPointerLock();
-    this.dispatchEvent(new Event('change'));
   }
-  lost() { this.connected = false; this.dispatchEvent(new Event('lost')); this.dispatchEvent(new Event('change')); }
+  lost() { this.req++; this.wanted = this.connected = false; this.stop(); this.dispatchEvent(new Event('lost')); }
 
   /** Xử lý từng sự kiện chuột ngay khi nhận, không chờ khung hình, nên quãng đường không phụ thuộc tốc độ vẽ. */
   feed(dx, dy) {

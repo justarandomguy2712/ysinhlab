@@ -1,0 +1,9 @@
+{
+  "name": "armotion-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Kiểm thử tự động trên trình duyệt thật. Tách riêng để website không phụ thuộc gói nào.",
+  "dependencies": {
+    "playwright-core": "^1.66.1"
+  }
+}
