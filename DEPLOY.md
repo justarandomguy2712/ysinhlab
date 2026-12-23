@@ -40,6 +40,18 @@ npm test
 
 Cuối kết quả phải có dòng `fail 0`. Nếu có lỗi thì dừng lại, sửa xong mới đưa lên.
 
+Khi sửa màn hình bài tập, trò chơi, webcam hoặc menu thì chạy thêm phần kiểm thử trong trình duyệt, mất khoảng một phút:
+
+```powershell
+npm run test:e2e
+```
+
+Dòng cuối phải ghi `0 FAIL`. Máy mới cần cài công cụ kiểm thử một lần trước khi chạy:
+
+```powershell
+npm install --prefix test/e2e
+```
+
 **Bước 3. Lưu lên GitHub**
 
 ```powershell

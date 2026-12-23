@@ -32,7 +32,14 @@ Cần cài [Node.js](https://nodejs.org) từ phiên bản 18 trở lên. Không
 
 Không có tay cầm thật thì vào trang **Thiết bị**, chọn **Mô phỏng bằng bàn phím**. Dùng các phím mũi tên để di chuyển, phím Home để về giữa, giữ Shift để đi chậm. Kết quả khi đó luôn được gắn nhãn **Mô phỏng**.
 
-Chạy kiểm thử tự động bằng lệnh `npm test`.
+Kiểm thử tự động có hai phần:
+
+| Lệnh | Kiểm gì | Cần gì |
+|---|---|---|
+| `npm test` | Phần tính toán, lưu trữ, trạng thái bài | Chỉ cần Node.js |
+| `npm run test:e2e` | Toàn bộ website trong trình duyệt thật: 55 trường hợp nghiệm thu và 16 trường hợp bổ sung, khoảng một phút | Chrome hoặc Edge, và chạy `npm install` một lần trong thư mục `test/e2e` |
+
+Muốn chạy riêng vài trường hợp thì thêm mã vào sau, ví dụ `node test/e2e/run.mjs TC46 BS`.
 
 ## 2. Tài khoản thử
 
@@ -92,7 +99,7 @@ Bước **Kiểm tra thiết bị** cho người dùng đẩy sang phải, sang 
 
 ### Mốc tâm trước mỗi bài
 
-Trước mỗi bài và trò chơi: đưa tay cầm về giữa, nhấn Space, giữ yên 3 giây. Hệ thống kiểm tra rung và trôi trên cả hai trục, đặt mốc 0 cho bài một chiều hoặc mốc 0 trên cả hai trục cho bài hai chiều, hiện dấu tích xanh, đếm ngược rồi mới bắt đầu. Mốc không bao giờ tự đặt lại khi đang đo. Mất Pointer Lock, tạm dừng hoặc trình duyệt bị khựng thì bài dừng và phải lấy lại mốc.
+Trước mỗi bài và trò chơi: đưa tay cầm về giữa, nhấn Space, giữ yên 3 giây. Hệ thống kiểm tra rung và trôi trên cả hai trục, đặt mốc 0 cho bài một chiều hoặc mốc 0 trên cả hai trục cho bài hai chiều, hiện dấu tích xanh, đếm ngược rồi mới bắt đầu. Mốc không bao giờ tự đặt lại khi đang đo. Mất Pointer Lock, tạm dừng hoặc trình duyệt bị khựng thì bài tạm dừng và phải lấy lại mốc trước khi làm tiếp.
 
 ### Các công thức chính
 
@@ -121,12 +128,23 @@ Góc quét được cộng dồn liên tục qua mốc ±180°, ví dụ 179° s
 | Trái – phải | Trò chơi Thu hoạch trái cây | Điểm, độ chính xác, quãng đường | `activities.js` |
 | Đường tròn | Chuyển động theo đường tròn | Số vòng, góc quét, sai lệch quỹ đạo, tỷ lệ bám đúng | `activities2d.js` |
 | Đường tròn | Đo góc quét bằng chuột | Góc lớn nhất, nhỏ nhất, tổng góc quét, sai lệch so với mục tiêu | `activities2d.js` |
-| Đường tròn | Trò chơi Chinh phục vòng tròn | Điểm, vật phẩm, số vòng | `activities2d.js` |
+| Đường tròn | Trò chơi Chinh phục vòng tròn | Điểm, ngôi sao, số vòng | `activities2d.js` |
 | Ziczac | Chuyển động theo đường ziczac | Số điểm đúng thứ tự, số lần và góc đổi hướng, sai lệch | `activities2d.js` |
-| Ziczac | Trò chơi Hành trình ziczac | Điểm, số điểm đi qua | `activities2d.js` |
+| Ziczac | Trò chơi Lau bàn sạch sẽ | Điểm, phần trăm sạch, tỷ lệ bám đường, số lần và góc đổi hướng | `wipe-game.js`, `wipe.js` |
 | Webcam | Góc khuỷu tay | Góc lớn nhất, nhỏ nhất, biên độ | `elbow.js` |
 
-Bài đường tròn và ziczac cần **hiệu chỉnh riêng** trong `calib2d.js`: giữ yên ở tâm, đo phạm vi trái, phải, lên, xuống, thử vẽ vòng tròn theo hai chiều hoặc thử một đường ziczac ngắn. Hệ thống đề xuất kích thước, người hướng dẫn xác nhận. Kích thước không được vượt phạm vi đã đo. Ba mức trò chơi chỉ đổi độ rộng đường dẫn, số vật phẩm và số vòng.
+Bài đường tròn và ziczac cần **hiệu chỉnh riêng** trong `calib2d.js`: giữ yên ở tâm, đo phạm vi trái, phải, lên, xuống, thử vẽ vòng tròn theo hai chiều hoặc thử một đường ziczac ngắn. Hệ thống đề xuất kích thước, người hướng dẫn xác nhận. Kích thước không được vượt phạm vi đã đo. Ba mức trò chơi chỉ đổi độ rộng đường dẫn, cỡ khăn, số ngôi sao hoặc vết bẩn, số lần đổi hướng và số vòng.
+
+**Vòng tròn lớn trên màn hình, bán kính thật không đổi.** Hàm `circleView` trong `geometry.js` chọn tỷ lệ vẽ sao cho đường kính chiếm từ 80% đến 90% cạnh ngắn của khu vực chơi, và cả dải dung sai vẫn nằm trọn trong khung. Tỷ lệ này chỉ dùng để vẽ. Bán kính mục tiêu, quãng đường, tốc độ và góc luôn tính từ vị trí thật của tay cầm.
+
+**Cách tính độ sạch của trò chơi lau bàn.** Vết bẩn được rải dọc đường ziczac, nằm trong tầm khăn và cố định theo mức độ, nên các buổi so sánh được với nhau. Mặt bàn được chia thành lưới ô nhỏ gọi là mặt nạ:
+
+- Khăn đi một đoạn thì mỗi ô bớt bẩn theo đúng độ dài đoạn đường khăn phủ lên ô đó. Cách tính này không phụ thuộc số khung hình, nên chuột đi nhanh vệt lau vẫn liền.
+- Khăn chạm nhẹ chỉ làm mờ. Phải chà đủ quãng đường bằng hai phần ba bán kính khăn thì ô mới sạch hẳn.
+- Mức độ sạch bằng số ô đã sạch chia số ô bẩn ban đầu, nhân 100%. Mỗi ô chỉ được đếm một lần nên không vượt quá 100%.
+- Hình ảnh được vẽ từ chính mặt nạ này, nên nhìn thấy sạch ở đâu thì số liệu tính sạch ở đó.
+
+Trò chơi ziczac cũ tên là Hành trình ziczac, mã `zigzagGame`. Trò này không còn chơi được nhưng kết quả đã lưu vẫn hiện đầy đủ trong báo cáo.
 
 **Ba loại góc khác nhau**, không thay thế cho nhau:
 
@@ -137,6 +155,26 @@ Bài đường tròn và ziczac cần **hiệu chỉnh riêng** trong `calib2d.j
 | Góc khuỷu tay | Webcam, từ ba điểm vai, khuỷu tay, cổ tay | Góc ước lượng trên ảnh 2D. Không đo được động tác xoay sấp – ngửa cẳng tay |
 
 Màn hình bài tập chỉ hiện vài con số cho bệnh nhân. Toàn bộ chỉ số nằm trong báo cáo của bác sĩ. Ý nghĩa từng con số được giải thích trong [Hướng dẫn sử dụng](QUY-TRINH.md).
+
+### Trạng thái của một bài và cách rời bài giữa chừng
+
+Mọi màn hình toàn trang, từ hiệu chỉnh đến trò chơi, đều dùng chung lớp `Stage` trong `ui.js`. Cả website chỉ có tối đa một màn hình như vậy hoạt động. Mở cái mới thì cái cũ tự đóng.
+
+| Trạng thái | Nghĩa |
+|---|---|
+| `IDLE` | Không có bài nào đang mở |
+| `READY` | Đã mở màn hình bài, chưa bắt đầu |
+| `CALIBRATING` | Đang hiệu chỉnh, hoặc đang đặt tâm trước khi đo |
+| `RUNNING` | Đang đo |
+| `PAUSED` | Đang tạm dừng, dữ liệu và tiến trình còn nguyên |
+| `COMPLETED` | Đã làm xong |
+| `CANCELLED` | Kết thúc khi chưa xong |
+| `ERROR` | Có lỗi. Bài dừng, chuột được nhả, có nút đóng |
+
+- **Tạm dừng:** bấm chuột, Esc, mất Pointer Lock, đổi thẻ, đổi cửa sổ, thoát toàn màn hình đều đi qua cùng một hàm `hold`. Chuột được nhả và thanh menu nổi lên trên màn hình bài để bấm được.
+- **Rời bài dở:** bấm menu, nút Quay lại, Tiến tới hay Đăng xuất đều qua hàm `guard` hoặc trình nghe `hashchange` trong `app.js`. Website hỏi một lần rồi mới đi. Phần đã đo được lưu với `complete` bằng 0.
+- **Dọn dẹp:** trình nghe sự kiện, vòng vẽ, bộ hẹn giờ đăng ký qua lớp `Scope` trong `lifecycle.js`, đóng màn hình là gỡ hết. Hàm đóng gọi nhiều lần vẫn an toàn.
+- **Việc trả lời muộn:** yêu cầu giữ chuột và mở camera đều có số thứ tự. Nếu trình duyệt trả lời khi bài đã đóng thì chuột được nhả ngay và camera được tắt ngay.
 
 ## 6. Webcam
 
@@ -180,7 +218,7 @@ Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh
 | `README.md` | Tài liệu kỹ thuật này |
 | `QUY-TRINH.md` | Hướng dẫn sử dụng viết bằng lời thường, kèm giải thích các con số |
 | `DEPLOY.md` | Hướng dẫn đưa trang web lên Vercel |
-| `package.json` | Thông tin dự án và hai lệnh `npm start`, `npm test` |
+| `package.json` | Thông tin dự án và ba lệnh `npm start`, `npm test`, `npm run test:e2e` |
 | `server.js` | Máy chủ nhỏ để chạy trên máy tại localhost:5178, dùng chung header bảo mật với Vercel |
 | `start.bat` | Nhấp đúp để chạy trên Windows: kiểm tra Node.js, mở trình duyệt, khởi động `server.js` |
 | `vercel.json` | Cấu hình Vercel: lấy thư mục `public` làm trang web, đặt header bảo mật và quyền dùng camera |
@@ -204,8 +242,9 @@ Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh
 
 | Tệp | Chức năng |
 |---|---|
-| `app.js` | Điểm khởi đầu: điều hướng, khung trang, menu, trang giới thiệu, đăng nhập |
-| `ui.js` | Thành phần dùng chung: tạo HTML an toàn, thông báo, hộp thoại, thanh 8 bước, thanh trượt minh họa, màn hình tập toàn trang |
+| `app.js` | Điểm khởi đầu: điều hướng, khung trang, menu, trang giới thiệu, đăng nhập, hỏi trước khi rời bài dở |
+| `ui.js` | Thành phần dùng chung: tạo HTML an toàn, thông báo, hộp thoại, thanh 8 bước, thanh trượt minh họa, màn hình tập toàn trang `Stage` |
+| `lifecycle.js` | Tám trạng thái của một bài và lớp gom việc dọn dẹp khi rời bài |
 | `state.js` | Ghi nhớ người đăng nhập, buổi tập đang mở và lần kiểm tra tư thế, kể cả khi tải lại trang |
 | `patient.js` | Các trang của bệnh nhân: trang chủ, đồng ý thu thập dữ liệu, thiết bị, tư thế, hiệu chỉnh, chọn bài tập, trò chơi, kết thúc buổi, lịch sử |
 | `doctor.js` | Các trang của bác sĩ và báo cáo buổi tập dùng chung cho hai vai trò |
@@ -214,7 +253,7 @@ Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh
 
 | Tệp | Chức năng |
 |---|---|
-| `motion.js` | Đọc chuột qua Pointer Lock, cộng dồn vị trí một chiều và hai chiều, đo quãng đường theo từng sự kiện, tay cầm mô phỏng |
+| `motion.js` | Giữ và nhả chuột qua Pointer Lock, đọc chuyển động, cộng dồn vị trí một chiều và hai chiều, đo quãng đường theo từng sự kiện, tay cầm mô phỏng |
 | `device.js` | Kiểm tra tay cầm một chiều hay hai chiều, hiệu chuẩn trục X và Y, đo thử và tính sai số, hiệu chỉnh tâm và phạm vi trái – phải |
 | `calib2d.js` | Hiệu chỉnh trước bài đường tròn và ziczac, đề xuất kích thước bài |
 | `signal.js` | Xử lý tín hiệu: vùng lọc rung một chiều và hai chiều, kiểm tra độ ổn định, bộ lọc, vận tốc, độ mượt SPARC |
@@ -223,11 +262,13 @@ Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh
 
 | Tệp | Chức năng |
 |---|---|
-| `runner.js` | Khung chạy chung cho mọi bài: lấy mốc tâm, đếm giờ, tạm dừng, theo dõi tư thế, tính và lưu kết quả |
+| `runner.js` | Khung chạy chung cho mọi bài: lấy mốc tâm, đếm giờ, tạm dừng, rời bài giữa chừng, theo dõi tư thế, tính và lưu kết quả đúng một lần |
 | `activities.js` | Ba bài trái – phải và trò chơi Thu hoạch trái cây |
-| `activities2d.js` | Bài đường tròn, ziczac, đo góc quét và hai trò chơi hai chiều với ba mức độ |
+| `activities2d.js` | Bài đường tròn, ziczac, đo góc quét, trò chơi Chinh phục vòng tròn và các mức độ của trò chơi hai chiều |
+| `wipe.js` | Lõi của trò chơi lau bàn: rải vết bẩn dọc đường ziczac, mặt nạ và phần trăm sạch |
+| `wipe-game.js` | Trò chơi Lau bàn sạch sẽ: luật chơi, điểm số, vẽ mặt bàn, vết bẩn và khăn |
 | `metrics.js` | Chỉ số của các bài trái – phải, tên và đơn vị hiển thị của mọi chỉ số |
-| `geometry.js` | Toán hai chiều: góc, góc quét qua ±180°, khoảng cách tới đoạn thẳng, đường ziczac mẫu, chỉ số bài đường tròn, ziczac, góc quét, góc khuỷu |
+| `geometry.js` | Toán hai chiều: góc, góc quét qua ±180°, khoảng cách tới đoạn thẳng, đường ziczac mẫu, tỷ lệ vẽ trên màn hình, chỉ số bài đường tròn, ziczac, góc quét, góc khuỷu |
 
 **Webcam**
 
@@ -253,8 +294,13 @@ Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh
 | `posture.test.mjs` | Góc vai, góc đầu, độ lệch, không báo đạt khi mất nhận diện, nhật ký tư thế |
 | `geometry.test.mjs` | Đi chéo 3 cm và 4 cm ra 5 cm, chu vi đường tròn, tốc độ trung bình, góc vuông, góc qua ±180°, đi qua lại không thành vòng, ziczac, góc quét, góc khuỷu |
 | `store.test.mjs` | Tài khoản, phân quyền, buổi tập, CSV, sao lưu, bộ nhớ đầy, dữ liệu tư thế |
+| `wipe.test.mjs` | Chỉ vùng khăn đi qua mới sạch, lau lại không cộng thêm, chuột nhanh không đứt vệt, tỷ lệ vẽ vòng tròn, trạng thái bài, dọn dẹp |
+| `e2e/cases.mjs` | 55 trường hợp nghiệm thu từ TC01 đến TC55, và 16 trường hợp bổ sung mã BS |
+| `e2e/kit.mjs` | Bộ công cụ: mở Chrome, đăng nhập, di tay cầm, kiểm tra không còn gì chạy ngầm sau mỗi trường hợp |
+| `e2e/run.mjs` | Chạy các trường hợp song song rồi in số PASS và FAIL |
+| `e2e/package.json`, `e2e/package-lock.json` | Khai báo thư viện Playwright, tách riêng để website vẫn không phụ thuộc gói nào |
 
-Kiểm thử tự động chỉ chứng minh phần tính toán đúng. Độ chính xác trên tay cầm thật phải kiểm chứng riêng bằng thước, theo mục Đo thử ở trang Thiết bị.
+Kiểm thử trong trình duyệt dùng khóa chuột giả lập, camera giả và mô hình nhận diện giả, để chạy được ở mọi máy và không lẫn chuột thật. Nhận diện trên người thật và độ chính xác trên tay cầm thật phải kiểm chứng riêng, tay cầm thì đo bằng thước theo mục Đo thử ở trang Thiết bị.
 
 ## 9. Đưa lên mạng
 

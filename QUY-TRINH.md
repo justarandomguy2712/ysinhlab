@@ -143,9 +143,11 @@ Cần tay cầm đi được hai chiều. Làm theo thứ tự từ trên xuốn
 | Việc | Cách làm |
 |---|---|
 | **Hiệu chỉnh đường tròn** | Giữ yên ở tâm, đưa tay sang trái, phải, lên, xuống trong mức thoải mái. Sau đó vẽ một vòng theo chiều kim đồng hồ và một vòng ngược chiều. Trang web đề xuất bán kính, người hướng dẫn xem lại rồi bấm **Xác nhận và lưu** |
-| **Chuyển động theo đường tròn** | Đưa con trỏ tới điểm **Bắt đầu** ở đỉnh vòng, rồi đi theo vòng xanh đúng chiều mũi tên cho đủ số vòng |
+| **Chuyển động theo đường tròn** | Đưa con trỏ tới điểm **Bắt đầu** ở đỉnh vòng, rồi đi theo vòng xanh đúng chiều mũi tên cho đủ số vòng. Đoạn đã đi được tô đậm |
 | **Đo góc quét bằng chuột** | Nhập góc mục tiêu, ví dụ 90°. Đặt tay cầm tại tâm quay đã đánh dấu trên bàn, nhấn Space. Đưa tới vị trí bắt đầu, nhấn Space. Quay tay quanh tâm hết mức thoải mái, nhấn Space |
-| **Trò chơi Chinh phục vòng tròn** | Chọn mức Dễ, Trung bình hoặc Khó. Đưa quả bóng đi theo vòng tròn và nhặt vật phẩm màu vàng theo thứ tự |
+| **Trò chơi Chinh phục vòng tròn** | Chọn mức Dễ, Trung bình hoặc Khó. Đưa con trỏ đi theo vòng tròn và nhặt các ngôi sao màu vàng theo thứ tự |
+
+Vòng tròn trên màn hình được phóng to gần hết khung để dễ nhìn. Tay không phải với xa hơn: bán kính thật trên mặt bàn vẫn đúng bằng con số đã xác nhận lúc hiệu chỉnh, và được ghi ngay trong lòng vòng tròn.
 
 ### Dạng 3: Ziczac
 
@@ -155,9 +157,22 @@ Cũng cần tay cầm đi được hai chiều.
 |---|---|
 | **Hiệu chỉnh ziczac** | Giữ yên ở tâm, đưa tay bốn hướng như trên, rồi thử đi một đường ziczac ngắn. Trang web đề xuất chiều rộng, chiều cao và số đỉnh, người hướng dẫn xem lại rồi bấm **Xác nhận và lưu** |
 | **Chuyển động theo đường ziczac** | Đi lần lượt qua các điểm đánh số, từ **Bắt đầu** tới **Đích** |
-| **Trò chơi Hành trình ziczac** | Chọn mức độ. Điểm đã qua có dấu tích xanh, điểm kế tiếp có màu vàng. Không bỏ qua được điểm nào |
+| **Trò chơi Lau bàn sạch sẽ** | Chọn mức độ rồi lau bàn theo đường ziczac, xem cách chơi ngay bên dưới |
 
-Mức càng khó thì đường dẫn càng hẹp và càng nhiều điểm, nhưng không bao giờ vượt quá phạm vi đã hiệu chỉnh. Bác sĩ quyết định người tập được chọn tới mức nào.
+**Cách chơi Lau bàn sạch sẽ.** Màn hình là một mặt bàn gỗ nhìn từ trên xuống, có bụi và vết bẩn nằm dọc đường ziczac. Tay cầm đi đâu, chiếc khăn xanh đi đó. Không phải giữ nút chuột và không có đồng hồ đếm ngược.
+
+1. Lúc đầu khăn đang nhấc lên. Đưa khăn tới điểm **Bắt đầu**, giữ một chút để khăn đặt xuống bàn.
+2. Lau theo đường nét đứt tới điểm số 1, đổi hướng, rồi lần lượt tới các điểm sau. Điểm cần tới có màu vàng, điểm đã qua có dấu tích xanh. Không bỏ qua được điểm nào.
+3. Khăn đi qua đâu thì chỗ đó sạch dần. Khăn đứng yên thì không sạch thêm, lau lại chỗ đã sạch cũng không được cộng thêm.
+4. Tới điểm **Kết thúc** mà bàn đã đủ sạch thì xong. Nếu chưa đủ, những vết còn lại được khoanh tròn để lau nốt.
+
+| Mức | Khăn và đường đi | Cần sạch ít nhất |
+|---|---|---|
+| Dễ | Khăn lớn, đường rộng, 3 lần đổi hướng, ít vết bẩn | 70% |
+| Trung bình | Khăn vừa, đường hẹp hơn, 5 lần đổi hướng, nhiều vết bẩn hơn | 80% |
+| Khó | Khăn nhỏ, đường hẹp, 7 lần đổi hướng, nhiều vết bẩn nhất | 85% |
+
+Ở cả hai dạng, mức càng khó thì đường dẫn càng hẹp và càng nhiều điểm, nhưng không bao giờ vượt quá phạm vi đã hiệu chỉnh. Bác sĩ quyết định người tập được chọn tới mức nào.
 
 ### Thêm: Góc khuỷu tay bằng webcam
 
@@ -168,10 +183,24 @@ Nằm cuối trang chọn bài. Chọn tay trái hoặc tay phải, ngồi cho c
 | Muốn làm gì | Bấm gì |
 |---|---|
 | Xác nhận một bước | Phím **Space** |
-| Tạm dừng | Phím **Esc** hoặc bấm nút chuột. Trong lúc đang tập, phím **Space** cũng là tạm dừng, trừ bài đo góc quét vì ở đó Space dùng để xác nhận từng bước |
-| Tiếp tục sau khi tạm dừng | Bấm **Đặt lại tâm và tiếp tục**, đưa tay về giữa và giữ yên |
-| Hiệu chỉnh lại giữa chừng | Tạm dừng rồi bấm **Hiệu chỉnh lại chuột** |
+| Tạm dừng | Bấm chuột ở bất cứ đâu, hoặc phím **Esc**. Trong lúc đang tập, phím **Space** cũng là tạm dừng, trừ bài đo góc quét vì ở đó Space dùng để xác nhận từng bước |
+| Tiếp tục sau khi tạm dừng | Bấm **Tiếp tục**, đưa tay về giữa và giữ yên. Phần đã làm vẫn còn nguyên |
+| Làm lại từ đầu | Tạm dừng rồi bấm **Chơi lại** hoặc **Làm lại từ đầu** |
+| Hiệu chỉnh lại giữa chừng | Tạm dừng rồi bấm **Hiệu chỉnh lại** |
+| Dừng hẳn | Tạm dừng rồi bấm **Kết thúc và lưu**, hoặc **Kết thúc, không lưu** |
 | Thu nhỏ hoặc ẩn khung camera | Phím **C** |
+
+### Đang tập dở mà muốn sang chức năng khác
+
+1. Bấm chuột một cái để tạm dừng. Con trỏ hiện lại và thanh menu hiện ra ở trên cùng.
+2. Bấm mục muốn tới, ví dụ **Lịch sử**. Nút Quay lại của trình duyệt và nút **Đăng xuất** cũng dùng được như vậy.
+3. Trang web hỏi lại. Chọn **Tiếp tục bài tập** để ở lại, hoặc **Kết thúc và chuyển trang** để đi.
+
+Nếu chọn đi, phần đã làm được lưu với nhãn **Chưa hoàn thành** và không tính là đã làm xong bài. Mới bắt đầu, chưa có gì đáng kể thì trang web không lưu.
+
+Chuyển sang thẻ khác, thu nhỏ cửa sổ hoặc thoát toàn màn hình thì bài cũng tự tạm dừng. Thời gian nghỉ không tính vào kết quả.
+
+### Vài lưu ý nữa
 
 - Giữa các bài có thể nghỉ bao lâu cũng được.
 - Thấy đau, chóng mặt hay quá mỏi thì dừng ngay.
@@ -267,7 +296,7 @@ Cho biết tay vẽ vòng tròn có tròn, đều và đúng chiều không. Ch�
 
 Đưa tay qua lại trên một đoạn cung ngắn, hoặc cắt ngang qua tâm, không được tính là quay thêm vòng.
 
-Trò chơi **Chinh phục vòng tròn** có thêm điểm số: mỗi vật phẩm 10 điểm, nếu đoạn đường tới vật phẩm đó bám sát vòng xanh thì 15 điểm. **Độ chính xác** là phần trăm vật phẩm nhặt được trong lúc bám sát vòng.
+Trò chơi **Chinh phục vòng tròn** có thêm điểm số: mỗi ngôi sao 10 điểm, nếu đoạn đường tới ngôi sao đó bám sát vòng xanh thì 15 điểm. **Độ chính xác** là phần trăm ngôi sao nhặt được trong lúc bám sát vòng.
 
 ### Bài Đo góc quét bằng chuột
 
@@ -298,7 +327,21 @@ Cho biết tay đi chéo và đổi hướng có chính xác không.
 | Số lần thay đổi hướng | Số lần tay thật sự đổi từ đi lên sang đi xuống hoặc ngược lại | Gần bằng số đỉnh là đi gọn |
 | Góc thay đổi hướng | Tay bẻ hướng bao nhiêu độ ở mỗi đỉnh | Càng gần góc của đường mẫu càng tốt |
 
-Trò chơi **Hành trình ziczac** tính điểm giống trò chơi vòng tròn: mỗi điểm đi qua 10 điểm, đoạn đường bám sát dải xanh 15 điểm.
+### Trò chơi Lau bàn sạch sẽ
+
+Có đủ các con số của bài ziczac ở trên, thêm mấy con số riêng:
+
+| Con số | Nói lên điều gì | Thế nào là tốt |
+|---|---|---|
+| Điểm số | Mỗi điểm đi qua được 10 điểm, đoạn đường bám sát thì 15 điểm. Mỗi vết bẩn lau sạch thêm 10 điểm | Càng cao càng tốt |
+| Mức độ làm sạch mặt bàn | Phần diện tích bẩn đã lau sạch so với lúc đầu | Càng gần 100% càng tốt |
+| Tỷ lệ bám đúng quỹ đạo | Phần trăm thời gian khăn đi đúng trong đường cho phép | Càng cao càng tốt |
+| Diện tích vết bẩn ban đầu, đã làm sạch | Đếm theo ô vuông nhỏ của trò chơi, không phải cm² | Chỉ để tham chiếu |
+| Số lần tạm dừng | Người tập đã nghỉ giữa chừng mấy lần | Chỉ để theo dõi |
+
+Bàn sạch và đi đúng đường là hai chuyện khác nhau. Lau lung tung thật lâu thì bàn vẫn sạch, nhưng tỷ lệ bám đúng quỹ đạo sẽ thấp. Muốn biết tay điều khiển có tốt không thì xem tỷ lệ bám đúng quỹ đạo và sai lệch quỹ đạo.
+
+Các buổi tập cũ có thể còn trò chơi **Hành trình ziczac**. Trò này đã được thay bằng Lau bàn sạch sẽ, kết quả cũ vẫn xem được bình thường.
 
 ### Góc khuỷu tay bằng webcam
 
@@ -357,7 +400,7 @@ Bác sĩ đăng nhập bằng tài khoản của mình, hoặc bấm **Bác sĩ 
 
 Báo cáo mỗi buổi tập có:
 
-- Bảng con số của từng bài.
+- Bảng con số của từng bài. Bài kết thúc giữa chừng có nhãn **Chưa hoàn thành** và không được đưa vào biểu đồ tiến triển.
 - Với bài đường tròn và ziczac: hình vẽ đường mẫu màu xanh lá và đường người tập đi màu xanh dương chồng lên nhau, hai trục cùng tỷ lệ để vòng tròn không bị méo.
 - Kết quả hiệu chỉnh của buổi đó.
 - Nút **Xuất PDF** để in và nút **CSV** để mở bằng Excel.
@@ -380,7 +423,10 @@ Báo cáo mỗi buổi tập có:
 | Bài đường tròn, ziczac bị khóa | Tay cầm đang được ghi là chỉ đi một chiều. Vào **Thiết bị**, bấm **Kiểm tra thiết bị** và làm đủ bước đẩy lên, kéo xuống |
 | Kết quả hiện count chứ không phải cm | Chưa đo bằng thước. Với bài đường tròn và ziczac thì cần đo cả trục X và trục Y |
 | Báo tay cầm chưa đứng yên | Đặt tay nhẹ lên tay cầm, không đè mạnh, giữ yên rồi nhấn Space lại. Nếu vẫn báo, kiểm tra đế có rung và mắt chuột có sạch không |
-| Bài tập tự dừng giữa chừng | Bình thường khi lỡ bấm ra ngoài cửa sổ. Bấm **Đặt lại tâm và tiếp tục** |
+| Bài tập tự dừng giữa chừng | Bình thường khi lỡ bấm chuột hoặc bấm ra ngoài cửa sổ. Bấm **Tiếp tục** |
+| Con trỏ chuột biến mất, bấm gì cũng không được | Trang web đang giữ chuột để đo. Bấm chuột một cái hoặc nhấn **Esc** là con trỏ và thanh menu hiện lại |
+| Nút Bắt đầu hoặc Chơi bị mờ | Đọc dòng chữ đậm ngay trên nút. Thường là cần bấm **Hiệu chỉnh** ở mục phía trên trước |
+| Mất tín hiệu camera khi đang tập | Bài vẫn chạy tiếp, chỉ không theo dõi tư thế nữa. Kiểm tra dây cắm rồi bật lại camera ở bài sau |
 | Trình duyệt không cho dùng camera | Bấm biểu tượng camera trên thanh địa chỉ rồi chọn **Cho phép**, hoặc xác nhận tư thế thủ công |
 | Camera không nhận ra mặt hoặc vai | Ngồi lùi ra sau cho thấy cả hai vai, bật thêm đèn, bỏ khẩu trang |
 | Đo góc khuỷu báo thiếu điểm | Chỉnh camera thấy trọn cánh tay từ vai đến cổ tay, kéo tay áo lên khỏi khuỷu |
