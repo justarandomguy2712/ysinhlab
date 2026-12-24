@@ -180,7 +180,7 @@ Mọi màn hình toàn trang, từ hiệu chỉnh đến trò chơi, đều dùn
 
 Trang web luôn hỏi trước khi bật camera, và người dùng chọn có lưu chỉ số hay không. Hình ảnh chỉ được xử lý trên máy, không quay phim, không chụp ảnh, không gửi đi đâu. Chỉ các con số được lưu.
 
-**Kiểm tra tư thế trước buổi tập:** người hướng dẫn ghi **tư thế tham chiếu** của chính bệnh nhân, rồi bảng 7 tiêu chí được kiểm tra liên tục. Đạt liên tục 3 giây thì hiện dấu tích xanh.
+**Kiểm tra tư thế trước buổi tập:** người hướng dẫn ghi **tư thế tham chiếu** của chính bệnh nhân, rồi bảng 7 tiêu chí được kiểm tra liên tục. Dấu tích xanh hiện khi người tập giữ tư thế đạt yêu cầu đủ thời gian bác sĩ đặt, mặc định là 3 giây.
 
 | Chỉ số | Cách tính |
 |---|---|
@@ -204,7 +204,7 @@ Dữ liệu nằm trong LocalStorage của trình duyệt, không có máy chủ
 | Phải dùng chung máy | Bác sĩ chỉ thấy kết quả trên đúng trình duyệt mà bệnh nhân đã tập. Chuyển máy bằng tệp sao lưu ở **Bác sĩ → Dữ liệu** |
 | Có thể mất | Xóa dữ liệu duyệt web là mất hết. Nên sao lưu sau mỗi ngày đo |
 | Không bảo mật | Người dùng chung máy đọc được. Nên dùng mã thay tên thật. Tệp `.gitignore` đã chặn tệp sao lưu khỏi GitHub |
-| Dung lượng | Khoảng 5 MB, đủ cho hơn 100 buổi tập. Mẫu chuyển động được thưa về 20 mẫu mỗi giây khi lưu |
+| Dung lượng | Trang web ước tính giới hạn lưu trữ là 5 MB. Số buổi lưu được tùy vào dung lượng trình duyệt cho phép, số bài mỗi buổi, thời lượng từng bài và số mẫu được lưu. Khi lưu, hệ thống giảm tần suất lấy mẫu chuyển động xuống khoảng 20 mẫu mỗi giây |
 | Dữ liệu cũ | Bản mới vẫn đọc được dữ liệu và tệp sao lưu của bản trước |
 
 Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh, hệ số Kx và Ky, chuỗi tọa độ X và Y, các chỉ số, điểm số, trạng thái hoàn thành và điều kiện bài như bán kính, kích thước ziczac, mức độ. Khi so sánh hai buổi, bác sĩ chỉ thấy mức tăng giảm của bài đường tròn và ziczac nếu hai lần có cùng điều kiện.
@@ -300,7 +300,7 @@ Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh
 | `e2e/run.mjs` | Chạy các trường hợp song song rồi in số PASS và FAIL |
 | `e2e/package.json`, `e2e/package-lock.json` | Khai báo thư viện Playwright, tách riêng để website vẫn không phụ thuộc gói nào |
 
-Kiểm thử trong trình duyệt dùng khóa chuột giả lập, camera giả và mô hình nhận diện giả, để chạy được ở mọi máy và không lẫn chuột thật. Nhận diện trên người thật và độ chính xác trên tay cầm thật phải kiểm chứng riêng, tay cầm thì đo bằng thước theo mục Đo thử ở trang Thiết bị.
+Kiểm thử trong trình duyệt dùng camera giả và mô hình nhận diện giả. Khóa chuột được giả lập, riêng `BS12` dùng khóa chuột thật của Chrome. Vẫn cần kiểm chứng nhận diện trên người thật và đo độ chính xác của tay cầm thật bằng thước theo mục **Đo thử** ở trang **Thiết bị**.
 
 ## 9. Đưa lên mạng
 

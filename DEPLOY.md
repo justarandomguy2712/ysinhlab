@@ -138,7 +138,8 @@ Dữ liệu bệnh nhân không nằm trên Vercel mà nằm trong trình duyệ
 - Cập nhật trang web **không làm mất** dữ liệu đã lưu trong trình duyệt.
 - Bệnh nhân và bác sĩ phải dùng cùng một máy, cùng một trình duyệt thì bác sĩ mới thấy kết quả.
 - Bản chạy ở `localhost` và bản trên `labysinh.vercel.app` là hai kho dữ liệu riêng, không thấy nhau.
-- Muốn chuyển dữ liệu sang máy khác hoặc từ `localhost` sang bản trên mạng: đăng nhập bác sĩ, vào **Dữ liệu**, bấm **Tải tệp sao lưu**. Sang nơi mới, vào **Dữ liệu**, chọn **Khôi phục** rồi chọn tệp đó.
+- **Khôi phục sẽ thay thế toàn bộ dữ liệu ARMOTION tại địa chỉ web đích trong trình duyệt đang dùng.** Nếu nơi nhận đã có dữ liệu cần giữ, hãy sao lưu riêng trước khi khôi phục.
+- Để chuyển dữ liệu sang máy khác hoặc từ `localhost` sang bản trên mạng, đăng nhập bằng tài khoản bác sĩ ở nơi gửi, vào **Dữ liệu** và bấm **Tải tệp sao lưu**. Ở nơi nhận, vào **Dữ liệu** → **Khôi phục hoặc chuyển máy**, chọn tệp từ nơi gửi, kiểm tra tên tệp rồi bấm **Thay thế**. Sau đó đăng nhập lại.
 - Kết quả đo bằng thước cũng lưu theo trình duyệt. Sang máy mới thì khôi phục từ tệp sao lưu hoặc đo lại bằng thước.
 
 ## 6. Lỗi thường gặp
@@ -151,7 +152,7 @@ Dữ liệu bệnh nhân không nằm trên Vercel mà nằm trong trình duyệ
 | Trang bắt đăng nhập Vercel | Bạn đang mở địa chỉ riêng của một lần đưa lên. Dùng https://labysinh.vercel.app |
 | Đã đưa lên mà vẫn thấy bản cũ | Nhấn Ctrl + F5 để tải lại hẳn |
 | “Cửa sổ này không cho phép giữ chuột” | Mở trang bằng cửa sổ Chrome hoặc Edge bình thường, không mở trong khung nhúng |
-| Không thấy dữ liệu cũ | Đang dùng máy, trình duyệt hoặc địa chỉ khác. Khôi phục từ tệp sao lưu |
+| Không thấy dữ liệu cũ | Kiểm tra lại máy, trình duyệt và địa chỉ web. Nếu cần khôi phục, xem phần 5 để tránh mất dữ liệu hiện có |
 | “Bộ nhớ trình duyệt đã đầy” | Tải tệp sao lưu, rồi xóa bớt hồ sơ cũ |
 | “Không tải được mô hình nhận diện tư thế” | Làm dòng thứ hai của bảng ở phần 2, rồi tải lại trang |
 | “Trình duyệt chưa cho phép dùng camera” | Bấm biểu tượng camera trên thanh địa chỉ để cho phép, hoặc chọn xác nhận tư thế thủ công |

@@ -105,7 +105,7 @@ Mỗi buổi mất khoảng 10 đến 20 phút. Phía trên mỗi trang có than
 
 1. Bấm **Bật camera** và cho phép trình duyệt dùng camera.
 2. Người tập ngồi thoải mái, người hướng dẫn bấm **Ghi tư thế tham chiếu**. Đây là tư thế chuẩn của riêng người đó.
-3. Người tập giữ yên khoảng 3 giây. Khi mọi mục đều đạt, dấu tích xanh hiện ra, bấm **Xác nhận và tiếp tục**.
+3. Người tập giữ yên đến khi hiện dấu tích xanh, rồi bấm **Xác nhận và tiếp tục**. Thời gian cần giữ là 3 giây nếu bác sĩ chưa đổi mức mặc định.
 
 Không có webcam hoặc người tập không muốn bật thì người hướng dẫn chọn **xác nhận thủ công**. Webcam chỉ xử lý hình ngay trên máy, không quay phim, không chụp ảnh, không gửi hình đi đâu.
 
@@ -115,7 +115,7 @@ Không có webcam hoặc người tập không muốn bật thì người hướ
 
 **Bước 5: Chọn bài tập.** Có ba dạng chuyển động, xem chi tiết ở phần 4. Làm dạng nào trước cũng được, không bắt buộc làm hết.
 
-**Bước 6: Trò chơi Thu hoạch trái cây.** Di chuyển giỏ sang trái, sang phải để hứng trái cây rơi xuống, mỗi lượt khoảng 60 giây.
+**Bước 6: Trò chơi Thu hoạch trái cây.** Di chuyển giỏ sang trái, sang phải để hứng trái cây rơi xuống. Mỗi lượt mặc định kéo dài 60 giây. Bác sĩ có thể đổi thời gian trong kế hoạch tập.
 
 **Bước 7: Kết quả.** Bấm **Kết thúc buổi tập**, ghi vài dòng cảm nhận nếu muốn, ví dụ "hôm nay hơi mỏi vai", rồi xem kết quả.
 
@@ -128,6 +128,8 @@ Trước khi bắt đầu mỗi bài hay trò chơi, màn hình luôn yêu cầu
 ### Dạng 1: Trái – phải
 
 Dùng được với mọi tay cầm. Hiệu chỉnh đã làm sẵn ở bước 3 và bước 4.
+
+Số lần lặp, số lượt và số vòng tròn trong bảng là các mức mặc định. Bác sĩ có thể thay đổi từng mức trong kế hoạch tập của mỗi người. Khi tập, hãy làm theo số lượng hiện trên màn hình.
 
 | Bài | Cách làm | Để biết điều gì |
 |---|---|---|
@@ -372,7 +374,7 @@ Chỉ có khi buổi tập dùng webcam. Mọi thứ được so với tư thế
 |---|---|---|
 | Thời gian tư thế đạt | Trong lúc camera nhìn rõ, người tập ngồi đúng được bao nhiêu phần trăm thời gian | Càng cao càng tốt |
 | Thời gian có dữ liệu camera hợp lệ | Bao nhiêu phần trăm thời gian camera thấy rõ mặt và hai vai | Càng cao càng tốt. Nếu thấp, kiểm tra ánh sáng và chỗ ngồi |
-| Số lần cần điều chỉnh | Số lần ngồi lệch liên tục quá 3 giây và được nhắc | Càng ít càng tốt |
+| Số lần cần điều chỉnh | Số lần được nhắc vì ngồi lệch liên tục đến ngưỡng bác sĩ đặt, mặc định là 3 giây | Càng ít càng tốt |
 | Mất nhận diện | Số giây camera không thấy rõ người tập | Càng ít càng tốt |
 | Lệch góc đầu | Đầu nghiêng bao nhiêu độ so với tư thế chuẩn. Mặc định cho phép 5° | Càng nhỏ càng tốt |
 | Lệch góc vai | Hai vai bên cao bên thấp bao nhiêu độ so với tư thế chuẩn. Mặc định cho phép 5° | Càng nhỏ càng tốt |
@@ -411,7 +413,8 @@ Báo cáo mỗi buổi tập có:
 
 - Người tập và bác sĩ phải dùng chung một máy, chung một trình duyệt thì bác sĩ mới thấy kết quả.
 - Xóa lịch sử duyệt web là mất hết dữ liệu. Cuối mỗi ngày, bác sĩ nên vào **Dữ liệu**, bấm **Tải tệp sao lưu** và cất tệp ở nơi an toàn.
-- Muốn chuyển sang máy khác: tải tệp sao lưu ở máy cũ, sang máy mới vào **Dữ liệu**, chọn **Khôi phục** rồi chọn tệp đó.
+- **Khôi phục sẽ thay thế toàn bộ dữ liệu ARMOTION đang có tại địa chỉ web này trong trình duyệt nhận.** Nếu cần giữ dữ liệu ở máy mới, hãy tải một bản sao lưu riêng trước khi khôi phục.
+- Để chuyển máy, tải tệp sao lưu ở máy cũ. Trên máy mới, vào **Dữ liệu** → **Khôi phục hoặc chuyển máy**, chọn tệp từ máy cũ, kiểm tra tên tệp rồi bấm **Thay thế**. Sau đó đăng nhập lại.
 - Ai dùng chung máy cũng xem được dữ liệu, nên đặt mã cho bệnh nhân, ví dụ BN001, thay vì ghi tên thật.
 - Trang web không lưu video hay hình ảnh webcam, chỉ lưu các con số.
 
@@ -419,7 +422,7 @@ Báo cáo mỗi buổi tập có:
 
 | Gặp chuyện gì | Cách xử lý |
 |---|---|
-| Không thấy kết quả cũ | Kiểm tra có đúng máy và đúng trình duyệt không. Nếu không, khôi phục từ tệp sao lưu |
+| Không thấy kết quả cũ | Kiểm tra lại máy, trình duyệt và địa chỉ web. Nếu cần khôi phục, xem phần 8 để tránh mất dữ liệu hiện có |
 | Bài đường tròn, ziczac bị khóa | Tay cầm đang được ghi là chỉ đi một chiều. Vào **Thiết bị**, bấm **Kiểm tra thiết bị** và làm đủ bước đẩy lên, kéo xuống |
 | Kết quả hiện count chứ không phải cm | Chưa đo bằng thước. Với bài đường tròn và ziczac thì cần đo cả trục X và trục Y |
 | Báo tay cầm chưa đứng yên | Đặt tay nhẹ lên tay cầm, không đè mạnh, giữ yên rồi nhấn Space lại. Nếu vẫn báo, kiểm tra đế có rung và mắt chuột có sạch không |
