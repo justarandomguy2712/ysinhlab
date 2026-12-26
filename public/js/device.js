@@ -28,7 +28,7 @@ export function testDevice(done) {
   const restart = () => { st.set(ST.READY); st.say(''); st.progress(0); return st.panel(html`<h2>Kiểm tra tín hiệu chuột</h2><p>Trình duyệt sẽ giữ con trỏ để đọc chuyển động tương đối. Vị trí con trỏ trên màn hình không ảnh hưởng kết quả. Trong lúc kiểm tra, đừng chạm vào chuột khác hay bàn di chuột vì máy tính cộng dồn tín hiệu của mọi chuột.</p>
     <p>Có bốn bước: sang phải, sang trái, đẩy lên, kéo xuống. Nếu tay cầm chỉ trượt được trái – phải, ở bước đẩy lên hãy nhấn phím <kbd>N</kbd>.</p>
     <div class="row"><button class="btn p" data-b="go">Bắt đầu kiểm tra</button><button class="btn plain" data-b="x">Đóng</button></div>`, {
-    go: async () => { await motion.connect(); st.unpanel(); st.set(ST.CALIBRATING); phase = 1; dims = null; hist.length = 0; motion.axis = 'x'; motion.sign = 1; motion.vsign = -1; motion.setDeadZone(2); step(); }, x: () => st.close() }); };
+    go: async () => { await motion.connect(); st.unpanel(); st.set(ST.CALIBRATING); phase = 1; ext = 0; dims = null; hist.length = 0; motion.axis = 'x'; motion.sign = 1; motion.vsign = -1; motion.setDeadZone(2); step(); }, x: () => st.close() }); };
   // Tiếp tục đúng bước đang dở. Mốc đo cũ không còn nên bước đó đo lại từ vị trí hiện tại của tay cầm.
   const resume = async () => { await motion.connect(); st.unpanel(); st.set(ST.CALIBRATING); phase = held; ext = 0; base = [0, 0]; hist.length = 0; step(); };
   const hold = (why) => { if (!phase) return; held = phase; phase = 0; st.paused(why, 'Các bước đã xong vẫn được giữ, bước đang dở làm lại từ đầu bước.', { go: resume, again: restart }); };
@@ -36,35 +36,46 @@ export function testDevice(done) {
     st.progress((phase - 1) / 4);
     if (phase === 1) st.say('Di chuyển tay cầm sang PHẢI', 'Hệ thống nhận biết trục và chiều lắp của chuột.');
     if (phase === 2) st.say('Di chuyển tay cầm sang TRÁI');
-    if (phase === 3) st.say('Đẩy tay cầm LÊN TRÊN, tức là ra xa người', 'Nếu tay cầm chỉ trượt được trái – phải, nhấn phím N.');
+    if (phase === 3) st.say('Đẩy tay cầm LÊN TRÊN, tức là ra xa người', 'Đẩy thẳng ra xa. Nếu Y đứng yên, kiểm tra cảm biến. Chỉ nhấn N khi tay cầm thực sự chỉ đi ngang.');
     if (phase === 4) st.say('Kéo tay cầm XUỐNG DƯỚI, về phía người');
     if (phase === 5) st.say(dims === 2 ? 'Thiết bị đi được hai chiều' : 'Thiết bị chỉ đi một chiều trái – phải', dims === 2 ? 'Dùng được cả bài trái – phải, đường tròn và ziczac. Nhấn Space để hoàn tất.' : 'Chỉ dùng được các bài trái – phải. Bài đường tròn và ziczac sẽ bị khóa. Nhấn Space để hoàn tất.');
     st.keys([...simKeys(), ...(phase === 3 || phase === 4 ? [['N', 'chỉ trượt trái – phải']] : []), ...(phase === 5 ? [['Space', 'hoàn tất']] : []), ['Esc', 'dừng']]);
   };
   const oneDim = () => { if (phase === 3 || phase === 4) { dims = 1; phase = 5; step(); } };
-  st.on({ ok: () => { if (phase === 5) { ok = true; motion.tested = true; motion.dims = dims; motion.save(); st.set(ST.COMPLETED); st.close(); toast(dims === 2 ? 'Đã xác nhận thiết bị đi được hai chiều.' : 'Đã xác nhận thiết bị một chiều.'); } }, n: oneDim, hold, esc: () => hold('Bạn vừa nhấn Esc.'), lost: () => hold('Chuột đã được nhả hoặc mất kết nối.'), keep: () => 'Kết quả kiểm tra thiết bị lần trước vẫn được giữ.' });
+  st.on({ ok: () => { if (phase === 5) { ok = true; motion.tested = true; motion.dims = dims; motion.save();
+      if (S.session && (dims !== 2 || before.axis !== motion.axis || before.sign !== motion.sign || before.vsign !== motion.vsign)) {
+        S.session.cal2 = {}; saveSession();
+      } st.set(ST.COMPLETED); st.close(); toast(dims === 2 ? 'Đã xác nhận thiết bị đi được hai chiều.' : 'Đã xác nhận thiết bị một chiều.'); } }, n: oneDim, hold, esc: () => hold('Bạn vừa nhấn Esc.'), lost: () => hold('Chuột đã được nhả hoặc mất kết nối.'), keep: () => 'Kết quả kiểm tra thiết bị lần trước vẫn được giữ.' });
   st.listen(motion, 'frame', (e) => {
     const [dx, dy] = motion.dxy;
     if (phase === 1 && (motion.source === 'simulated' ? dx : Math.max(Math.abs(dx), Math.abs(dy))) > 80) {
       motion.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y'; motion.sign = Math.sign(motion.axis === 'x' ? dx : dy);
       motion.raw = Math.max(Math.abs(dx), Math.abs(dy)); ext = motion.raw; hist.length = 0; phase = 2; step();
-    } else if (phase === 2) { ext = Math.max(ext, motion.raw); if (motion.raw < ext - 80) { phase = 3; base = [dx, dy]; step(); } }
+    } else if (phase === 2) { ext = Math.max(ext, motion.raw); if (motion.raw < ext - 80) { phase = 3; base = [dx, dy]; hist.length = 0; step(); } }
     else if (phase === 3) {
       // Trục dọc là trục còn lại. Phải lớn hơn hẳn phần trôi ngang để không nhầm với tay đi chéo.
       const h = (motion.axis === 'x' ? dx - base[0] : dy - base[1]), o = (motion.axis === 'x' ? dy - base[1] : dx - base[0]);
-      if (Math.abs(o) > 80 && Math.abs(o) > 1.5 * Math.abs(h)) { motion.vsign = Math.sign(o); base = [dx, dy]; phase = 4; step(); }
+      // Bỏ phần trượt ngang còn dư khi hướng dẫn vừa đổi sang bước đẩy lên.
+      if (Math.abs(h) > 20 && Math.abs(h) >= Math.abs(o)) base = [dx, dy];
+      else if (Math.abs(o) > 80 && Math.abs(o) > 1.5 * Math.abs(h)) {
+        motion.vsign = Math.sign(o); base = [dx, dy]; ext = 0; phase = 4; step();
+      }
     } else if (phase === 4) {
       const o = (motion.axis === 'x' ? dy - base[1] : dx - base[0]) * motion.vsign;
-      if (o < -80) { dims = 2; phase = 5; step(); }
+      // Đo chiều về từ điểm xa nhất, kể cả khi tay còn đẩy lên sau khi qua ngưỡng.
+      ext = Math.max(ext, o);
+      if (ext - o > 80) { dims = 2; phase = 5; step(); }
     }
     const [txt, cls] = signalText(), sig = $('#sig', st.el); sig.textContent = txt; sig.className = 'tag ' + cls;
-    $('#dx', st.el).textContent = `Độ dời tích lũy: ${fmt(motion.raw, 0)} count · trục ${motion.axis.toUpperCase()}${motion.sign < 0 ? ', đảo chiều' : ''}${phase >= 3 ? ` · dọc ${fmt(motion.ry, 0)} count` : ''} · ${motion.source === 'simulated' ? 'tín hiệu mô phỏng' : motion.rawInput ? 'chuyển động thô, không gia tốc' : 'có gia tốc con trỏ của hệ điều hành'}`;
-    hist.push([e.detail.now, motion.raw]); while (hist[0][0] < e.detail.now - 6000) hist.shift();
+    const horizontal = (motion.axis === 'x' ? dx : dy) * motion.sign;
+    const vertical = (motion.axis === 'x' ? dy : dx) * motion.vsign;
+    $('#dx', st.el).textContent = `Ngang X: ${fmt(horizontal, 0)} count · Dọc Y: ${fmt(vertical, 0)} count · ${motion.source === 'simulated' ? 'tín hiệu mô phỏng' : motion.rawInput ? 'chuyển động thô, không gia tốc' : 'có gia tốc con trỏ của hệ điều hành'}`;
+    hist.push([e.detail.now, phase >= 3 ? vertical : horizontal]); while (hist[0][0] < e.detail.now - 6000) hist.shift();
     const d = devicePixelRatio, W = cv.clientWidth, H = cv.clientHeight; if (cv.width !== Math.round(W * d)) { cv.width = Math.round(W * d); cv.height = Math.round(H * d); }
     g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, H);
     const m = Math.max(200, ...hist.map((p) => Math.abs(p[1]))) * 1.1;
     g.strokeStyle = '#d5dfe7'; g.strokeRect(.5, .5, W - 1, H - 1); g.beginPath(); g.moveTo(0, H / 2); g.lineTo(W, H / 2); g.stroke();
-    g.fillStyle = '#4b6377'; g.font = '15px Segoe UI'; g.fillText('Phải ↑', 10, 22); g.fillText('Trái ↓', 10, H - 12); g.fillText('6 giây gần nhất', W - 120, H - 12);
+    g.fillStyle = '#4b6377'; g.font = '15px Segoe UI'; g.fillText(phase >= 3 ? 'Dọc Y ↑' : 'Phải ↑', 10, 22); g.fillText(phase >= 3 ? 'Dọc Y ↓' : 'Trái ↓', 10, H - 12); g.fillText('6 giây gần nhất', W - 120, H - 12);
     g.strokeStyle = '#1f6fc4'; g.lineWidth = 2.5; g.beginPath(); hist.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](W - (e.detail.now - p[0]) / 6000 * W, H / 2 - p[1] / m * H / 2)); g.stroke(); g.lineWidth = 1;
   });
   restart();

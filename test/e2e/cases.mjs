@@ -28,6 +28,31 @@ const cloth = (p) => pixels(p, `({ w, h, d }) => { let n = 0, X = 0, Y = 0; for 
 const circleSize = (p) => pixels(p, `({ w, h, at }) => { const green = (x, y) => { const [r, g, b] = at(x, y), is = (R, G, B) => Math.abs(r - R) < 26 && Math.abs(g - G) < 26 && Math.abs(b - B) < 26; return is(29, 127, 73) || is(31, 111, 196); }, cx = Math.round(w / 2), cy = Math.round(h / 2); const far = (dx, dy) => { let last = 0; for (let k = 30; k < Math.max(w, h); k++) { const x = cx + dx * k, y = cy + dy * k; if (x < 0 || y < 0 || x >= w || y >= h) break; if (green(x, y)) last = k; } return last; }; const c = Math.cos(.14), s = Math.sin(.14); return { w, h, R: far(c, s), L: far(-c, -s), D: far(-s, c), U: far(s, -c) }; }`); // lệch 8° để tránh ngôi sao và mũi tên
 
 export const CASES = [
+['XY02', 'Trang Trò chơi mở đúng hai trò sau hiệu chỉnh', async x => {
+  const p = await x.patient(); await go(p,'#/p/game');
+  for (const type of ['circleGame','wipeGame']) {
+    await p.click('[data-play='+type+']'); await until(p,'READY');
+    if (type==='wipeGame') ok((await p.textContent('.stage')).includes('WAITER SIMULATOR'),'tên trò chơi');
+    await begin(p); await leave(p,'Trò chơi');
+  }
+  await healthy(p);
+}],
+['XY03', 'Chỉ đi ngang không tự mở bài hai chiều', async x => {
+  const p = await x.patient(); await go(p,'#/p/device','#test'); await p.click('#test'); await press(p,'go'); await until(p,'CALIBRATING');
+  await move(p,[[5,0],[-5,0],[3,0]],12); await say(p,'LÊN'); await p.keyboard.press('n'); await p.keyboard.press('Space'); await until(p,'IDLE');
+  await go(p,'#/p/game'); eq(await p.locator('[data-play]').count(),0,'chưa có trục Y');
+  ok((await p.textContent('main')).includes('WAITER SIMULATOR'),'vẫn hiện tên bài');
+  await healthy(p);
+}],
+['XY01', 'Nhận trục Y sau khi đi ngang dài và kéo về đúng điểm xuất phát', async x => {
+  const p = await x.patient({ calibrated2: false });
+  await go(p, '#/p/device', '#test'); await p.click('#test'); await press(p,'go'); await until(p,'CALIBRATING');
+  await move(p, [[8,0],[-8,0]], 16); await say(p,'LÊN');
+  await move(p, [[-8,4]], 8); await say(p,'XUỐNG');
+  await move(p, [[-8,0]], 8); await say(p,'hai chiều');
+  await p.keyboard.press('Space'); await until(p,'IDLE'); eq((await mem(p)).dir,['x',1,-1,2,true],'X và Y');
+  await healthy(p);
+}],
 // ── NHÓM A – HIỆU CHỈNH
 ['TC01', 'Đang hiệu chỉnh chuột thì quay về trang chủ', async (x) => { const p = await x.patient(), m = await mem(p); await calLR(p); await centre(p, 'TRÁI'); await move(p, [[-6, 0]]); await leave(p, 'Trang chủ'); await title(p, 'Xin chào'); eq(await mem(p), m, 'hiệu chỉnh cũ phải còn nguyên'); await healthy(p); }],
 ['TC02', 'Đang hiệu chuẩn khoảng cách thì chuyển sang lịch sử', async (x) => { const p = await x.patient(); await go(p, '#/p/device', '#test'); await p.click('main form button[type=submit]'); await until(p, 'READY'); await press(p, 'go'); await until(p, 'CALIBRATING'); await p.keyboard.press('Space'); await move(p, [[10, 0]]); await p.keyboard.press('Space'); await say(p, 'Lượt 2'); await leave(p, 'Lịch sử'); await title(p, 'Lịch sử'); eq((await mem(p)).scale, [40, 40], 'hệ số thước cũ'); await healthy(p, { page: 'Cá nhân', h1: 'Thông tin cá nhân' }); }],
@@ -96,7 +121,7 @@ export const CASES = [
 ['TC43', 'Hồ sơ bệnh nhân khác không bị lẫn dữ liệu', async (x) => { const p = await x.patient(); await play(p, 'circleGame'); await doCircle(p); await result(p); await press(p, 'x'); const r = await p.evaluate(async () => { const { db } = await import('/js/store.js'), { DEMO_PASSWORD: password } = await import('/js/seed.js'), a = (await db.me()).user.id, d = JSON.parse(localStorage.getItem('armotion.db')), b = d.users.find((u) => u.username === 'benhnhan2').id; await db.login({ username: 'benhnhan2', password }); const own = (await db.patient(b)).sessions.length; let other = 'xem được'; try { await db.patient(a); } catch { other = 'bị chặn'; } await db.login({ username: 'bacsi', password }); return [own, other, (await db.patient(b)).sessions.length, (await db.patient(a)).sessions.at(-1).activities.map((y) => y.type)]; }); eq(r, [0, 'bị chặn', 0, ['circleGame']], 'phân tách dữ liệu'); await p.reload(); await title(p, 'Tổng quan'); await healthy(p, { page: 'Bệnh nhân', h1: 'Bệnh nhân' }); }],
 ['TC44', 'Dữ liệu hiệu chuẩn vẫn còn sau khi chuyển trang', async (x) => { const p = await x.patient(), m = await mem(p); for (const n of ['Thiết bị', 'Lịch sử', 'Cá nhân', 'Trò chơi', 'Kiểm tra']) await nav(p, n); await play(p, 'circleGame'); await leave(p, 'Thiết bị'); await title(p, 'Kiểm tra thiết bị'); eq(await mem(p), m, 'hiệu chuẩn'); await play(p, 'zigzag'); await leave(p, 'Trang chủ'); await healthy(p); }],
 ['TC45', 'Báo cáo bác sĩ và xuất dữ liệu sau khi chơi trò mới', async (x) => { const p = await x.patient(); await play(p, 'wipeGame'); await doWipe(p); await result(p); await press(p, 'x'); await play(p, 'circleGame'); await doCircle(p, { part: .6, n: 7 }); await leave(p, 'Kiểm tra'); await go(p, '#/p/finish'); await p.click('main button[type=submit]'); await title(p, 'Kết quả buổi tập'); await p.click('#out'); await p.click('a[href="#/login"]'); await p.click('text=Bác sĩ Demo'); await title(p, 'Tổng quan'); await go(p, '#/d/session/' + K.SNAP().sid); const t = await p.textContent('main');
-  for (const w of ['Trò chơi Lau bàn sạch sẽ', 'Mức độ làm sạch mặt bàn', 'Diện tích vết bẩn ban đầu', 'Diện tích đã làm sạch', 'Số điểm đi qua đúng thứ tự', 'Số lần thay đổi hướng', 'Góc thay đổi hướng trung bình', 'Sai lệch quỹ đạo trung bình', 'Tỷ lệ bám đúng quỹ đạo', 'Tốc độ lớn nhất', 'Số lần tạm dừng', 'Chưa hoàn thành', 'Trò chơi Chinh phục vòng tròn']) ok(t.includes(w), 'báo cáo thiếu: ' + w); eq(await p.locator('.chart.path svg').count(), 2, 'số biểu đồ quỹ đạo');
+  for (const w of ['Trò chơi WAITER SIMULATOR', 'Mức độ làm sạch mặt bàn', 'Diện tích vết bẩn ban đầu', 'Diện tích đã làm sạch', 'Số điểm đi qua đúng thứ tự', 'Số lần thay đổi hướng', 'Góc thay đổi hướng trung bình', 'Sai lệch quỹ đạo trung bình', 'Tỷ lệ bám đúng quỹ đạo', 'Tốc độ lớn nhất', 'Số lần tạm dừng', 'Chưa hoàn thành', 'Trò chơi Chinh phục vòng tròn']) ok(t.includes(w), 'báo cáo thiếu: ' + w); eq(await p.locator('.chart.path svg').count(), 2, 'số biểu đồ quỹ đạo');
   const [f] = await Promise.all([p.waitForEvent('download'), p.click('#csv1')]), csv = await (await import('node:fs/promises')).readFile(await f.path(), 'utf8'); for (const k of ['clean', 'dirtyArea', 'cleanedArea', 'points', 'turns', 'path', 'avgSpeed', 'peakSpeed', 'turnAngle', 'deviation', 'adherence', 'time', 'pauses']) ok(new RegExp(`wipeGame,1,1,[\\d.]+,${k},[\\d.]+`).test(csv), 'CSV thiếu ' + k); ok(/circleGame,0,/.test(csv), 'CSV phải ghi bài dở là chưa hoàn tất'); await healthy(p, { page: 'Bệnh nhân', h1: 'Bệnh nhân' }); }],
 
 // ── NHÓM F – ĐƯỜNG TRÒN VÀ LAU BÀN

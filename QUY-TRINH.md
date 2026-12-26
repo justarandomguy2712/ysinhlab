@@ -40,6 +40,8 @@ Bấm **Kiểm tra thiết bị** rồi làm theo chữ trên màn hình:
 3. Đẩy lên trên, tức là ra xa người.
 4. Kéo xuống dưới, về phía người.
 
+Nếu tay cầm đi tự do trên bàn, hãy làm đủ bốn hướng và **không nhấn N**. Xem số **Dọc Y** khi đẩy lên và kéo xuống. Khi thấy báo đi được hai chiều, nhấn **Space** để lưu. Nếu Y đứng yên suốt cả hai bước, kiểm tra cảm biến và thử lại trên mặt bàn khác.
+
 Nếu tay cầm chỉ trượt được trái – phải, đến bước 3 thì nhấn phím **N**. Trang web sẽ ghi nhận đây là tay cầm một chiều.
 
 | Loại tay cầm | Dùng được bài nào |
@@ -127,6 +129,8 @@ Trước khi bắt đầu mỗi bài hay trò chơi, màn hình luôn yêu cầu
 
 ### Chọn thời gian và đo góc tay khi chơi
 
+Mục **Trò chơi** hiển thị cả Thu hoạch trái cây, Chinh phục vòng tròn và WAITER SIMULATOR. Nếu chưa xác nhận trục Y, chọn **Kiểm tra X và Y**. Khi đã nhận đủ bốn hướng, bấm **Hiệu chỉnh đường tròn** và **Hiệu chỉnh ziczac** lần lượt. Đặt tâm, đo phạm vi thoải mái, đi thử và xác nhận từng dạng để hiện nút **Chơi**.
+
 Bấm **Chơi** để mở bảng chuẩn bị. Kiểm tra tay tập, mức độ và thời lượng. Nếu đổi tay, hãy hiệu chỉnh lại cho tay mới. Với bài hai chiều, có thể giảm kích thước đường đi trong phạm vi đã xác nhận.
 
 - Chọn 30 giây, 1, 2, 3, 5, 10 hoặc 15 phút. Chọn **Tùy chỉnh** để nhập số giây khác. Hết giờ, trò chơi tự hiện kết quả. Một lượt chưa xong vẫn được ghi riêng là lượt dở.
@@ -181,7 +185,7 @@ Cũng cần tay cầm đi được hai chiều.
 |---|---|
 | **Hiệu chỉnh ziczac** | Giữ yên ở tâm, đưa tay bốn hướng như trên, rồi thử đi một đường ziczac ngắn. Trang web đề xuất chiều rộng, chiều cao và số đỉnh, người hướng dẫn xem lại rồi bấm **Xác nhận và lưu** |
 | **Chuyển động theo đường ziczac** | Đi lần lượt qua các điểm đánh số, từ **Bắt đầu** tới **Đích** |
-| **Trò chơi Lau bàn sạch sẽ** | Chọn mức độ và dạng lau, rồi đưa khăn tới điểm bắt đầu |
+| **Trò chơi WAITER SIMULATOR** | Chọn mức độ và dạng lau, rồi đưa khăn tới điểm bắt đầu |
 
 Có 9 kiểu lau. Ba kiểu ziczac đi từ trái sang phải, từ phải sang trái hoặc từ trên xuống. Có thể lau theo hàng ngang, cột dọc, đường chéo, vùng mục tiêu, toàn mặt bàn hoặc lau liên tục.
 
@@ -357,7 +361,7 @@ Cho biết tay đi chéo và đổi hướng có chính xác không.
 | Số lần thay đổi hướng | Số lần tay thật sự đổi từ đi lên sang đi xuống hoặc ngược lại | Gần bằng số đỉnh là đi gọn |
 | Góc thay đổi hướng | Tay bẻ hướng bao nhiêu độ ở mỗi đỉnh | Càng gần góc của đường mẫu càng tốt |
 
-### Trò chơi Lau bàn sạch sẽ
+### Trò chơi WAITER SIMULATOR
 
 Có đủ các con số của bài ziczac ở trên, thêm mấy con số riêng:
 
@@ -371,7 +375,7 @@ Có đủ các con số của bài ziczac ở trên, thêm mấy con số riêng
 
 Bàn sạch và đi đúng đường là hai chuyện khác nhau. Lau lung tung thật lâu thì bàn vẫn sạch, nhưng tỷ lệ bám đúng quỹ đạo sẽ thấp. Muốn biết tay điều khiển có tốt không thì xem tỷ lệ bám đúng quỹ đạo và sai lệch quỹ đạo.
 
-Các buổi tập cũ có thể còn trò chơi **Hành trình ziczac**. Trò này đã được thay bằng Lau bàn sạch sẽ, kết quả cũ vẫn xem được bình thường.
+Các buổi tập cũ có thể còn trò chơi **Hành trình ziczac**. Trò này đã được thay bằng WAITER SIMULATOR, kết quả cũ vẫn xem được bình thường.
 
 ### Góc tay và số đo khi chơi
 

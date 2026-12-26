@@ -1,4 +1,4 @@
-// Trò chơi Lau bàn sạch sẽ: khăn lau đi theo tay trên mặt bàn, bám đường ziczac và lau sạch vết bẩn dọc đường.
+// Trò chơi WAITER SIMULATOR: khăn lau đi theo tay trên mặt bàn, bám đường ziczac và lau sạch vết bẩn dọc đường.
 //   – Hình ảnh vẽ hoàn toàn bằng Canvas, nhìn từ trên xuống, không tải thêm tệp ảnh nào.
 //   – Vết bẩn mờ dần theo đúng mặt nạ dùng để tính phần trăm, nên nhìn thấy sạch ở đâu thì số liệu tính sạch ở đó.
 //   – Phần trăm sạch và độ bám đường là hai chỉ số riêng, không thay thế cho nhau.

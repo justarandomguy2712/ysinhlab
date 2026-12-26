@@ -77,7 +77,7 @@ Một buổi tập đi qua 8 bước: thiết bị, tư thế, tâm chuột, ph�
 
 ### Tay cầm một chiều và hai chiều
 
-Bước **Kiểm tra thiết bị** cho người dùng đẩy sang phải, sang trái, lên và xuống. Tay cầm chỉ trượt trái – phải thì người dùng nhấn N ở bước đẩy lên.
+Bước **Kiểm tra thiết bị** cho người dùng đẩy sang phải, sang trái, lên và xuống. Tay cầm chỉ trượt trái – phải thì người dùng nhấn N ở bước đẩy lên. Khi thử trục Y, hệ thống bỏ phần trượt ngang còn dư và đo chiều kéo về từ điểm đẩy xa nhất. Biểu đồ đổi sang trục dọc ở bước đẩy lên. Trang Trò chơi hiện cả ba trò, chỉ mở nút chơi hai chiều sau khi xác nhận cả hai trục và hiệu chỉnh riêng từng dạng theo hệ số thước hiện tại. WAITER SIMULATOR giữ mã `wipeGame` để đọc lại lịch sử.
 
 | Loại | Dùng được | Ghi chú |
 |---|---|---|
@@ -130,7 +130,7 @@ Góc quét được cộng dồn liên tục qua mốc ±180°, ví dụ 179° s
 | Đường tròn | Đo góc quét bằng chuột | Góc lớn nhất, nhỏ nhất, tổng góc quét, sai lệch so với mục tiêu | `activities2d.js` |
 | Đường tròn | Trò chơi Chinh phục vòng tròn | Điểm, ngôi sao, số vòng | `activities2d.js` |
 | Ziczac | Chuyển động theo đường ziczac | Số điểm đúng thứ tự, số lần và góc đổi hướng, sai lệch | `activities2d.js` |
-| Ziczac | Trò chơi Lau bàn sạch sẽ | Điểm, phần trăm sạch, tỷ lệ bám đường, số lần và góc đổi hướng | `wipe-game.js`, `wipe.js` |
+| Ziczac | Trò chơi WAITER SIMULATOR | Điểm, phần trăm sạch, tỷ lệ bám đường, số lần và góc đổi hướng | `wipe-game.js`, `wipe.js` |
 | Webcam | Góc khuỷu tay | Góc lớn nhất, nhỏ nhất, biên độ | `elbow.js` |
 
 Bài đường tròn và ziczac cần **hiệu chỉnh riêng** trong `calib2d.js`: giữ yên ở tâm, đo phạm vi trái, phải, lên, xuống, thử vẽ vòng tròn theo hai chiều hoặc thử một đường ziczac ngắn. Hệ thống đề xuất kích thước, người hướng dẫn xác nhận. Kích thước không được vượt phạm vi đã đo. Ba mức trò chơi chỉ đổi độ rộng đường dẫn, cỡ khăn, số ngôi sao hoặc vết bẩn, số lần đổi hướng và số vòng.
@@ -296,7 +296,7 @@ CSV chỉ số có thêm dạng bài, thời điểm chơi, số lượt và mã
 | `activities.js` | Ba bài trái – phải và trò chơi Thu hoạch trái cây |
 | `activities2d.js` | Bài đường tròn, ziczac, đo góc quét, trò chơi Chinh phục vòng tròn và các mức độ của trò chơi hai chiều |
 | `wipe.js` | Lõi của trò chơi lau bàn: rải vết bẩn dọc đường ziczac, mặt nạ và phần trăm sạch |
-| `wipe-game.js` | Trò chơi Lau bàn sạch sẽ: luật chơi, điểm số, vẽ mặt bàn, vết bẩn và khăn |
+| `wipe-game.js` | Trò chơi WAITER SIMULATOR: luật chơi, điểm số, vẽ mặt bàn, vết bẩn và khăn |
 | `metrics.js` | Chỉ số của các bài trái – phải, tên và đơn vị hiển thị của mọi chỉ số |
 | `geometry.js` | Toán hai chiều: góc, góc quét qua ±180°, khoảng cách tới đoạn thẳng, đường ziczac mẫu, tỷ lệ vẽ trên màn hình, chỉ số bài đường tròn, ziczac, góc quét, góc khuỷu |
 

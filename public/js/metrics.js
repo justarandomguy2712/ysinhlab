@@ -54,7 +54,7 @@ export function gameMetrics(samples, items) {
 export const TYPE = {
   rom: 'Phạm vi vận động (ROM)', speed: 'Tốc độ vận động', control: 'Kiểm soát vận động', game: 'Trò chơi Thu hoạch trái cây',
   circle: 'Chuyển động theo đường tròn', circleGame: 'Trò chơi Chinh phục vòng tròn', sweep: 'Đo góc quét bằng chuột',
-  zigzag: 'Chuyển động theo đường ziczac', zigzagGame: 'Trò chơi Hành trình ziczac', wipeGame: 'Trò chơi Lau bàn sạch sẽ', elbow: 'Góc khuỷu tay ước lượng bằng webcam',
+  zigzag: 'Chuyển động theo đường ziczac', zigzagGame: 'Trò chơi Hành trình ziczac', wipeGame: 'Trò chơi WAITER SIMULATOR', elbow: 'Góc khuỷu tay ước lượng bằng webcam',
 };
 /** Bài thuộc nhóm nào: trái – phải, đường tròn, ziczac hay góc khuỷu tay. zigzagGame là trò chơi cũ, giữ lại để xem kết quả đã lưu. */
 export const GROUP = { rom: 'lr', speed: 'lr', control: 'lr', game: 'lr', circle: 'circle', circleGame: 'circle', sweep: 'circle', zigzag: 'zigzag', zigzagGame: 'zigzag', wipeGame: 'zigzag', elbow: 'elbow' };

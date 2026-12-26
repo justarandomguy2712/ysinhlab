@@ -1,4 +1,4 @@
-// Lõi của trò chơi Lau bàn sạch sẽ: rải vết bẩn dọc đường ziczac và tính phần đã lau.
+// Lõi của trò chơi WAITER SIMULATOR: rải vết bẩn dọc đường ziczac và tính phần đã lau.
 // Thuần toán học, không vẽ gì nên kiểm thử được bằng Node. Phần hình ảnh nằm ở wipe-game.js.
 // Vị trí và bán kính dùng cùng đơn vị với bài tập, tức là cm hoặc count. Diện tích đếm bằng ô của mặt nạ, không phải cm².
 import { dist } from './geometry.js';
