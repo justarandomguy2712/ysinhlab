@@ -4,6 +4,9 @@
 // Nếu đã kiểm tra tư thế bằng camera và bác sĩ bật theo dõi, webcam chạy song song ở cột bên phải.
 // Vòng nhận diện tư thế tách riêng (posture.js), không chạm vào vòng đọc chuột và thời gian đo.
 import { html, mount, $, Stage, SIM_KEYS, toast } from './ui.js';
+import { armCamera } from './arm-camera.js';
+import { gameOptions, bindOptions } from './game-options.js';
+import { rounds } from './rounds.js';
 import { ST } from './lifecycle.js';
 import { db } from './store.js';
 import { motion } from './motion.js';
@@ -43,6 +46,13 @@ export function runActivity(def, onExit) {
   // Theo dõi tư thế
   const P = S.posture, thr = thrOf(S.patient.plan), canWatch = P?.method === 'camera' && !!P.ref && !!thr.monitor;
   let watch = canWatch, camView = 'full', log = null, pwarn = '', pstate = 0, items = [], camNote = '';
+  let options, readOptions, started, ended, peak, series, lastStat, lastSample, sampleStep, positionStep, angles, speedAt, speedPath;
+  const arm=armCamera(st,ses.arm,()=>state==='run',()=>t,()=>{
+    watch=false; cam.stop(); st.side(false);
+    const w=$('#w',st.el); if(w) w.checked=false;
+  },v=>{
+    if(t-lastSample>=(sampleStep>.1?sampleStep:.001)) recordSample(v);
+  });
   const side = () => {
     cam.park(); // trước khi vẽ lại cột, đưa video về khung ẩn để không bị dừng
     const el = st.side(watch && camView !== 'hidden'); if (!el) return;
@@ -54,7 +64,7 @@ export function runActivity(def, onExit) {
     paintSide();
   };
   const paintSide = () => {
-    const el = st.sideEl; if (!el) return;
+    const el = st.sideEl; if (!el || !watch || !$('#ps',el)) return;
     if (!cam.on) pstate = 0; // camera đã tắt thì không giữ lại nhãn đạt hay lệch của lần nhận diện cuối
     const ps = $('#ps', el); ps.className = 'pstate ' + STATE[pstate][0]; ps.lastElementChild.textContent = camNote || cam.msg || cam.why || STATE[pstate][1];
     const s = log?.summary();
@@ -77,54 +87,92 @@ export function runActivity(def, onExit) {
     if (!watch || cam.on) return;
     camNote = '';
     // Màn hình đã đóng thì không đụng tới camera nữa, vì lúc này camera có thể đang phục vụ trang khác.
-    cam.start().then(() => { if (st.closed) return; if (!watch) return cam.stop(); camNote = ''; side(); }, (e) => { if (st.closed) return; watch = false; st.side(null); st.alert(''); toast('Không bật được camera. Bài tập vẫn chạy, chỉ không theo dõi tư thế.'); console.warn(e.message); });
+    cam.start().then(() => { if (st.closed) return; if (!watch || state==='done') return; camNote = ''; side(); }, (e) => { if (st.closed) return; watch = false; st.side(null); st.alert(''); toast('Không bật được camera. Bài tập vẫn chạy, chỉ không theo dõi tư thế.'); console.warn(e.message); });
   };
   st.listen(cam, 'pose', onPose); st.listen(cam, 'change', paintSide);
   st.onclose = () => { cam.stop(); onExit?.(saved); };
 
-  const reset = () => { saved = false; saving = null; ctx.pauses = 0; t = 0; seg = -1; samples = []; ctx.events = []; kin.path = kin.speed = 0; last = null; log = watch ? new PostureLog(P.ref, thr) : null; pwarn = ''; game = def.create(ctx); };
+  const reset = () => {
+    arm.stop(); options=started=ended=angles=null;peak=0;series=[];lastStat=lastSample=-1;sampleStep=.1;positionStep=.0125;
+    ctx.plan=S.patient.plan;ctx.level=def.level;
+    saved = false; saving = null; ctx.pauses = 0; t = 0; seg = -1; samples = []; ctx.events = []; kin.path = kin.speed = 0; last = null; log = watch ? new PostureLog(P.ref, thr) : null; pwarn = ''; game = def.create(ctx); };
   const connect = async () => {
+    if(play && state==='idle'){
+      options=readOptions(); if(!options) return;
+      arm.validate();
+      if(!watch) log=null;
+      ctx.level=options.level;
+      ctx.plan={...S.patient.plan,gameSeconds:options.settings.seconds || Infinity};
+      ctx.config=options.settings;
+      game=two?rounds(def,ctx,options,()=>samples):def.create(ctx);
+    }
     if (motion.source !== ses.source) throw new Error('Nguồn tín hiệu đã đổi so với lúc hiệu chỉnh. Hãy hiệu chỉnh lại trước khi tập.');
     if (two) {
       if (!motion.two) throw new Error('Thiết bị hiện tại chỉ đi một chiều nên không làm được bài này.');
       const sc = scale2();
       if (sc.unit !== cal2.unit || (sc.cm && (sc.kx !== cal2.kx || sc.ky !== cal2.ky))) throw new Error('Điều kiện đo đã thay đổi so với lúc hiệu chỉnh. Hãy hiệu chỉnh lại trước khi tập.');
       motion.setDeadZone(cal2.deadZoneCounts); motion.setScale2(KX, KY); await motion.connect();
+      if(unit==='cm' && !scale2().cm){
+        motion.disconnect(); throw Error('Không còn tín hiệu chuột thô hợp lệ. Kiểm tra thiết bị và hiệu chỉnh lại.');
+      }
     } else {
       motion.setDeadZone(cal.deadZoneCounts); await motion.connect();
       const now = motion.scaleStatus().k;
       if ((now || null) !== (cal.k || null)) { motion.disconnect(); throw new Error('Điều kiện đo đã thay đổi (thước đo, mức thu phóng hoặc chế độ đọc chuột). Hãy hiệu chỉnh lại trước khi tập.'); }
     }
+    if(state==='idle') arm.begin();
     st.unpanel(); gate();
   };
-  const runKeys = (k) => st.keys([...(motion.source === 'simulated' ? [SIM_KEYS] : []), ...k, ...(watch ? [['C', 'camera']] : []), ['Esc', 'dừng ngay']]);
+  const runKeys = (k) => st.keys([...(motion.source === 'simulated' ? [SIM_KEYS] : []), ...k, ...(watch || arm.enabled ? [['C', 'camera']] : []), ['Esc', 'dừng ngay']]);
   const gate = (msg) => {
     to('gate'); log?.gap(); last = null;
     st.alert(msg || (watch && pstate === 2 ? 'Tư thế đang lệch so với tham chiếu. Hãy ngồi lại như lúc kiểm tra tư thế.' : ''));
     st.say('Đưa tay cầm về vị trí trung tâm tự nhiên, rồi nhấn Space', two ? 'Giữ yên 3 giây. Con trỏ ảo sẽ được đặt về chính giữa khu vực bài tập, mốc (0, 0).' : 'Giữ yên 3 giây. Con trỏ ảo sẽ được đặt về giữa khu vực chơi, mốc 0.'); runKeys([['Space', 'xác nhận']]);
   };
-  const extra = (h = '') => html`${h}<div class="row"><button class="btn plain sm" data-b="fs">Toàn màn hình</button>${canWatch && html`<label class="c small" style="align-items:center"><input type="checkbox" id="w" ${watch && 'checked'}><span>Theo dõi tư thế bằng camera trong bài này</span></label>`}</div>`;
-  const bindExtra = (p) => { const w = $('#w', p); if (w) w.onchange = () => { watch = w.checked; if (watch) { log ??= new PostureLog(P.ref, thr); startCam(); side(); } else { cam.stop(); st.side(null); pwarn = ''; } }; };
+  const extra = (h = '') => html`${h}<div class="row"><button class="btn plain sm" data-b="fs">Toàn màn hình</button>${canWatch && !arm.enabled && html`<label class="c small" style="align-items:center"><input type="checkbox" id="w" ${watch && 'checked'}><span>Theo dõi tư thế bằng camera trong bài này</span></label>`}</div>`;
+  const bindExtra = (p) => { const w = $('#w', p); if (w) w.onchange = () => { watch = w.checked;
+    if(watch && arm.enabled){arm.stop(); $('#overhead',p).checked=false; $('#armSetup',p).hidden=true;}
+    if (watch) { log ??= new PostureLog(P.ref, thr); startCam(); side(); } else { cam.stop(); st.side(null); pwarn = ''; } }; };
   // Có dữ liệu đáng lưu không: đã đo ít nhất một giây và đã xong ít nhất một lượt, một mục tiêu hoặc một đoạn đường.
-  const worth = () => ctx.events.length > 0 && t >= 1 && samples.length > 10;
+  const worth = () => (ctx.events.length > 0 || game?.meaningful) && t >= 1 && samples.length > 10;
   const recal = () => { if (st.busy) st.set(ST.CANCELLED); st.close(); if (two) calibrate2D(def.group, () => onExit?.(false)); else location.hash = '#/p/calib'; };
   const again = play ? 'Chơi lại' : 'Làm lại từ đầu';
   /** Tạm dừng: nhả chuột, ngừng tính giờ, giữ nguyên dữ liệu. Mọi cách ngắt giữa chừng đều đi qua đây. */
   const hold = (why) => {
     if (!['gate', 'still', 'count', 'run'].includes(state)) return;
-    if (state === 'run') { game.halt?.(t); ctx.pauses++; }
+    if (state === 'run') { if(play && t>lastSample+.001) recordSample(); game.halt?.(t); arm.gap(); ctx.pauses++; }
     to('paused'); st.alert(''); log?.gap(); st.say('Đã tạm dừng', 'Thời gian nghỉ không tính vào bài.'); st.keys([]);
     bindExtra(st.panel(html`<h2>Đã tạm dừng</h2><p>${why} Nghỉ bao lâu tùy thích. Khi tiếp tục, bạn sẽ đưa tay cầm về giữa để lấy lại mốc, vì trong lúc nghỉ hệ thống không theo dõi tay cầm.</p>
       <div class="row"><button class="btn p" data-b="go">Tiếp tục</button><button class="btn" data-b="again">${again}</button><button class="btn" data-b="re">Hiệu chỉnh lại</button></div>
       <div class="row">${worth() && html`<button class="btn" data-b="end">Kết thúc và lưu</button>`}<button class="btn stop" data-b="x">Kết thúc, không lưu</button></div>${extra()}`, {
-      go: connect, again: () => idle(), re: recal, end: () => finish(false), x: () => { st.set(ST.CANCELLED); st.close(); }, fs: () => st.fullscreen() }));
+      go: connect, again: () => idle(), re: recal, end: () => finish(play && options?.settings.seconds===0), x: () => { st.set(ST.CANCELLED); st.close(); }, fs: () => st.fullscreen() }));
   };
+  // Ghi cùng mốc thời gian với chuột. Chỉ gắn góc vào chính lần camera nhận diện.
+  function recordSample(v){
+    const q=n=>n==null?null:+n.toFixed(3);
+    series.push([q(t),q(kin.path),q(kin.speed),q(v?.upper),q(v?.elbow),q(v?.rate),q(v?.reach),seg]);
+    lastSample=t;
+  }
   /** Lưu kết quả đúng một lần cho mỗi lượt làm, dù nút được bấm bao nhiêu lần. */
   const save = (complete) => {
     if (saving) return saving;
-    const m = def.metrics(samples, ctx.events, ctx), score = game.score ?? null, ps = log && log.summary().total > 0 ? log.summary() : null;
-    const body = { type: def.type, duration: Math.round(t * 10) / 10, complete, pauses: ctx.pauses, level: def.level ?? null, score, unit, metrics: m, samples, posture: ps && P.save ? { summary: ps, series: log.series } : null,
-      ...(two && { format: 'xy', dims: 2, config: ctx.config, scale: { kx: cal2.kx, ky: cal2.ky } }) };
+    const data=play && two ? game.results(t) : null;
+    const m = data?.m ?? def.metrics(samples, ctx.events, ctx), score = game.score ?? null, ps = log && log.summary().total > 0 ? log.summary() : null;
+    if(play){
+      if(series.at(-1)?.[0]!==+t.toFixed(3)) recordSample();
+      angles ??= arm.summary(t);
+      Object.assign(m,{rounds:two?game.count:ctx.events.length, time:+t.toFixed(3),path:+kin.path.toFixed(3),avgSpeed:t?+(kin.path/t).toFixed(3):null,peakSpeed:+peak.toFixed(3),pauses:ctx.pauses});
+      if(arm.consent && angles) Object.assign(m,angles);
+      ended ??=new Date().toISOString();
+    }
+    const fruitRows=play && !two ? ctx.events.map((e,i)=>({
+      index:i+1,done:true,duration:+(e.t1-e.t0).toFixed(3),score:e.pts,hit:+e.hit,
+      path:+e.path.toFixed(3),avgSpeed:+(e.path/(e.t1-e.t0)).toFixed(3)
+    })) : null;
+    if(angles && arm.consent) ctx.config.reference=arm.reference;
+    const body = { type: def.type, duration: Math.round(t * 10) / 10, complete, pauses: ctx.pauses, level: ctx.level ?? null, score, unit, metrics: m, samples, posture: ps && P.save ? { summary: ps, series: log.series } : null,
+      ...(two && { format: 'xy', dims: 2, config: ctx.config, scale: { kx: cal2.kx, ky: cal2.ky } }),
+      ...(play && {started,ended,config:ctx.config,series,rounds:data?.rows ?? fruitRows}) };
     saving = db.addActivity(ses.id, body).then(() => {
       saved = true; if (complete) ses.done[def.type] = (ses.done[def.type] || 0) + 1; // chỉ bài làm trọn mới được tính là đã làm
       ses.last = { ...ses.last, [def.type]: { m: Object.fromEntries((BRIEF[def.type] || []).map((x) => [x, m[x]])), unit, score, complete } }; saveSession();
@@ -136,8 +184,9 @@ export function runActivity(def, onExit) {
     if (state === 'run') game.halt?.(t);
     state = 'done'; st.set(complete ? ST.COMPLETED : ST.CANCELLED); motion.disconnect(); st.alert(''); st.say(complete ? 'Đã hoàn thành' : 'Đã kết thúc sớm'); st.keys([]); if (complete) st.progress(1); st.stat(hud());
     const show = ({ m, score, ps }, err) => {
+      if(st.closed) return;
       if (def.wide) st.el.classList.add('review'); // quỹ đạo vừa làm vẫn hiện to bên cạnh bảng kết quả
-      st.panel(html`<h2>${complete ? 'Hoàn thành!' : 'Bài chưa hoàn thành'}</h2>${!complete && html`<p>Phần đã làm được ghi là chưa hoàn thành và không tính là đã làm xong bài.</p>`}${metricTiles(def.type, m, unit, score, BRIEF[def.type])}${BRIEF[def.type] && html`<p class="muted small">Các thông số chi tiết có trong báo cáo buổi tập.</p>`}
+      st.panel(html`<h2>${complete ? 'Hoàn thành!' : 'Bài chưa hoàn thành'}</h2>${!complete && html`<p>Phần đã làm được ghi là chưa hoàn thành và không tính là đã làm xong bài.</p>`}${metricTiles(def.type, play?{...m,...angles}:m, unit, score, play?SHOW[def.type].filter(k=>k in m || (angles && k in angles)):BRIEF[def.type])}${BRIEF[def.type] && html`<p class="muted small">Các thông số chi tiết có trong báo cáo buổi tập.</p>`}
       ${ps && html`<h3>Tư thế trong bài</h3>${postureTiles(ps)}`}
       ${unit !== 'cm' && html`<div class="note warn">Chưa có hiệu chuẩn thước đo hợp lệ${two ? ' cho cả hai trục' : ''} nên khoảng cách và tốc độ tính bằng count, không phải cm.</div>`}
       ${ses.source === 'simulated' && html`<div class="note warn">Đây là dữ liệu mô phỏng, không phải kết quả đo trên bệnh nhân.</div>`}
@@ -146,15 +195,30 @@ export function runActivity(def, onExit) {
       retry: () => put(), next: () => { st.close(); location.hash = def.next.hash; }, again: () => idle(), re: recal, x: () => st.close() });
     };
     const put = () => { const p = save(complete), r = p.result; return p.then(() => show(r), (e) => show(r, e.message)); };
-    put();
+    put(); cam.stop(); st.side(false);
   };
   const idle = () => {
     st.el.classList.remove('review'); to('idle'); reset(); st.progress(0); st.stat(''); st.say(''); st.keys([]); st.alert('');
-    bindExtra(st.panel(html`<h2>${def.title}</h2>${def.intro}<div class="note">Dừng ngay nếu thấy đau, chóng mặt hoặc quá mỏi. Nhấn <kbd>Esc</kbd> hoặc bấm nút chuột bất cứ lúc nào để tạm dừng.</div>
+    bindExtra(st.panel(html`<h2>${def.title}</h2>${play ? gameOptions(def,ctx,ses) : def.intro}<div class="note">Dừng ngay nếu thấy đau, chóng mặt hoặc quá mỏi. Nhấn <kbd>Esc</kbd> hoặc bấm nút chuột bất cứ lúc nào để tạm dừng.</div>
       ${canWatch && html`<p class="muted small">Webcam theo dõi tư thế ở cột bên phải. Lệch nhẹ trong thời gian ngắn không làm dừng bài; lệch liên tục quá ${thr.warnAfter} giây sẽ có nhắc nhở nhẹ${thr.pauseAfter ? `, quá ${thr.pauseAfter} giây bài tập tạm dừng` : ''}. Máy chạy chậm thì có thể bỏ chọn theo dõi.</p>`}
       <div class="row"><button class="btn p xl" data-b="go">Bắt đầu</button>${two && html`<button class="btn" data-b="re">Hiệu chỉnh lại</button>`}<button class="btn plain" data-b="x">Quay về</button></div>${extra()}`, { go: connect, re: recal, x: () => st.close(), fs: () => st.fullscreen() }));
+    if(play){
+      readOptions=bindOptions(st,ctx,ses,hand=>{S.nextArm=hand;st.close();location.hash='#/p/calib';});
+      arm.bind(st.panelEl);
+    }
+    if(watch){startCam();side();}
   };
-  const hud = () => html`${game.stat(t)}${def.type === 'game' && html`<span><small>Quãng đường</small>${fmt(kin.path, d)} ${unit}</span><span><small>Tốc độ</small>${fmt(kin.speed, d)} ${unit}/s</span>`}${watch && html`<span><small>Tư thế</small>${['—', 'Đạt', 'Cần chỉnh'][pstate]}</span>`}${!def.wide && html`<span><small>Hiệu chỉnh</small>${two ? 'Tâm (0, 0) ✓' : 'Tâm 0 ✓'}</span>`}`;
+  const hud = () => html`${game.stat(t)}
+    ${play && html`
+      <span><small>Thời gian</small>${Math.floor(t)} giây</span>
+      ${two && options?.settings.seconds>0 && html`<span><small>Còn lại</small>${Math.ceil(options.settings.seconds-t)} giây</span>`}
+      ${!two && html`<span><small>Đã xong</small>${ctx.events.length} lượt</span>`}
+      <span><small>Quãng đường</small>${fmt(kin.path,d)} ${unit}</span>
+      <span><small>Tốc độ</small>${fmt(kin.speed,d)} ${unit}/s</span>
+      <span><small>Trung bình</small>${t?fmt(kin.path/t,d):'--'} ${unit}/s</span>
+      <span><small>Cao nhất</small>${fmt(peak,d)} ${unit}/s</span>`}
+    ${watch && html`<span><small>Tư thế</small>${['—','Đạt','Cần chỉnh'][pstate]}</span>`}
+    ${!play && !def.wide && html`<span><small>Hiệu chỉnh</small>${two?'Tâm (0, 0) ✓':'Tâm 0 ✓'}</span>`}`;
 
   st.on({
     ok: () => {
@@ -163,7 +227,7 @@ export function runActivity(def, onExit) {
       else if (state === 'run' || state === 'count') hold('Bạn vừa nhấn phím tạm dừng.');
     },
     hold, esc: () => hold('Bạn vừa nhấn Esc.'), lost: () => hold('Chuột đã được nhả hoặc mất kết nối.'),
-    c: () => { if (!watch) return; camView = { full: 'mini', mini: 'hidden', hidden: 'full' }[camView]; side(); },
+    c: () => { if(arm.enabled && state!=='idle' && state!=='done') return arm.cycle(); if (!watch) return; camView = { full: 'mini', mini: 'hidden', hidden: 'full' }[camView]; side(); },
     unsaved: () => state === 'done' && !saved,
     keep: () => state === 'done' ? 'Kết quả của bài này chưa lưu được vào máy.' : worth() ? 'Phần đã làm sẽ được lưu và ghi là chưa hoàn thành.' : 'Chưa có dữ liệu nào đủ để lưu.',
     leave: async () => {
@@ -173,7 +237,9 @@ export function runActivity(def, onExit) {
     },
   });
   st.listen(motion, 'frame', (e) => {
-    const { now, dt } = e.detail;
+    let { now, dt } = e.detail;
+    if(unit==='cm' && state!=='idle' && motion.source==='device' && Math.abs(motion.scale.dpr-devicePixelRatio)>.01)
+      return hold('Mức thu phóng đã thay đổi. Đặt lại mức cũ trước khi tiếp tục.');
     if (state === 'still') {
       // Giữ yên 3 giây để kiểm tra độ ổn định, độ rung và nhiễu trước khi lấy mốc.
       const s = (now - mark) / 1000, r = motion.rawVec(); buf.push(two ? [s, r.x, r.y] : [s, motion.raw]);
@@ -186,24 +252,47 @@ export function runActivity(def, onExit) {
       }
     } else if (state === 'count') {
       const left = 3 - (now - mark) / 1000; st.say(`Đã đặt tâm. Bắt đầu sau ${Math.max(1, Math.ceil(left))}…`);
-      if (left <= 0) { to('run'); mark = now; seg++; last = null; lastEv = motion.evPath; runKeys(def.keys ?? [['Space', 'tạm dừng']]); game.resume(t); }
+      if (left <= 0) { to('run'); mark = now; seg++; last = null; lastEv = two?motion.evPath:motion.pathX/k; started??=new Date().toISOString(); arm.gap(); kin.speed=0; speedAt=t; speedPath=kin.path; runKeys(def.keys ?? [['Space', 'tạm dừng']]); game.resume(t); }
     } else if (state === 'run') {
       if (dt > 0.5) return hold('Trình duyệt bị khựng nên dữ liệu lúc đó không đáng tin cậy. Lượt đang làm sẽ được làm lại.');
+      const limit=options?.settings.seconds;
+      if(limit) dt=Math.min(dt,limit-t);
       t += dt;
+      if(play){
+        const current=two?motion.evPath:motion.pathX/k;
+        const ds=current-lastEv;lastEv=current;kin.path+=ds;
+        // Đo trên cửa sổ ngắn để giảm ảnh hưởng của tần số vẽ và rung từng sự kiện.
+        if(t-speedAt>=.1 || (limit && t>=limit && t-speedAt>=.025)){
+          kin.speed=(kin.path-speedPath)/(t-speedAt);
+          peak=Math.max(peak,kin.speed);
+          speedAt=t; speedPath=kin.path;
+        }
+        if(samples.length>=75000){
+          // Khi chơi tự do lâu, giảm mật độ mẫu lưu. Quãng đường vẫn cộng theo từng sự kiện.
+          samples=samples.filter((_,i)=>i%2===0);
+          game.compact?.();positionStep*=2;
+        }
+        if(t-lastSample>=(arm.recording?Math.max(.45,sampleStep):sampleStep) || limit && t>=limit){
+          recordSample();
+        }
+        if(series.length>=10000){series=series.filter((_,i)=>i%2===0);sampleStep*=2;}
+      }
       if (two) {
         // Quãng đường cộng theo từng sự kiện chuột ở motion.js, ở đây chỉ lấy phần tăng thêm trong lúc đo.
-        const p = motion.vec(), dS = motion.evPath - lastEv; lastEv = motion.evPath; kin.path += dS; kin.speed += (dS / Math.max(dt, 1e-3) - kin.speed) * Math.min(1, dt / 0.25);
-        if (!samples.length || t - samples.at(-1)[0] >= 0.0125 || samples.at(-1)[3] !== seg) samples.push([Math.round(t * 1e3) / 1e3, Math.round(p.x * 1e3) / 1e3, Math.round(p.y * 1e3) / 1e3, seg]);
+        const p = motion.vec(); if(!play){ const dS = motion.evPath - lastEv; lastEv = motion.evPath; kin.path += dS; kin.speed += (dS / Math.max(dt, 1e-3) - kin.speed) * Math.min(1, dt / 0.25); }
+        if (!samples.length || t - samples.at(-1)[0] >= positionStep || samples.at(-1)[3] !== seg) samples.push([Math.round(t * 1e3) / 1e3, Math.round(p.x * 1e3) / 1e3, Math.round(p.y * 1e3) / 1e3, seg]);
         game.frame(t, dt, p); if (state !== 'run') return;
       } else {
       const pos = motion.pos / k, raw = motion.raw / k;
-      if (last != null) { const dp = Math.abs(pos - last); kin.path += dp; kin.speed += (dp / Math.max(dt, 1e-3) - kin.speed) * Math.min(1, dt / 0.25); }
+      if (!play && last != null) { const dp = Math.abs(pos - last); kin.path += dp; kin.speed += (dp / Math.max(dt, 1e-3) - kin.speed) * Math.min(1, dt / 0.25); }
       last = pos;
       // Màn hình 120–240 Hz: giới hạn ~80 mẫu/giây cho gọn dữ liệu. Lưu cả vị trí sau vùng chết và vị trí thô.
-      if (!samples.length || t - samples.at(-1)[0] >= 0.0125 || samples.at(-1)[2] !== seg) samples.push([Math.round(t * 1e3) / 1e3, Math.round(pos * 1e3) / 1e3, seg, Math.round(raw * 1e3) / 1e3]);
+      if (!samples.length || t - samples.at(-1)[0] >= positionStep || samples.at(-1)[2] !== seg) samples.push([Math.round(t * 1e3) / 1e3, Math.round(pos * 1e3) / 1e3, seg, Math.round(raw * 1e3) / 1e3]);
       game.frame(t, dt, pos); if (state !== 'run') return;
       }
-      st.progress(game.progress(t)); st.stat(hud());
+      if(limit && t>=limit) return finish(true);
+      st.progress(limit?t/limit:game.progress(t));
+      if(!play || t-lastStat>=.09){st.stat(hud());lastStat=t;}
       st.alert(now - Math.max(motion.lastSignal, mark) > 8000 ? 'Không nhận tín hiệu từ tay cầm. Kiểm tra cáp USB nếu tay vẫn đang di chuyển.' : pwarn);
     }
   });
@@ -222,5 +311,4 @@ export function runActivity(def, onExit) {
     }
   };
   idle(); st.loop(paint);
-  if (watch) { startCam(); side(); }
 }

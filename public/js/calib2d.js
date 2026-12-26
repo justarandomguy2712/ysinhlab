@@ -53,7 +53,7 @@ export function calibrate2D(kind, onDone) {
       <div class="row">${!lim && html`<button class="btn p xl" data-b="go">Bắt đầu hiệu chỉnh</button>`}<button class="btn plain" data-b="x">Đóng</button></div>`, {
       go: begin, x: () => st.close() });
   };
-  const unstable = () => { phase = ''; st.panel(html`<h2>Tín hiệu chưa ổn định</h2><p>${res.continuous ? 'Chuột vẫn phát sinh chuyển động dù tay cầm đứng yên.' : 'Tay cầm bị xê dịch trong lúc đo.'} Dao động lớn nhất trên hai trục là ${fmt(res.p2p, 0)} count, mức cho phép là ${fmt(res.limit, 0)} count.</p>
+  const unstable = () => { phase = ''; st.panel(html`<h2>Tín hiệu chưa ổn định</h2><p>${res.continuous ? 'Chuột vẫn phát sinh chuyển động dù tay cầm đứng yên.' : 'Tay cầm bị xê dịch trong lúc đo.'} ${sc.cm ? 'Hãy giữ tay cầm yên trong vùng lọc rung.' : `Dao động lớn nhất trên hai trục là ${fmt(res.p2p, 0)} count, mức cho phép là ${fmt(res.limit, 0)} count.`}</p>
     <p class="muted">Kiểm tra đế có bị rung, mắt đọc chuột có sạch và bề mặt trượt có bóng quá không. Rung tại chỗ không được tính là chuyển động của bệnh nhân.</p><div class="row"><button class="btn p" data-b="go">Đo lại độ ổn định</button><button class="btn plain" data-b="x">Đóng</button></div>`, { go: begin, x: () => { st.set(ST.CANCELLED); st.close(); } }); st.set(ST.PAUSED); };
 
   const startTest = () => {
@@ -94,7 +94,7 @@ export function calibrate2D(kind, onDone) {
     }
     const p = st.panel(html`<h2>Kết quả hiệu chỉnh ${NAME[kind]}</h2>
       <div class="tiles"><div><b>${show(ext.L)}</b><span>Sang trái</span></div><div><b>${show(ext.R)}</b><span>Sang phải</span></div><div><b>${show(ext.U)}</b><span>Lên trên</span></div><div><b>${show(ext.D)}</b><span>Xuống dưới</span></div></div>
-      <table><tr><td>Tâm</td><td>(0, 0) đã đặt</td></tr><tr><td>Độ ổn định khi đứng yên</td><td>${GRADE[res.grade]}</td></tr><tr><td>Vùng lọc rung</td><td>±${fmt(dz, 0)} count</td></tr></table>
+      <table><tr><td>Tâm</td><td>(0, 0) đã đặt</td></tr><tr><td>Độ ổn định khi đứng yên</td><td>${GRADE[res.grade]}</td></tr><tr><td>Vùng lọc rung</td><td>${sc.cm ? `X ±${fmt(dz/sc.kx,2)} cm · Y ±${fmt(dz/sc.ky,2)} cm` : `±${fmt(dz,0)} count`}</td></tr></table>
       ${body}<div class="err"></div>
       <div class="row"><button class="btn p" data-b="ok">Xác nhận và lưu</button><button class="btn" data-b="re">Hiệu chỉnh lại</button><button class="btn plain" data-b="x">Đóng, không lưu</button></div>`, {
       re: () => intro(), x: () => { st.set(ST.CANCELLED); st.close(); },

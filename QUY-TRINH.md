@@ -115,7 +115,7 @@ Không có webcam hoặc người tập không muốn bật thì người hướ
 
 **Bước 5: Chọn bài tập.** Có ba dạng chuyển động, xem chi tiết ở phần 4. Làm dạng nào trước cũng được, không bắt buộc làm hết.
 
-**Bước 6: Trò chơi Thu hoạch trái cây.** Di chuyển giỏ sang trái, sang phải để hứng trái cây rơi xuống. Mỗi lượt mặc định kéo dài 60 giây. Bác sĩ có thể đổi thời gian trong kế hoạch tập.
+**Bước 6: Trò chơi Thu hoạch trái cây.** Di chuyển giỏ sang trái, sang phải để hứng trái cây rơi xuống. Mặc định chơi 60 giây. Bác sĩ có thể đổi thời gian trong kế hoạch tập và người hướng dẫn có thể chọn lại trước khi chơi.
 
 **Bước 7: Kết quả.** Bấm **Kết thúc buổi tập**, ghi vài dòng cảm nhận nếu muốn, ví dụ "hôm nay hơi mỏi vai", rồi xem kết quả.
 
@@ -124,6 +124,24 @@ Không có webcam hoặc người tập không muốn bật thì người hướ
 ## 4. Ba dạng bài tập
 
 Trước khi bắt đầu mỗi bài hay trò chơi, màn hình luôn yêu cầu: **đưa tay cầm về giữa, nhấn Space, giữ yên 3 giây**. Trang web kiểm tra tay cầm có bị rung không, đặt con trỏ về chính giữa, hiện dấu tích xanh, đếm ngược 3 giây rồi mới bắt đầu.
+
+### Chọn thời gian và đo góc tay khi chơi
+
+Bấm **Chơi** để mở bảng chuẩn bị. Kiểm tra tay tập, mức độ và thời lượng. Nếu đổi tay, hãy hiệu chỉnh lại cho tay mới. Với bài hai chiều, có thể giảm kích thước đường đi trong phạm vi đã xác nhận.
+
+- Chọn 30 giây, 1, 2, 3, 5, 10 hoặc 15 phút. Chọn **Tùy chỉnh** để nhập số giây khác. Hết giờ, trò chơi tự hiện kết quả. Một lượt chưa xong vẫn được ghi riêng là lượt dở.
+- Chọn **Tự do đến khi kết thúc** nếu chưa muốn đặt thời gian. Khi muốn dừng, bấm **Tạm dừng** rồi **Kết thúc và lưu**. Nút lưu hiện khi đã có ít nhất một sự kiện trong bài, từ 1 giây chơi và hơn 10 mẫu.
+- Với vòng tròn và lau bàn, có thể chọn **Theo số lượt**. Nếu chơi theo giờ hoặc tự do, xong một lượt sẽ sang lượt mới. Điểm và quãng đường tiếp tục cộng. Mức độ giữ nguyên.
+- Muốn đo bằng cm, hãy hiệu chuẩn thước ở trang **Thiết bị** trước khi tập. Trò hai chiều cần cả trục ngang và dọc. Nếu thiếu, màn hình hiện count và có đường dẫn tới phần hiệu chuẩn.
+
+**Đo góc trong trò chơi là tùy chọn.** Không cần mở bài đo góc riêng.
+
+1. Ở bước tư thế, chọn camera chính diện để kiểm tra đầu và vai. Nếu chỉ có một camera, làm xong bước này rồi mới chuyển camera lên trên bàn.
+2. Trong bảng chuẩn bị trò chơi, chọn **Đo góc tay từ trên xuống trong trò chơi**. Chọn đúng camera nhìn xuống. Khi đo tay, trang web tạm ngừng theo dõi đầu và vai.
+3. Cố định camera phía trên, hướng gần vuông góc với mặt bàn. Nhìn khung xem trước để bảo đảm thấy cả hai vai, khuỷu, cổ tay, bàn tay và vùng di chuyển. Bật đủ đèn và dọn vật che tay. Webcam trên laptop đặt chính diện chưa cho góc nhìn này.
+4. Đặt tay lên tay cầm ở giữa và giữ yên 3 giây. Nếu chỉ thấy vai bên tập, chỉ chọn mốc một vai khi người hướng dẫn xác nhận bắp tay đang hướng về trước. Chờ dấu tích xanh. Nếu chưa đạt, căn lại và bấm **Mở lại camera và đặt lại mốc**.
+5. Chọn **Đồng ý lưu chỉ số tay cho bác sĩ** nếu muốn xem lại số đo. Nếu bỏ trống, góc chỉ hiện trong lúc chơi và ở bảng kết quả ngay sau đó. Trang web không lưu ảnh hoặc video.
+6. Bấm **Bắt đầu** và đặt tâm chuột như thường lệ. Nhấn **C** để thu nhỏ, ẩn hoặc hiện hình. Khi ẩn hình, trang web vẫn đo góc. Nếu mất tín hiệu, số đo hiện **--**. Kiểm tra ánh sáng, dây cắm và vị trí camera. Có thể bỏ chọn đo góc trước khi chơi để chỉ dùng tay cầm.
 
 ### Dạng 1: Trái – phải
 
@@ -147,9 +165,13 @@ Cần tay cầm đi được hai chiều. Làm theo thứ tự từ trên xuốn
 | **Hiệu chỉnh đường tròn** | Giữ yên ở tâm, đưa tay sang trái, phải, lên, xuống trong mức thoải mái. Sau đó vẽ một vòng theo chiều kim đồng hồ và một vòng ngược chiều. Trang web đề xuất bán kính, người hướng dẫn xem lại rồi bấm **Xác nhận và lưu** |
 | **Chuyển động theo đường tròn** | Đưa con trỏ tới điểm **Bắt đầu** ở đỉnh vòng, rồi đi theo vòng xanh đúng chiều mũi tên cho đủ số vòng. Đoạn đã đi được tô đậm |
 | **Đo góc quét bằng chuột** | Nhập góc mục tiêu, ví dụ 90°. Đặt tay cầm tại tâm quay đã đánh dấu trên bàn, nhấn Space. Đưa tới vị trí bắt đầu, nhấn Space. Quay tay quanh tâm hết mức thoải mái, nhấn Space |
-| **Trò chơi Chinh phục vòng tròn** | Chọn mức Dễ, Trung bình hoặc Khó. Đưa con trỏ đi theo vòng tròn và nhặt các ngôi sao màu vàng theo thứ tự |
+| **Trò chơi Chinh phục vòng tròn** | Chọn mức độ và dạng chơi. Đưa con trỏ tới đỉnh vòng tròn, giữ một chút rồi đi theo hướng dẫn |
 
-Vòng tròn trên màn hình được phóng to gần hết khung để dễ nhìn. Tay không phải với xa hơn: bán kính thật trên mặt bàn vẫn đúng bằng con số đã xác nhận lúc hiệu chỉnh, và được ghi ngay trong lòng vòng tròn.
+Có 8 cách chơi vòng tròn. Có thể quay thuận chiều kim đồng hồ, quay ngược, luân phiên hai chiều, đi nửa vòng rồi trở lại, đi theo cung góc, thay đổi bán kính, thu sao hoặc giữ tốc độ ổn định.
+
+- Với cung góc, chọn 30°, 45°, 60°, 90°, 120° hoặc 180°. Đi theo cung xanh tới điểm vàng. Đây là góc của đường đi trên bàn.
+- Khi đổi bán kính, từng lượt dùng lần lượt 100%, 75% và 50% bán kính đã chọn. Con số trong lòng vòng tròn cho biết bán kính của lượt hiện tại. Phóng to hình không làm thay đổi khoảng cách thật.
+- Khi giữ tốc độ ổn định, người hướng dẫn nhập tốc độ thấp nhất và cao nhất phù hợp với người tập. Màn hình nhắc đi chậm hơn, nhanh hơn hoặc báo tốc độ phù hợp.
 
 ### Dạng 3: Ziczac
 
@@ -159,9 +181,15 @@ Cũng cần tay cầm đi được hai chiều.
 |---|---|
 | **Hiệu chỉnh ziczac** | Giữ yên ở tâm, đưa tay bốn hướng như trên, rồi thử đi một đường ziczac ngắn. Trang web đề xuất chiều rộng, chiều cao và số đỉnh, người hướng dẫn xem lại rồi bấm **Xác nhận và lưu** |
 | **Chuyển động theo đường ziczac** | Đi lần lượt qua các điểm đánh số, từ **Bắt đầu** tới **Đích** |
-| **Trò chơi Lau bàn sạch sẽ** | Chọn mức độ rồi lau bàn theo đường ziczac, xem cách chơi ngay bên dưới |
+| **Trò chơi Lau bàn sạch sẽ** | Chọn mức độ và dạng lau, rồi đưa khăn tới điểm bắt đầu |
 
-**Cách chơi Lau bàn sạch sẽ.** Màn hình là một mặt bàn gỗ nhìn từ trên xuống, có bụi và vết bẩn nằm dọc đường ziczac. Tay cầm đi đâu, chiếc khăn xanh đi đó. Không phải giữ nút chuột và không có đồng hồ đếm ngược.
+Có 9 kiểu lau. Ba kiểu ziczac đi từ trái sang phải, từ phải sang trái hoặc từ trên xuống. Có thể lau theo hàng ngang, cột dọc, đường chéo, vùng mục tiêu, toàn mặt bàn hoặc lau liên tục.
+
+- **Theo vùng mục tiêu** yêu cầu chà sạch từng vùng theo thứ tự.
+- **Toàn mặt bàn** cho phép tự chọn đường đi sau khi đặt khăn ở điểm bắt đầu.
+- **Lau liên tục** thay đổi vị trí vết bẩn giữa các bàn. Chọn thời gian hoặc chơi tự do.
+
+**Cách lau theo đường ziczac.** Tay cầm đi đâu, chiếc khăn xanh đi đó. Không cần giữ nút chuột.
 
 1. Lúc đầu khăn đang nhấc lên. Đưa khăn tới điểm **Bắt đầu**, giữ một chút để khăn đặt xuống bàn.
 2. Lau theo đường nét đứt tới điểm số 1, đổi hướng, rồi lần lượt tới các điểm sau. Điểm cần tới có màu vàng, điểm đã qua có dấu tích xanh. Không bỏ qua được điểm nào.
@@ -277,7 +305,7 @@ Cho biết tay đưa vào đúng chỗ và giữ yên được tốt đến đâ
 | Độ chính xác | Phần trăm số trái hứng được | Càng cao càng tốt |
 | Thời gian phản hồi | Từ lúc trái cây xuất hiện đến lúc tay bắt đầu di chuyển về phía nó | Càng ngắn càng tốt |
 | Tổng quãng đường, thời gian tay chuyển động | Tay đã đi bao xa và bao lâu | Chỉ để theo dõi |
-| Tốc độ trung bình, lớn nhất | Chỉ tính những lúc tay đang di chuyển | Càng lớn càng tốt |
+| Tốc độ trung bình, lớn nhất | Tốc độ trung bình bằng quãng đường chia thời gian chơi, tính cả lúc đứng yên trong bài. Tốc độ lớn nhất lấy từ các khoảng đo ngắn | Càng lớn càng tốt |
 
 ### Bài Chuyển động theo đường tròn
 
@@ -345,6 +373,14 @@ Bàn sạch và đi đúng đường là hai chuyện khác nhau. Lau lung tung 
 
 Các buổi tập cũ có thể còn trò chơi **Hành trình ziczac**. Trò này đã được thay bằng Lau bàn sạch sẽ, kết quả cũ vẫn xem được bình thường.
 
+### Góc tay và số đo khi chơi
+
+Góc bắp tay ban đầu cho biết bắp tay hướng đi đâu so với hướng trước cơ thể. Khi chơi, tư thế đã giữ yên làm mốc 0°. Mở ra ngoài mang dấu dương, khép vào mang dấu âm ở cả hai tay. Biên độ bằng góc lớn nhất trừ góc nhỏ nhất. Tốc độ góc cho biết góc bắp tay thay đổi bao nhiêu độ mỗi giây.
+
+Góc khuỷu gần 180° khi duỗi thẳng, gần 90° khi gập vuông. Khoảng cách vai đến cổ tay được so với chiều dài bắp tay trên ảnh lúc đặt mốc. Ví dụ 1,5 × nghĩa là dài gấp rưỡi. Các góc này chỉ là ước lượng trên ảnh phẳng. Nếu nhấc tay khỏi mặt bàn hoặc camera đổi vị trí, kết quả có thể sai.
+
+Quãng đường trong trò chơi gồm cả đoạn tới điểm bắt đầu và giữa các lượt. Thời gian chơi loại trừ lúc tạm dừng và lấy lại tâm. Mỗi lượt có kết quả riêng. Độ sạch chung tính trên tổng số ô bẩn của các bàn đã chơi. Khi lau tự do, không có đường mẫu để tính độ bám đường.
+
 ### Góc khuỷu tay bằng webcam
 
 | Con số | Nói lên điều gì |
@@ -402,6 +438,7 @@ Bác sĩ đăng nhập bằng tài khoản của mình, hoặc bấm **Bác sĩ 
 
 Báo cáo mỗi buổi tập có:
 
+- Bảng **Kết quả từng lượt** và biểu đồ quãng đường, tốc độ theo thời gian. Nếu đã đồng ý lưu và có đủ dữ liệu, báo cáo có thêm biểu đồ góc bắp tay và góc khuỷu. Khoảng trống là lúc thiếu số đo. Khi so sánh, hãy chọn các buổi cùng dạng chơi và điều kiện đo.
 - Bảng con số của từng bài. Bài kết thúc giữa chừng có nhãn **Chưa hoàn thành** và không được đưa vào biểu đồ tiến triển.
 - Với bài đường tròn và ziczac: hình vẽ đường mẫu màu xanh lá và đường người tập đi màu xanh dương chồng lên nhau, hai trục cùng tỷ lệ để vòng tròn không bị méo.
 - Kết quả hiệu chỉnh của buổi đó.

@@ -15,7 +15,7 @@ class Motion extends EventTarget {
     super();
     Object.assign(this, { source: 'device', axis: 'x', sign: 1, vsign: -1, dims: null, tested: false, connected: false, rawInput: null, scale: null, raw: 0, pos: 0, lastSignal: 0, dxy: [0, 0] });
     try { Object.assign(this, JSON.parse(localStorage.getItem(KEY)) || {}); } catch { /* cấu hình hỏng thì dùng mặc định */ }
-    this.dz = new DeadZone();
+    this.dz = new DeadZone(); this.horizontal = new DeadZone(); this.pathX=0;
     this.meter = new PathMeter(); this.rx = this.ry = 0;
     this.sim = { x: 0, y: 0, v: 0, vy: 0, keys: new Set(), frac: 0, fracY: 0, slow: false };
     // wanted: đang có bài cần giữ chuột. req: số thứ tự của lần xin giữ chuột, để lần xin cũ trả lời muộn thì bị bỏ.
@@ -94,11 +94,13 @@ class Motion extends EventTarget {
     this.dxy[0] += dx; this.dxy[1] += dy;
     const h = (this.axis === 'x' ? dx : dy) * this.sign, v = (this.axis === 'x' ? dy : dx) * this.vsign;
     this.raw += h; this.rx += h; this.ry += v;
+    const before=this.horizontal.out;
+    this.pathX+=Math.abs(this.horizontal.update(this.raw,now)-before);
     this.meter.feed(this.rx, this.ry, now);
   }
   /** Center Reset – chỉ được gọi ở bước lấy mốc, không bao giờ trong lúc đang đo. */
-  zero() { const t = performance.now(); this.raw = this.pos = 0; this.dxy = [0, 0]; this.rx = this.ry = 0; this.dz.reset(0, t); this.meter.zero(t); }
-  setDeadZone(v) { this.dz.dz = v; this.meter.dz.dz = v; }
+  zero() { const t = performance.now(); this.raw = this.pos = 0; this.dxy = [0, 0]; this.rx = this.ry = 0; this.horizontal.reset(0,t); this.pathX=0; this.dz.reset(0, t); this.meter.zero(t); }
+  setDeadZone(v) { this.horizontal.dz = this.dz.dz = v; this.meter.dz.dz = v; }
   /** Quãng đường cộng dồn theo từng sự kiện, đơn vị theo hệ số đang đặt. Chỉ đọc hiệu số giữa hai thời điểm. */
   get evPath() { return this.meter.path; }
   /** Hệ số quy đổi dùng để cộng quãng đường theo từng sự kiện. Chưa hiệu chuẩn thì để 1, tức là tính bằng count. */
@@ -126,6 +128,8 @@ class Motion extends EventTarget {
   scaleStatus() {
     if (this.source === 'simulated') return { k: SIM_COUNTS_PER_CM, reason: 'Tay cầm mô phỏng dùng thước quy ước, không phải số đo thật.' };
     if (!this.scale) return { k: null, reason: 'Chưa hiệu chuẩn bằng thước đo.' };
+    if (!Number.isFinite(this.scale.countsPerCm) || this.scale.countsPerCm<=1 || this.scale.countsPerCm>=1e5 || !Number.isFinite(this.scale.dpr) || !Number.isFinite(this.scale.cv) || this.scale.cv<0 || this.scale.cv>5 || this.scale.raw!==true)
+      return {k:null,reason:'Hiệu chuẩn trục X không hợp lệ. Vui lòng đo lại bằng thước.'};
     if (this.rawInput === false) return { k: null, reason: 'Trình duyệt không cho đọc chuyển động thô; gia tốc con trỏ làm sai lệch cm.' };
     if (Math.abs(this.scale.dpr - devicePixelRatio) > 0.01) return { k: null, reason: 'Mức thu phóng trình duyệt khác lúc hiệu chuẩn thước. Đặt lại mức cũ hoặc hiệu chuẩn lại.' };
     return { k: this.scale.countsPerCm, reason: `Đã hiệu chuẩn bằng thước, sai số lặp lại ${this.scale.cv.toFixed(1).replace('.', ',')}%.` };
@@ -137,7 +141,7 @@ class Motion extends EventTarget {
     if (this.source === 'simulated') return { kx: SIM_COUNTS_PER_CM, ky: SIM_COUNTS_PER_CM, two: true, reason: 'Tay cầm mô phỏng dùng thước quy ước, không phải số đo thật.' };
     const x = this.scaleStatus();
     if (!x.k) return { kx: null, ky: null, two: true, reason: x.reason };
-    if (!this.scale.ky) return { kx: null, ky: null, two: true, reason: 'Trục X đã hiệu chuẩn nhưng trục Y chưa hiệu chuẩn bằng thước.' };
+    if (!Number.isFinite(this.scale.ky) || this.scale.ky<=1 || this.scale.ky>=1e5 || !Number.isFinite(this.scale.cvY) || this.scale.cvY<0 || this.scale.cvY>5) return { kx: null, ky: null, two: true, reason: 'Trục X đã hiệu chuẩn nhưng trục Y chưa hiệu chuẩn bằng thước.' };
     return { kx: x.k, ky: this.scale.ky, two: true, reason: `Đã hiệu chuẩn hai trục, sai số lặp lại X ${this.scale.cv.toFixed(1).replace('.', ',')}%, Y ${this.scale.cvY.toFixed(1).replace('.', ',')}%.` };
   }
 }

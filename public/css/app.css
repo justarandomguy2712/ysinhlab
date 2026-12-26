@@ -76,6 +76,13 @@ main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 72px; }
 .stage footer { padding: 16px 28px 18px; background: var(--bg); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; gap: 14px 28px; flex-wrap: wrap; min-height: 96px; }
 .stage .say { font: 600 27px/1.25 var(--head); } .stage .say small { display: block; font: 400 18px/1.4 "Segoe UI", sans-serif; color: var(--ink2); margin-top: 3px; }
 .keys { display: flex; gap: 18px; flex-wrap: wrap; font-size: 16.5px; } kbd { font: 600 16px "Segoe UI", sans-serif; background: #fff; border: 1.5px solid #8fa5b5; border-bottom-width: 3px; border-radius: 6px; padding: 3px 10px; margin-right: 6px; }
+@media (min-width:960px) and (min-aspect-ratio:13/10) and (max-height:760px) {
+  .stage.wide:not(.review) .stat { gap: 5px 10px; font-size: 18px; }
+  .stage.wide:not(.review) header { padding-block: 10px; gap: 8px; }
+  .stage.wide:not(.review) footer { gap: 8px; padding-block: 8px; }
+  .stage.wide:not(.review) .keys { display: flex; flex-wrap: wrap; gap: 6px; }
+}
+.stage [hidden] { display: none !important; }
 .panel { position: absolute; inset: 0; background: #f3f6f8f2; display: grid; place-items: safe center; overflow: auto; padding: 24px; z-index: 2; } .panel > div { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 32px; width: min(760px, 100%); display: grid; gap: 20px; }
 .alert { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 1; background: var(--warn-l); color: #5d3900; padding: 10px 20px; border-radius: 9px; font-weight: 600; } .alert:empty { display: none; }
 .big { font: 600 110px/1 var(--head); color: var(--blue); }

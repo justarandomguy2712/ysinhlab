@@ -39,15 +39,15 @@ class Camera extends EventTarget {
   emit(t) { this.dispatchEvent(new Event(t)); }
   say(m) { this.msg = m; this.emit('change'); }
   /** Mở camera. Gọi nhiều lần trong lúc đang mở thì dùng chung một lần mở. Nếu bị hủy giữa chừng thì kết thúc êm và cam.on là false. */
-  start() {
+  start(id = this.frontId) {
     if (this.pending) return this.pending; if (this.stream) return Promise.resolve();
-    const p = this.pending = this.open(++this.run).finally(() => { if (this.pending === p) this.pending = null; }); return p;
+    const p = this.pending = this.open(++this.run, id).finally(() => { if (this.pending === p) this.pending = null; }); return p;
   }
-  async open(my) {
+  async open(my, id) {
     const gone = () => my !== this.run; this.why = '';
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('Trình duyệt không cho dùng camera ở địa chỉ này. Camera chỉ hoạt động qua https hoặc localhost.');
     this.say('Đang mở camera…'); let stream;
-    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }, audio: false }); }
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 640 }, height: { ideal: 480 }, ...(id ? {deviceId:{exact:id}} : {facingMode:'user'}) }, audio: false }); }
     catch (e) {
       if (gone()) return; this.say('');
       throw new Error(e.name === 'NotAllowedError' ? 'Trình duyệt chưa cho phép dùng camera. Bấm biểu tượng camera trên thanh địa chỉ để cho phép, hoặc chọn xác nhận tư thế thủ công.' : e.name === 'NotFoundError' ? 'Không tìm thấy camera trên máy này. Hãy chọn xác nhận tư thế thủ công.' : 'Không mở được camera. Có thể camera đang được ứng dụng khác dùng.');
@@ -141,6 +141,15 @@ export const bigCheck = () => raw('<svg class="tick" viewBox="0 0 64 64" aria-hi
 export const thrOf = (plan) => ({ ...DEFAULT_POSTURE, ...plan?.posture });
 const round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'number' ? Math.round(v * 1000) / 1000 : v]));
 
+/** Trình duyệt có thể chỉ cho xem tên thiết bị sau khi đã cấp quyền. */
+export async function cameras(select) {
+  if (!select || !navigator.mediaDevices?.enumerateDevices) return;
+  const list = await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
+  const id=select.value;
+  select.length=1;
+  list.filter(d=>d.kind==='videoinput' && d.deviceId).forEach((d,i)=>select.add(new Option(d.label || 'Camera '+(i+1),d.deviceId)));
+  select.value=id || '';
+}
 /** Hỏi đồng ý trước khi bật camera. Trả về { save } hoặc null nếu không đồng ý. */
 export function askCamera() {
   return new Promise((done) => {
@@ -160,7 +169,7 @@ export function askCamera() {
 export function postureCheck(el, { thr, head = '', done }) {
   let phase = 'off', ref = null, consent = null, passed = false, fault = '', steady = new Steady(thr.hold), items = [];
   mount(el, html`<div class="stack l">${head}<div class="pose"><div class="pose-video"><div class="vbox" id="vbox"><canvas id="ov"></canvas><div class="vmsg" id="vmsg"></div></div>
-      <div class="row between"><span class="tag" id="camtag">Camera đang tắt</span><button class="btn sm" id="camb">Bật camera</button></div></div>
+      <label class="f">Chính diện · đầu và vai<select id="front"><option value="">Camera mặc định</option></select></label><div class="row between"><span class="tag" id="camtag">Camera đang tắt</span><button class="btn sm" id="camb">Bật camera</button></div></div>
     <section class="card stack pose-side" aria-live="polite"><div class="row between"><h2>Kiểm tra tư thế</h2><span class="tag" id="ph"></span></div><div id="guide"></div><div id="list"></div>
       <div class="hold" id="holdbox" hidden><div class="row between small"><span>Giữ ổn định</span><span class="num" id="holdtxt"></span></div><div class="meter"><i id="holdbar"></i></div></div>
       <div id="pass" class="passed" hidden>${bigCheck()}<div><b>Tư thế đạt yêu cầu</b><span class="muted small">Tư thế được giữ ổn định trong ${thr.hold} giây so với tư thế tham chiếu.</span></div></div>
@@ -202,8 +211,11 @@ export function postureCheck(el, { thr, head = '', done }) {
   };
   const start = async () => {
     consent ??= await askCamera(); if (!consent) return; fault = '';
-    try { await cam.start(); if (cam.on && phase === 'off') setPhase('ref'); } catch (e) { fault = e.message; toast(e.message); camUi(); }
+    try { await cam.start(); if (cam.on && phase === 'off') { cameras($('#front',el)); setPhase('ref'); } } catch (e) { fault = e.message; toast(e.message); camUi(); }
   };
+  const front=$('#front',el);
+  cameras(front).then(()=>{if(cam.frontId) front.value=cam.frontId;});
+  front.onchange=()=>{ cam.frontId=front.value; if(cam.on || cam.pending){cam.stop();setPhase('off');start();} };
   $('#camb', el).onclick = () => { if (cam.on) { cam.stop(); setPhase('off'); } else start(); };
   $('#refb', el).onclick = () => { ref = steady.mean(); setPhase('check'); toast('Đã ghi tư thế tham chiếu.'); };
   $('#reb', el).onclick = () => { ref = null; setPhase('ref'); };

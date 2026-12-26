@@ -48,7 +48,7 @@ function inject({ speed, store, session, real, fakeModel }) {
 const MODEL = `export const FilesetResolver = { forVisionTasks: async () => ({}) };
 const P = (x, y) => ({ x, y, z: 0, visibility: .95 }), lm = Array.from({ length: 33 }, () => P(.5, .5));
 Object.assign(lm, { 0: P(.5, .36), 2: P(.54, .32), 5: P(.46, .32), 7: P(.58, .34), 8: P(.42, .34), 11: P(.68, .62), 12: P(.32, .62), 13: P(.74, .8), 14: P(.26, .8), 15: P(.62, .9), 16: P(.38, .9), 23: P(.62, .98), 24: P(.38, .98) });
-export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: () => { window.__t.detect++; return { landmarks: window.__t.pose ? [lm] : [] }; } }) };`;
+export const PoseLandmarker = { createFromOptions: async () => ({ detectForVideo: () => { window.__t.detect++; if(window.__t.bend) lm[13]=P(.82,.68); return { landmarks: window.__t.pose ? [lm] : [] }; } }) };`;
 
 let snap = null;
 /** Tạo sẵn một lần dữ liệu trình diễn và một buổi tập đã hiệu chỉnh, rồi dùng lại cho mọi trường hợp. */

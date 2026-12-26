@@ -133,6 +133,182 @@ export const CASES = [
 ['BS14', 'Buổi tập bị kết thúc ở thẻ khác thì mở được buổi mới', async (x) => { const p = await x.patient(); await p.evaluate(async (sid) => { const { db } = await import('/js/store.js'); await db.endSession(sid); }, K.SNAP().sid); await nav(p, 'Kiểm tra'); await title(p, 'Hiệu chỉnh tâm'); eq((await mem(p)).ses, null, 'buổi cũ phải được bỏ'); await p.click('main form button[type=submit]'); await until(p, 'READY'); await centre(p, 'TRÁI'); await move(p, [[-7, 0]]); await p.keyboard.press('Space'); await say(p, 'PHẢI'); await move(p, [[8, 0]]); await p.keyboard.press('Space'); await say(p, 'trở về'); await move(p, [[0, 0]]); await p.keyboard.press('Space'); await press(p, 'ok'); await title(p, 'Chọn bài tập'); ok((await mem(p)).ses.id !== K.SNAP().sid, 'phải là buổi mới'); await healthy(p); }],
 ['BS15', 'Rời bài khi camera đang mở, trang Tư thế mở camera ngay sau đó không bị tắt nhầm', async (x) => { const p = await x.patient({ camera: true }); await go(p, '#/p/assess'); await p.evaluate(() => { __t.camDelay = 250; }); await openTask(p, 'circle'); await sleep(40); await press(p, 'x'); await p.evaluate(() => { __t.camDelay = 0; }); await openCam(p); await sleep(500); eq([await live(p), await p.textContent('#camtag')], [1, 'Camera đang hoạt động'], 'camera của trang Tư thế'); await healthy(p); }],
 ['BS16', 'Kết quả trò chơi ziczac cũ vẫn xem, so sánh và xuất được', async (x) => { const p = await x.patient(); await p.evaluate(async (sid) => { const { db } = await import('/js/store.js'), samples = Array.from({ length: 60 }, (_, i) => [i / 20, -6 + i / 5, 2 * Math.sin(i / 5), 0]); await db.addActivity(sid, { type: 'zigzagGame', duration: 3, complete: true, level: 1, score: 60, unit: 'cm', format: 'xy', dims: 2, metrics: { hit: 4, points: 5, pointsTotal: 5, accuracy: 90, adherence: 90, deviation: .3, templateLength: 27.1, path: 28, avgSpeed: 9, peakSpeed: 20, turns: 3, time: 3 }, config: { width: 12, height: 8, peaks: 3, direction: 1, spacing: 3, tolerance: 1.7 }, samples, posture: null }); }, K.SNAP().sid); await go(p, '#/p/result/' + K.SNAP().sid); const t = await p.textContent('main'); ok(t.includes('Trò chơi Hành trình ziczac') && t.includes('Mức dễ') && t.includes('60'), 'báo cáo'); eq(await p.locator('.chart.path svg').count(), 1, 'biểu đồ'); await p.evaluate(async () => { const { db } = await import('/js/store.js'), { DEMO_PASSWORD: password } = await import('/js/seed.js'); await db.login({ username: 'bacsi', password }); }); await p.reload(); await title(p, 'Tổng quan'); await go(p, '#/d/patient/' + K.SNAP().uid); await p.click('[data-k=compare]'); await p.waitForSelector('#cmp h2:has-text("Hành trình ziczac")'); await p.click('[data-k=history]'); await healthy(p, { page: 'Bệnh nhân', h1: 'Bệnh nhân' }); }],
+
+...['stars','cw','ccw','alternate','half','arc','radius','pace'].map((v,i)=>['VC'+i,'Vòng tròn '+v,async x=>{
+  const p=await x.patient();await openTask(p,'circleGame');await p.selectOption('#variant',v);
+  if(v==='pace'){await p.fill('#slow','1');await p.fill('#fast','8');}
+  await begin(p);
+  const count=v==='radius'?3:v==='alternate'?2:1;
+  for(let j=0;j<count;j++){
+    const r=4-j, R=v==='radius'?r:4;
+    await move(p,[[0,R]],8);await sleep(440);
+    const path=ring(R,1,v==='ccw'||v==='alternate'&&j===1?1:-1);
+    if(v==='half') await move(p,[...path.slice(0,21),...path.slice(0,20).reverse()],4);
+    else await move(p,v==='arc'?path.slice(0,11):path,4);
+  }
+  eq(await result(p),'COMPLETED',v);
+  const [a]=await saved(p);eq(a.rounds.length,count,v);ok(a.score>0 && a.metrics.path>0 && a.metrics.avgSpeed>0,'điểm và tốc độ');
+  eq(a.metrics.rounds,count,'số lượt');await press(p,'x');await healthy(p);
+}]),
+...['basic','reverse','vertical','rows','columns','diagonal','zones','whole','continuous'].map((v,i)=>['LB'+i,'Lau bàn '+v,async x=>{
+  const p=await x.patient();await openTask(p,'wipeGame');await p.selectOption('#variant',v);await begin(p);
+  for(let j=0;j<(v==='continuous'?2:1);j++){
+    const pts=await p.evaluate(async([variant,round])=>(await import('/js/routes.js')).tablePoints({width:12,height:8,variant,round,peaks:3}).map(q=>[q.x,q.y]),[v,j]);
+    await move(p,[pts[0]],8);await sleep(440);
+    for(const [x,y] of pts.slice(1)) {
+      await move(p,[[x,y]],10);
+      if(v==='zones') await move(p,[[x-1,y],[x+1,y],[x,y]],6);
+    }
+    if(v==='whole') await move(p,[[6,-2],[-6,-2],[-6,2],[6,2]],16);
+  }
+  if(v==='continuous'){await click(p);await until(p,'PAUSED');await press(p,'end');}
+  eq(await result(p),'COMPLETED',v);
+  const [a]=await saved(p);ok(a.metrics.rounds>=(v==='continuous'?2:1) && a.score>0 && a.rounds[0].clean>=70,'lượt và điểm');
+  await press(p,'x');await healthy(p);
+}]),
+...['game','circleGame','wipeGame'].map((type,i)=>['TD'+i,'Góc tay trong '+type,async x=>{
+  const p=await x.patient();await openTask(p,type);await p.selectOption('#duration','custom');await p.fill('#seconds','4');
+  await p.check('#overhead');if(i!==2) await p.check('#armSave');
+  await p.waitForSelector('#armNote:has-text("✓")',{timeout:12000});await begin(p);
+  await p.waitForFunction(()=>!document.querySelector('#angles').textContent.includes('--'));
+  ok(await p.evaluate(()=>document.querySelector('#armVideo').getBoundingClientRect().left>=document.querySelector('.main > canvas').getBoundingClientRect().right-1),'camera che bài');
+  await p.evaluate(()=>{__t.bend=true;});await move(p,[[3,4]],12);await sleep(400);
+  await p.evaluate(()=>{__t.pose=false;});await p.waitForSelector('#angles:has-text("--")');await cut(p);
+  eq(await result(p),'COMPLETED',type);eq(await live(p),0,'tắt camera');
+  const [a]=await saved(p);near(a.metrics.path,i?5:3,.05,'quãng đường');near(a.metrics.avgSpeed,a.metrics.path/4,.01,'vận tốc');
+  if(i!==2) ok(a.metrics.upperRange>5 && a.metrics.armValid<100 && a.metrics.armValid>0,'biên độ và tín hiệu');
+  else ok(!('upperRange' in a.metrics),'không lưu góc');
+  await press(p,'x');await go(p,'#/p/result/'+K.SNAP().sid);eq(await p.locator('#live0 svg').count(),i===2?2:4,'biểu đồ');await healthy(p);
+}]),
+['TD3','Từ chối camera tay vẫn chơi được',async x=>{
+  const p=await x.patient({deny:true});await openTask(p,'game');await p.check('#overhead');
+  await p.waitForSelector('#armNote:has-text("bỏ chọn")');await p.uncheck('#overhead');await begin(p);await leave(p,'Trang chủ');await healthy(p);
+}],
+['TD4','Chuyển trang khi đang theo dõi tay',async x=>{
+  const p=await x.patient({camera:true});await openTask(p,'wipeGame');await p.check('#overhead');
+  await p.waitForSelector('#armNote:has-text("✓")',{timeout:12000});await begin(p);await leave(p,'Trò chơi');await healthy(p);
+}],
+...[30,60,120,180,300,600,900,17].map(sec=>['TG'+sec,'Đồng hồ mô phỏng '+sec+' giây',async x=>{
+  const p=await x.patient();await openTask(p,'game');await p.selectOption('#duration',sec===17?'custom':String(sec));
+  if(sec===17) await p.fill('#seconds','17');await begin(p);
+  await p.evaluate(async sec=>{
+    const {motion}=await import('/js/motion.js');
+    for(let i=0;i<=sec*5 && motion.connected;i++){
+      motion.feed(i%2?40:-40,0);
+      motion.dispatchEvent(new CustomEvent('frame',{detail:{now:performance.now(),dt:.2}}));
+    }
+  },sec);
+  eq(await result(p),'COMPLETED','hết giờ');const [a]=await saved(p);eq(a.duration,sec,'thời gian');ok(a.metrics.path>0 && a.metrics.rounds>0,'dữ liệu');
+  await press(p,'x');await healthy(p);
+}]),
+['KT01','Đo thước trục Y, giữ nguyên hệ số X',async x=>{
+  const p=await x.patient();await go(p,'#/p/device','#caly');await p.click('#caly');
+  await press(p,'go');await until(p,'CALIBRATING');await p.keyboard.press('Space');
+  for(let i=0;i<6;i++){await move(p,[[0,i%2?-15:15]],8);await p.keyboard.press('Space');}
+  await press(p,'save');await until(p,'IDLE');eq((await mem(p)).scale,[40,60],'hai hệ số');await healthy(p);
+}],
+['KT02','Thiếu hệ số Y, chỉ lưu count',async x=>{
+  const p=await x.patient();
+  await p.evaluate(async()=>{
+    const {S}=await import('/js/state.js'),{motion}=await import('/js/motion.js');
+    motion.scale.ky=null;
+    Object.assign(S.session.cal2.circle,{unit:'count',kx:null,ky:null,radius:160,ext:{L:320,R:360,U:240,D:240}});
+  });
+  await openTask(p,'circleGame');
+  ok(await p.locator('.stage a[href="#/p/device"]').isVisible(),'chuyển tới thước');
+  await p.selectOption('#duration','custom');await p.fill('#seconds','2');await begin(p);
+  await move(p,[[3,4]],10);await result(p);
+  const [a]=await saved(p);eq(a.unit,'count','đơn vị');near(a.metrics.path,200,.1,'không đổi sang cm');
+  await press(p,'x');await healthy(p);
+}],
+['KT03','Đổi tay phải phải đo lại phạm vi',async x=>{
+  const p=await x.patient();await openTask(p,'circleGame');await p.selectOption('#hand','R');await press(p,'go');
+  await p.waitForSelector('input[name=arm][value=R]:checked');eq(await st(p),'IDLE','thoát màn hình chơi');await healthy(p);
+}],
+['KT04','Không cộng thời gian nghỉ và quãng đường đặt tâm',async x=>{
+  const p=await x.patient();await openTask(p,'circleGame');await p.selectOption('#duration','custom');await p.fill('#seconds','5');await begin(p);
+  for(let i=0;i<2;i++){
+    await move(p,[[3,4]],10);await click(p);await until(p,'PAUSED');await sleep(420);
+    await begin(p);
+  }
+  await move(p,[[3,4]],10);await result(p);
+  const [a]=await saved(p);eq(a.pauses,2,'tạm dừng');near(a.metrics.path,15,.1,'đường đi');near(a.metrics.avgSpeed,3,.02,'tốc độ');
+  await press(p,'x');await healthy(p);
+}],
+['KT05','Camera ẩn vẫn đo, tắt khi kết thúc, lưu chuỗi và CSV đúng thời gian',async x=>{
+  const p=await x.patient();await openTask(p,'game');await p.selectOption('#duration','custom');await p.fill('#seconds','4');
+  await p.check('#overhead');await p.check('#armSave');await p.waitForSelector('#armNote:has-text("✓")',{timeout:12000});await begin(p);
+  await p.keyboard.press('c');await p.keyboard.press('c');eq(await p.locator('#armVideo').count(),0,'ẩn hình');
+  await sleep(600);await p.evaluate(()=>{__t.bend=true;});await result(p);eq(await live(p),0,'tắt camera');
+  const [a]=await saved(p);ok(a.metrics.upperRange>5,'góc thay đổi khi ẩn');
+  await press(p,'x');
+  const r=await p.evaluate(async sid=>{
+    const {db}=await import('/js/store.js'),{DEMO_PASSWORD:password}=await import('/js/seed.js');
+    await db.login({username:'bacsi',password});
+    const csv=(await db.motionCsv(sid))[1], m=(await db.sessionCsv(sid))[1];
+    const rows=csv.split('\n').slice(1).filter(s=>s.includes('trong_game')).map(s=>s.split(','));
+    return [rows.some(v=>v[10] && v[13] && +v[4]>0 && +v[4]<=4),m.includes('armValid'),m.includes('upperRange')];
+  },K.SNAP().sid);
+  eq(r,[true,true,true],'CSV');await p.reload();await healthy(p,{page:'Bệnh nhân',h1:'Bệnh nhân'});
+}],
+['KT06','Đổi kiểu, hai vòng liên tiếp trong ván tính giờ',async x=>{
+  const p=await x.patient();await openTask(p,'circleGame');await p.selectOption('#variant','arc');await p.selectOption('#variant','cw');
+  await p.selectOption('#duration','custom');await p.fill('#seconds','8');await begin(p);
+  for(let i=0;i<2;i++) await doCircle(p,{n:2});
+  await p.waitForSelector('.stage[data-state=COMPLETED]',{timeout:10000});
+  const [a]=await saved(p);eq(a.metrics.rounds,2,'hai vòng');eq(a.metrics.laps,2,'vòng đủ');
+  eq(a.score,a.rounds.reduce((s,r)=>s+r.score,0),'tổng điểm');near(a.metrics.path,a.rounds.reduce((s,r)=>s+r.path,0),.01,'tổng đường');
+  await press(p,'x');await healthy(p);
+}],
+...([30,45,60,120,180].map(angle=>['CG'+angle,'Cung '+angle+' độ',async x=>{
+  const p=await x.patient();await openTask(p,'circleGame');await p.selectOption('#variant','arc');await p.selectOption('#arc',String(angle));
+  await begin(p);await move(p,[[0,4]],8);await sleep(440);
+  await move(p,ring(4,1,-1,72).slice(0,angle/5+2),3);await result(p);
+  const [a]=await saved(p);eq(a.metrics.laps,0,'không tự tính vòng');eq(a.metrics.rounds,1,'một cung');near(a.metrics.sweep,angle,5.2,'góc quét');
+  await press(p,'x');await healthy(p);
+}])),
+['KT07','Tay phải, camera bị che và phục hồi',async x=>{
+  const p=await x.patient();
+  await p.evaluate(async()=>{const {S}=await import('/js/state.js');S.session.arm='R';});
+  await openTask(p,'game');eq(await p.inputValue('#hand'),'R','tay phải');await p.check('#overhead');await p.check('#armSave');
+  await p.waitForSelector('#armNote:has-text("✓")',{timeout:12000});
+  await begin(p);await p.waitForFunction(()=>!document.querySelector('#angles').textContent.includes('--'));
+  await p.evaluate(()=>{__t.pose=false;});await p.waitForSelector('#angles:has-text("--")');
+  await p.evaluate(()=>{__t.pose=true;});await p.waitForFunction(()=>!document.querySelector('#angles').textContent.includes('--'));
+  await leave(p,'Lịch sử');await healthy(p,{page:'Cá nhân',h1:'Thông tin cá nhân'});
+}],
+['KT08','Bán kính quá giới hạn và tốc độ chưa được chỉ định',async x=>{
+  const p=await x.patient();await openTask(p,'circleGame');await p.fill('#R','5');await press(p,'go');eq(await st(p),'READY','vượt phạm vi');
+  await p.fill('#R','4');await p.selectOption('#variant','pace');await press(p,'go');eq(await st(p),'READY','thiếu tốc độ');
+  await p.fill('#slow','5');await p.fill('#fast','3');await press(p,'go');await p.waitForSelector('.perr');eq(await st(p),'READY','ngưỡng ngược');
+  await press(p,'x');await healthy(p);
+}],
+...(process.env.E2E_LONG ? [60,180,300,600,900].map((seconds,i)=>['REAL'+seconds,'Chơi đủ '+seconds+' giây',async x=>{
+  const type=['game','wipeGame','circleGame'][i%3], p=await x.patient();
+  await openTask(p,type);await p.selectOption('#duration',String(seconds));
+  if(i===4){
+    await p.check('#overhead');await p.check('#armSave');
+    await p.waitForSelector('#armNote:has-text("✓")',{timeout:12000});
+  }
+  await begin(p);
+  await p.evaluate(async()=>{
+    const {motion}=await import('/js/motion.js');
+    const start=performance.now();
+    const id=setInterval(()=>{
+      if(!motion.connected){clearInterval(id);return;}
+      const a=(performance.now()-start)/1200;
+      if(a<.8) motion.feed(-240-motion.rx,motion.ry);
+      else motion.feed(Math.round(160*Math.sin(a))-motion.rx,motion.ry-Math.round(135*Math.cos(a)));
+    },60);
+  });
+  await sleep(3000);
+  const path=parseFloat((await stat(p))['Quãng đường'].replaceAll('.','').replace(',','.'));
+  ok(path>=6 && path<40,'Kiểm tra tín hiệu đầu vào sau 3 giây, quãng đường '+path);
+  await p.waitForSelector('.stage[data-state=COMPLETED]',{timeout:(seconds+15)*1000});
+  const [a]=await saved(p);eq(a.duration,seconds,'đủ thời gian');ok(a.metrics.path>seconds && a.metrics.path<seconds*5 && a.metrics.avgSpeed>0,'đường đi '+a.metrics.path);
+  if(i===4) ok(a.metrics.armValid>50,'nhận diện tay');
+  await press(p,'x');await healthy(p);
+},seconds]):[]),
 ];
 
 // Trợ giúp cho nhóm webcam và nhóm chuyển thẻ

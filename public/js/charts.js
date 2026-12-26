@@ -113,14 +113,15 @@ export function pathChart(el, samples, unit, tmpl) {
 }
 
 /** Góc khuỷu tay theo thời gian. Chỗ không nhận diện đủ điểm để trống, không nối. */
-export function angleChart(el, rows) {
-  const ok = rows.filter((x) => x[1] != null); if (ok.length < 2) return mount(el, html`<p class="muted small">Không có số đo góc hợp lệ.</p>`);
-  const W = 1100, H = 220, l = 56, r = 14, t = 12, b = 32, end = Math.max(rows.at(-1)[0], 1), lo = Math.max(0, Math.floor(minOf(ok.map((x) => x[1])) / 30) * 30), hi = Math.min(180, Math.ceil(maxOf(ok.map((x) => x[1])) / 30) * 30) || 180;
+export function angleChart(el, rows, title='Góc khuỷu tay theo thời gian', unit='°', description='Góc tại khuỷu tay ước lượng từ webcam trên ảnh 2D. 180° là tay duỗi thẳng. Khoảng trống là lúc không nhận diện đủ vai, khuỷu tay và cổ tay.') {
+  const ok = rows.filter((x) => x[1] != null); if (ok.length < 2) return mount(el, html`<p class="muted small">Chưa đủ mẫu hợp lệ.</p>`);
+  const W=1100,H=220,l=70,r=14,t=12,b=32,end=Math.max(rows.at(-1)[0],1);
+  const lo=Math.floor(minOf(ok.map(x=>x[1]))), hi=Math.max(lo+1,Math.ceil(maxOf(ok.map(x=>x[1]))));
   const X = (v) => l + v / end * (W - l - r), Y = (v) => H - b - (v - lo) / Math.max(1, hi - lo) * (H - t - b), T = ticks(lo, hi, 4), tx = ticks(0, end, 8).filter((v) => v <= end);
-  let d = '', up = false; rows.forEach((x) => { if (x[1] == null) { up = false; return; } d += `${up ? 'L' : 'M'}${X(x[0]).toFixed(1)} ${Y(x[1]).toFixed(1)}`; up = true; });
-  mount(el, html`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Góc khuỷu tay theo thời gian">
-    ${T.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="#e1e8ed"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, 0)}°</text>`)}
+  let d = '', up = false; rows.forEach((x) => { if (x[2]) up=false; if (x[1] == null) { up = false; return; } d += `${up ? 'L' : 'M'}${X(x[0]).toFixed(1)} ${Y(x[1]).toFixed(1)}`; up = true; });
+  mount(el, html`<div class="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">
+    ${T.map((v) => html`<path d="M${l} ${Y(v)}H${W - r}" stroke="#e1e8ed"/><text x="${l - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v, dec(T))}${unit}</text>`)}
     ${tx.map((v) => html`<text x="${X(v)}" y="${H - 10}" text-anchor="middle">${fmt(v, 0)} s</text>`)}
     <path d="${d}" fill="none" stroke="#1f6fc4" stroke-width="2" stroke-linejoin="round"/></svg></div>
-    <p class="muted small">Góc tại khuỷu tay ước lượng từ webcam trên ảnh 2D. 180° là tay duỗi thẳng. Khoảng trống là lúc không nhận diện đủ vai, khuỷu tay và cổ tay.</p>`);
+    <p class="muted small">${description}</p>`);
 }

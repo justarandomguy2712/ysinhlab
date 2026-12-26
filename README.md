@@ -37,7 +37,7 @@ Kiểm thử tự động có hai phần:
 | Lệnh | Kiểm gì | Cần gì |
 |---|---|---|
 | `npm test` | Phần tính toán, lưu trữ, trạng thái bài | Chỉ cần Node.js |
-| `npm run test:e2e` | Toàn bộ website trong trình duyệt thật: 55 trường hợp nghiệm thu và 16 trường hợp bổ sung, khoảng một phút | Chrome hoặc Edge, và chạy `npm install` một lần trong thư mục `test/e2e` |
+| `npm run test:e2e` | Kiểm tra website trong trình duyệt thật, gồm các bài cũ, góc tay, thời lượng và các biến thể trò chơi | Chrome hoặc Edge, và chạy `npm install` một lần trong thư mục `test/e2e` |
 
 Muốn chạy riêng vài trường hợp thì thêm mã vào sau, ví dụ `node test/e2e/run.mjs TC46 BS`.
 
@@ -137,7 +137,7 @@ Bài đường tròn và ziczac cần **hiệu chỉnh riêng** trong `calib2d.j
 
 **Vòng tròn lớn trên màn hình, bán kính thật không đổi.** Hàm `circleView` trong `geometry.js` chọn tỷ lệ vẽ sao cho đường kính chiếm từ 80% đến 90% cạnh ngắn của khu vực chơi, và cả dải dung sai vẫn nằm trọn trong khung. Tỷ lệ này chỉ dùng để vẽ. Bán kính mục tiêu, quãng đường, tốc độ và góc luôn tính từ vị trí thật của tay cầm.
 
-**Cách tính độ sạch của trò chơi lau bàn.** Vết bẩn được rải dọc đường ziczac, nằm trong tầm khăn và cố định theo mức độ, nên các buổi so sánh được với nhau. Mặt bàn được chia thành lưới ô nhỏ gọi là mặt nạ:
+**Cách tính độ sạch của trò chơi lau bàn.** Ở dạng cơ bản, vết bẩn nằm dọc đường ziczac và cố định theo mức độ. Dạng liên tục đổi cách rải vết bẩn theo lượt. Dạng toàn mặt bàn cho phép lau tự do. Mặt bàn được chia thành lưới ô nhỏ gọi là mặt nạ:
 
 - Khăn đi một đoạn thì mỗi ô bớt bẩn theo đúng độ dài đoạn đường khăn phủ lên ô đó. Cách tính này không phụ thuộc số khung hình, nên chuột đi nhanh vệt lau vẫn liền.
 - Khăn chạm nhẹ chỉ làm mờ. Phải chà đủ quãng đường bằng hai phần ba bán kính khăn thì ô mới sạch hẳn.
@@ -156,6 +156,14 @@ Trò chơi ziczac cũ tên là Hành trình ziczac, mã `zigzagGame`. Trò này 
 
 Màn hình bài tập chỉ hiện vài con số cho bệnh nhân. Toàn bộ chỉ số nằm trong báo cáo của bác sĩ. Ý nghĩa từng con số được giải thích trong [Hướng dẫn sử dụng](QUY-TRINH.md).
 
+### Thời gian và kết quả trò chơi
+
+Cả ba trò chơi có các mốc 30 giây, 1, 2, 3, 5, 10 và 15 phút, thời gian tự nhập theo giây và chế độ tự do. Thu hoạch trái cây dùng thời gian mặc định theo kế hoạch của bác sĩ. Hai trò hai chiều mặc định theo số lượt để giữ cách chơi cũ. Khi chọn thời gian hoặc chơi tự do, hoàn thành một lượt sẽ mở lượt kế tiếp cùng mức độ.
+
+Đồng hồ bắt đầu sau khi đặt tâm và đếm ngược. Quãng đường trò chơi gồm cả đoạn đi đến điểm xuất phát và giữa các lượt. Trục ngang cộng trị tuyệt đối từng bước sau lọc rung, chia cho Kx. Hai chiều dùng cả Kx và Ky theo công thức ở phần 4. Tốc độ trung bình bằng tổng quãng đường chia thời gian chơi, kể cả lúc đứng yên trong bài. Tốc độ hiện tại tính từ quãng đường tăng thêm trong khoảng 0,1 giây gần nhất chia cho thời gian thực của khoảng đó. Tốc độ lớn nhất lấy từ các khoảng này. Khi nghỉ, đồng hồ và bộ cộng quãng đường đều dừng. Tiếp tục sẽ lấy lại tâm chuột và bắt đầu một đoạn ghi mới.
+
+Trong bài đánh giá đường tròn và ziczac, chỉ đo từ khi vào đường mẫu như trước. Trong trò chơi, độ bám đường và sai lệch cũng chỉ xét các đoạn có đường mẫu đang theo. Tổng độ sạch bằng tổng số ô sạch chia tổng số ô bẩn ban đầu của các bàn đã tính. Mỗi lượt có kết quả riêng. Một cung và một lần đi nửa vòng rồi trở lại đều tính là lượt, không cộng thành vòng 360°.
+
 ### Trạng thái của một bài và cách rời bài giữa chừng
 
 Mọi màn hình toàn trang, từ hiệu chỉnh đến trò chơi, đều dùng chung lớp `Stage` trong `ui.js`. Cả website chỉ có tối đa một màn hình như vậy hoạt động. Mở cái mới thì cái cũ tự đóng.
@@ -172,7 +180,7 @@ Mọi màn hình toàn trang, từ hiệu chỉnh đến trò chơi, đều dùn
 | `ERROR` | Có lỗi. Bài dừng, chuột được nhả, có nút đóng |
 
 - **Tạm dừng:** bấm chuột, Esc, mất Pointer Lock, đổi thẻ, đổi cửa sổ, thoát toàn màn hình đều đi qua cùng một hàm `hold`. Chuột được nhả và thanh menu nổi lên trên màn hình bài để bấm được.
-- **Rời bài dở:** bấm menu, nút Quay lại, Tiến tới hay Đăng xuất đều qua hàm `guard` hoặc trình nghe `hashchange` trong `app.js`. Website hỏi một lần rồi mới đi. Phần đã đo được lưu với `complete` bằng 0.
+- **Rời bài dở:** bấm menu, nút Quay lại, Tiến tới hay Đăng xuất đều qua hàm `guard` hoặc trình nghe `hashchange` trong `app.js`. Website hỏi một lần rồi mới đi. Khi có ít nhất một sự kiện trong bài, từ 1 giây đo và hơn 10 mẫu, phần đã đo được lưu với `complete` bằng 0. Ở chế độ tự do, người tập chủ động chọn **Kết thúc và lưu** để hoàn thành, còn rời qua menu vẫn là bỏ dở.
 - **Dọn dẹp:** trình nghe sự kiện, vòng vẽ, bộ hẹn giờ đăng ký qua lớp `Scope` trong `lifecycle.js`, đóng màn hình là gỡ hết. Hàm đóng gọi nhiều lần vẫn an toàn.
 - **Việc trả lời muộn:** yêu cầu giữ chuột và mở camera đều có số thứ tự. Nếu trình duyệt trả lời khi bài đã đóng thì chuột được nhả ngay và camera được tắt ngay.
 
@@ -195,6 +203,19 @@ Trang web luôn hỏi trước khi bật camera, và người dùng chọn có l
 
 **Trong lúc tập:** nếu bác sĩ bật theo dõi, webcam hiện ở cột bên phải, phím C để thu nhỏ hoặc ẩn. Lệch tư thế ngắn thì bài vẫn chạy, lệch lâu thì nhắc nhẹ và có thể tạm dừng nếu bác sĩ bật. Tỷ lệ tư thế đạt chỉ tính trên thời gian camera có dữ liệu hợp lệ. Máy yếu thì có thể tắt theo dõi trong lúc tập.
 
+### Theo dõi tay khi chơi
+
+Chọn camera chính diện ở bước tư thế. Để đo tay, chọn camera nhìn xuống trong màn hình chuẩn bị trò chơi. Có thể đổi vị trí cùng một camera. Hai chế độ dùng chung MediaPipe Pose Landmarker và lần lượt dùng một luồng video. Khi đo tay, chương trình dừng theo dõi tư thế đầu và vai.
+
+- Dùng `elbowOf` để đưa điểm trên ảnh soi gương về cùng đơn vị chiều cao khung hình. Loại điểm ngoài khung, độ tin cậy dưới 0,6 hoặc đoạn tay ngắn hơn 3% chiều cao ảnh.
+- Hướng trước vuông góc với đường từ vai trái đến vai phải. Nếu chỉ có một vai, người hướng dẫn phải xác nhận bắp tay đang hướng trước. Khi đó không có đường vai độc lập để kiểm tra hướng.
+- Giữ yên 3 giây để ghi mốc. Góc ban đầu so với hướng trước và góc hiện tại so với bắp tay lúc đặt mốc đều dùng atan2 của tích có hướng và tích vô hướng. Quy ước dương khi mở ra ngoài cho cả hai bên. Cộng chênh lệch góc ngắn nhất để tránh nhảy qua ±180°.
+- Góc khuỷu dùng arccos của tích vô hướng giữa hai vector từ khuỷu đến vai và cổ tay, chia tích độ dài, giới hạn từ −1 đến 1. Tay thẳng gần 180°. Biên độ từng góc bằng cực đại trừ cực tiểu. Khoảng cách vai đến cổ tay chia cho chiều dài bắp tay trên ảnh lúc đặt mốc.
+- Lọc mượt góc theo thời gian với hằng số 0,09 giây. Tốc độ mở bắp tay lấy độ lớn chênh lệch góc chia thời gian. Chỉ cộng thời gian nhận diện khi có hai mẫu hợp lệ liên tiếp, cách nhau không quá 0,45 giây. Không tính tốc độ qua khoảng mất tín hiệu hay tạm dừng.
+- Cảnh báo khi vai dịch quá 12% chiều cao ảnh, đường vai đổi hướng trên 15° hoặc bề rộng vai thay đổi trên 20%. Đây là dấu hiệu cần kiểm tra lại vị trí camera và người tập. Không thể phân biệt chắc chắn hai nguyên nhân hoặc phát hiện mọi dịch chuyển.
+
+Đây là ước lượng trên mặt phẳng ảnh. Chưa kiểm chứng độ chính xác ở góc nhìn từ trên xuống. Không dùng làm góc khớp giải phẫu 3D, góc xoay sấp – ngửa hay căn cứ chẩn đoán.
+
 ## 7. Dữ liệu
 
 Dữ liệu nằm trong LocalStorage của trình duyệt, không có máy chủ.
@@ -208,6 +229,10 @@ Dữ liệu nằm trong LocalStorage của trình duyệt, không có máy chủ
 | Dữ liệu cũ | Bản mới vẫn đọc được dữ liệu và tệp sao lưu của bản trước |
 
 Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh, hệ số Kx và Ky, chuỗi tọa độ X và Y, các chỉ số, điểm số, trạng thái hoàn thành và điều kiện bài như bán kính, kích thước ziczac, mức độ. Khi so sánh hai buổi, bác sĩ chỉ thấy mức tăng giảm của bài đường tròn và ziczac nếu hai lần có cùng điều kiện.
+
+Kết quả trò chơi lưu thời điểm bắt đầu, kết thúc, thời lượng đã chọn, thời gian chơi và từng lượt. Chuỗi `armotion.samples.<id>g` lưu thời gian chơi, quãng đường tích lũy, tốc độ, góc bắp tay, góc khuỷu, tốc độ góc bắp tay, khoảng cách vai đến cổ tay tương đối và số đoạn ghi. Chỉ lưu số đo tay khi có đồng ý. Khi chơi lâu, hệ thống giảm mật độ mẫu để tiết kiệm bộ nhớ, vẫn cộng quãng đường theo sự kiện. Dung lượng trình duyệt vẫn có giới hạn.
+
+CSV chỉ số có thêm dạng bài, thời điểm chơi, số lượt và mã bài. CSV chuyển động phân biệt dòng `vi_tri` với `trong_game`. Ghép theo mã bài, đoạn ghi và thời gian tính từ lúc chơi. Ô trống là thiếu dữ liệu.
 
 ## 8. Chức năng của từng tệp
 
@@ -263,6 +288,11 @@ Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh
 | Tệp | Chức năng |
 |---|---|
 | `runner.js` | Khung chạy chung cho mọi bài: lấy mốc tâm, đếm giờ, tạm dừng, rời bài giữa chừng, theo dõi tư thế, tính và lưu kết quả đúng một lần |
+| `game-options.js` | Tùy chọn trước khi chơi và kiểm tra giới hạn đã hiệu chỉnh |
+| `routes.js` | Tạo đường dẫn và chọn bán kính, chiều đi cho từng lượt |
+| `rounds.js` | Tách kết quả các lượt trò chơi hai chiều và tính tổng |
+| `arm-camera.js` | Chọn camera nhìn xuống, xem trước và hiển thị góc trong trò chơi |
+| `arm-math.js` | Đặt mốc, tính góc, kiểm tra độ ổn định và tổng hợp số đo tay |
 | `activities.js` | Ba bài trái – phải và trò chơi Thu hoạch trái cây |
 | `activities2d.js` | Bài đường tròn, ziczac, đo góc quét, trò chơi Chinh phục vòng tròn và các mức độ của trò chơi hai chiều |
 | `wipe.js` | Lõi của trò chơi lau bàn: rải vết bẩn dọc đường ziczac, mặt nạ và phần trăm sạch |
@@ -295,10 +325,19 @@ Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh
 | `geometry.test.mjs` | Đi chéo 3 cm và 4 cm ra 5 cm, chu vi đường tròn, tốc độ trung bình, góc vuông, góc qua ±180°, đi qua lại không thành vòng, ziczac, góc quét, góc khuỷu |
 | `store.test.mjs` | Tài khoản, phân quyền, buổi tập, CSV, sao lưu, bộ nhớ đầy, dữ liệu tư thế |
 | `wipe.test.mjs` | Chỉ vùng khăn đi qua mới sạch, lau lại không cộng thêm, chuột nhanh không đứt vệt, tỷ lệ vẽ vòng tròn, trạng thái bài, dọn dẹp |
-| `e2e/cases.mjs` | 55 trường hợp nghiệm thu từ TC01 đến TC55, và 16 trường hợp bổ sung mã BS |
+| `upgrade.test.mjs` | Góc hai bên tay, mất tín hiệu, hệ số thước và phạm vi các đường dẫn |
+| `e2e/cases.mjs` | Các ca TC và BS cũ, các nhóm VC, CG, LB, TD, TG và KT cho trò chơi, camera, hiệu chuẩn và thời gian |
 | `e2e/kit.mjs` | Bộ công cụ: mở Chrome, đăng nhập, di tay cầm, kiểm tra không còn gì chạy ngầm sau mỗi trường hợp |
 | `e2e/run.mjs` | Chạy các trường hợp song song rồi in số PASS và FAIL |
 | `e2e/package.json`, `e2e/package-lock.json` | Khai báo thư viện Playwright, tách riêng để website vẫn không phụ thuộc gói nào |
+
+Muốn kiểm tra đủ 1, 3, 5, 10 và 15 phút theo đồng hồ thật, chạy trong PowerShell như dưới đây. Các phiên dài dùng tín hiệu thử và chạy riêng với nhóm TG dùng đồng hồ mô phỏng.
+
+```powershell
+$env:E2E_LONG = '1'
+node test/e2e/run.mjs REAL
+Remove-Item Env:E2E_LONG
+```
 
 Kiểm thử trong trình duyệt dùng camera giả và mô hình nhận diện giả. Khóa chuột được giả lập, riêng `BS12` dùng khóa chuột thật của Chrome. Vẫn cần kiểm chứng nhận diện trên người thật và đo độ chính xác của tay cầm thật bằng thước theo mục **Đo thử** ở trang **Thiết bị**.
 

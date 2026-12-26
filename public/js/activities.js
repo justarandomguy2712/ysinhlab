@@ -107,7 +107,7 @@ function game(ctx) {
         if (t >= T) return ctx.finish();
         if (t >= nextAt) {
           let x, tries = 0; do { let s = Math.random() < .5 ? -1 : 1; if (run >= 2) s = -last; x = s * rand(...lv.f) * (s < 0 ? ctx.L : ctx.R); } while (Math.abs(x - pos) < w * 1.6 && ++tries < 40);
-          const s = Math.sign(x); run = s === last ? run + 1 : 1; last = s; it = { x0: x, x, from: pos, t0: t, kind: FRUIT[n++ % 4], ph: rand(0, 6) };
+          const s = Math.sign(x); run = s === last ? run + 1 : 1; last = s; it = { path:ctx.kin.path, x0: x, x, from: pos, t0: t, kind: FRUIT[n++ % 4], ph: rand(0, 6) };
         }
         return;
       }
@@ -115,10 +115,10 @@ function game(ctx) {
       const lim = it.x0 < 0 ? ctx.L : ctx.R; if (lv.sway) it.x = Math.sign(it.x0) * Math.min(lim * .95, Math.abs(it.x0 + Math.sin(it.u * 6) * lv.sway * lim));
       if (it.u >= 1) {
         const d = Math.abs(it.x - pos), hit = d <= w, pts = hit ? (d < w / 3 ? 15 : 10) : 0; self.score += pts;
-        ctx.events.push({ from: it.from, x: it.x, t0: it.t0, t1: t, hit }); pops.push({ x: it.x, t, s: hit ? `+${pts}` : 'Trượt', hit }); it = null; nextAt = t + .5;
+        ctx.events.push({ from: it.from, x: it.x, t0: it.t0, t1: t, hit, pts, path:ctx.kin.path-it.path }); pops.push({ x: it.x, t, s: hit ? `+${pts}` : 'Trượt', hit }); it = null; nextAt = t + .5;
       }
     },
-    progress: (t) => t / T, stat: (t) => html`<span><small>Điểm</small>${self.score}</span><span><small>Còn lại</small>${Math.max(0, Math.ceil(T - t))} giây</span>`,
+    progress: (t) => Number.isFinite(T)?t/T:it?.u||0, stat: (t) => html`<span><small>Điểm</small>${self.score}</span>${Number.isFinite(T) && html`<span><small>Còn lại</small>${Math.max(0, Math.ceil(T - t))} giây</span>`}`,
     draw(g, v, pos) {
       const { W, H } = v, top = H * .2, ground = H - 34, by = ground - 46, now = performance.now() / 1000;
       g.fillStyle = '#eaf4fb'; g.fillRect(0, 0, W, H); g.fillStyle = '#d3ead9'; g.fillRect(0, ground, W, H);

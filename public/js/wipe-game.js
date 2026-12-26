@@ -2,9 +2,10 @@
 //   – Hình ảnh vẽ hoàn toàn bằng Canvas, nhìn từ trên xuống, không tải thêm tệp ảnh nào.
 //   – Vết bẩn mờ dần theo đúng mặt nạ dùng để tính phần trăm, nên nhìn thấy sạch ở đâu thì số liệu tính sạch ở đó.
 //   – Phần trăm sạch và độ bám đường là hai chỉ số riêng, không thay thế cho nhau.
+import { tablePoints } from './routes.js';
 import { html } from './ui.js';
 import { fmt, TYPE } from './metrics.js';
-import { zigzagPoints, segDist, dist, polyLength, zigzagMetrics, boxView } from './geometry.js';
+import { segDist, dist, polyLength, zigzagMetrics, boxView } from './geometry.js';
 import { C, text, circle, tick, windows, LEVELS2 } from './activities2d.js';
 import { WipeMask, layDirt, rng } from './wipe.js';
 
@@ -53,8 +54,20 @@ function paintCloth(g, x, y, r, tilt, lift, off) {
 }
 
 function wipeTask(ctx) {
-  const lv = LEVELS2.zigzag[ctx.level], cfg = { ...ctx.cfg, peaks: lv.peaks }, pts = zigzagPoints(cfg), m = Math.min(cfg.width, cfg.height), tol = lv.tol * m, cloth = lv.cloth * m;
-  const dirt = layDirt(pts, { cloth, perLeg: lv.perLeg }), mask = new WipeMask(dirt, cloth), W = windows(ctx), last = pts.length - 1;
+  const lv = LEVELS2.zigzag[ctx.level], cfg = { ...ctx.cfg, peaks: lv.peaks }, pts = tablePoints(cfg), m = Math.min(cfg.width, cfg.height), tol = lv.tol * m, cloth = lv.cloth * m;
+  const free=cfg.variant==='whole', zones=cfg.variant==='zones';
+  const dirt=layDirt(pts,{cloth,perLeg:lv.perLeg,seed:11+(cfg.variant==='continuous'?cfg.round:0)});
+  if(free){
+    // Phủ cả hình chữ nhật bằng lưới bụi trong tầm khăn.
+    dirt.dust=[];
+    const nx=Math.ceil(cfg.width/(cloth*.42)),ny=Math.ceil(cfg.height/(cloth*.42));
+    for(let i=0;i<=nx;i++) for(let j=0;j<=ny;j++) dirt.dust.push({x:cfg.width*(i/nx-.5),y:cfg.height*(j/ny-.5),r:cloth*.34});
+  }
+  if(zones){
+    dirt.dust=[];
+    dirt.stains=pts.slice(1).map(p=>({...p,kind:'coffee',r:cloth*.52,blobs:[{...p,r:cloth*.52}]}));
+  }
+  const mask = new WipeMask(dirt, cloth), W = windows(ctx), last = pts.length - 1;
   let phase = 'approach', next = 0, hold = null, prev = null, legIn = 0, legN = 0; // phase: approach khăn đang nhấc, track đang lau theo đường, extra lau nốt
   let art = null, seen = null, tilt = 0, fx = [], stale = true;                    // chỉ dùng để vẽ
   ctx.config = { width: cfg.width, height: cfg.height, peaks: cfg.peaks, direction: cfg.dir, spacing: cfg.width / (cfg.peaks + 1), tolerance: tol, templateLength: polyLength(pts), clothRadius: cloth, cleanTarget: lv.need, stains: dirt.stains.length };
@@ -62,6 +75,8 @@ function wipeTask(ctx) {
   const pop = (p, s, kind) => fx.push({ ...p, s, kind, at: performance.now() });
   const say = () => {
     if (phase === 'approach') return ctx.say(next === 0 ? 'Đưa khăn tới điểm Bắt đầu' : `Đưa khăn về lại điểm số ${next - 1}`, next === 0 ? 'Khăn đang nhấc lên, tới nơi mới đặt xuống lau.' : 'Khăn đặt xuống đúng chỗ đã dừng rồi lau tiếp.');
+    if(free) return ctx.say('Lau tự do trên mặt bàn','Lau các vùng còn bẩn đến vạch mục tiêu.');
+    if(zones && phase==='track') return ctx.say('Chà sạch vùng số '+next);
     if (phase === 'extra') return ctx.say('Lau nốt những vết còn lại', `Cần sạch ít nhất ${lv.need}% mặt bàn. Đưa khăn qua các chỗ được khoanh tròn.`);
     ctx.say(`Lau tới điểm số ${next}`, 'Đi theo đường nét đứt, qua lần lượt từng điểm.');
   };
@@ -76,7 +91,7 @@ function wipeTask(ctx) {
         if (dist(p, pts[Math.max(0, next - 1)]) > tol) { hold = null; return; }
         hold ??= t; if (t - hold < 0.25) return;
         W.begin(t); if (next === 0) { ctx.events.push({ kind: 'reach', i: 0, t, x: p.x, y: p.y }); next = 1; }
-        phase = next > last ? 'extra' : 'track'; prev = { ...p }; say(); return;
+        phase = free || next > last ? 'extra' : 'track'; prev = { ...p }; say(); return;
       }
       // Lau đoạn từ vị trí trước tới vị trí này. Khăn chỉ di chuyển theo tay, không tự chạy.
       const r = mask.wipe(prev, p); if (dist(prev, p) > 1e-9) { const a = Math.max(-.22, Math.min(.22, (p.x - prev.x) / cloth * 1.6)); tilt += (a - tilt) * Math.min(1, dt * 6); }
@@ -86,15 +101,15 @@ function wipeTask(ctx) {
         const inPath = segDist(p, pts[next - 1], pts[next]) <= tol; legN++; if (inPath) legIn++;
         if (inPath) say(); else ctx.say('Đưa khăn về lại đường nét đứt', 'Không cần vội. Lau theo đường để qua đủ các điểm.');
         // Chỉ điểm kế tiếp mới được tính, nên không thể đi tắt tới đích.
-        if (dist(p, pts[next]) <= tol) {
+        if (dist(p, pts[next]) <= tol && (!zones || mask.stains[next-1].done)) {
           const good = legIn / legN >= 0.8, pt = good ? 15 : 10; ctx.events.push({ kind: 'reach', i: next, t, x: p.x, y: p.y, good }); self.score += pt; pop(pts[next], `+${pt}`, 'point'); legIn = legN = 0; next++;
           if (next > last) { phase = 'extra'; say(); }
         }
       }
       if (phase === 'extra' && mask.percent >= lv.need) { phase = 'done'; W.end(); ctx.finish(); }
     },
-    progress: () => Math.max(0, next - 1) / last,
-    stat: (t) => html`<span><small>Điểm số</small>${self.score}</span><span><small>Mặt bàn sạch</small>${Math.floor(mask.percent)}%</span><span><small>Điểm đã qua</small>${Math.max(0, next - 1)}/${last}</span><span><small>Thời gian</small>${fmt(W.time(t), 0)} giây</span>`,
+    progress: () => free?mask.percent/lv.need:Math.max(0, next - 1) / last,
+    stat: (t) => html`<span><small>Điểm số</small>${self.score+(ctx.prior||0)}</span><span><small>Mặt bàn sạch</small>${Math.floor(mask.percent)}%</span>${!free && html`<span><small>Điểm đã qua</small>${Math.max(0, next - 1)}/${last}</span>`}<span><small>Đã xong</small>${(cfg.round||0)+(phase==='done'?1:0)} bàn</span>`,
     view: (w, h) => boxView(w, h, cfg.width + 2.5 * cloth, cfg.height + 2.5 * cloth, [EDGE + 8, HUD + 8, w - EDGE - 8, h - EDGE - 8]),
     draw(g, v, p, state) {
       const now = performance.now(), dpr = devicePixelRatio, key = `${v.W}×${v.H}×${v.s}×${dpr}`, end = state === 'done';
@@ -116,15 +131,18 @@ function wipeTask(ctx) {
       g.drawImage(art.table, 0, 0, v.W, v.H); g.drawImage(art.mix, 0, 0, v.W, v.H);
       // Đường hướng dẫn: hai mép vùng cho phép, nét đứt ở giữa và mũi tên trên từng đoạn.
       const X = (q) => v.X(q.x), Y = (q) => v.Y(q.y), line = (a, b) => { g.beginPath(); for (let i = a; i <= b; i++) g[i > a ? 'lineTo' : 'moveTo'](X(pts[i]), Y(pts[i])); g.stroke(); };
+      if(!free){
       g.lineJoin = g.lineCap = 'round'; g.strokeStyle = 'rgba(255,255,255,.20)'; g.lineWidth = 2 * tol * v.s; line(0, last);
       g.setLineDash([13, 12]); g.strokeStyle = '#0b5fa8'; g.lineWidth = 4; if (next <= last) line(Math.max(0, next - 1), last); g.setLineDash([]); g.lineCap = 'butt';
       for (let j = Math.max(0, next - 1); j < last; j++) { const a = pts[j], b = pts[j + 1], an = Math.atan2(Y(b) - Y(a), X(b) - X(a)); g.save(); g.translate((X(a) + X(b)) / 2, (Y(a) + Y(b)) / 2); g.rotate(an); g.fillStyle = '#0b5fa8'; g.beginPath(); g.moveTo(15, 0); g.lineTo(-9, 11); g.lineTo(-9, -11); g.closePath(); g.fill(); g.restore(); }
+      }
       if (phase === 'extra' || (next > last && !end)) mask.stains.forEach((z, i) => { if (z.done) return; const c = dirt.stains[i]; circle(g, X(c), Y(c), c.r * v.s + 8 + 3 * Math.sin(now / 260), null, '#c77700', 3); });
       const run = state === 'run', at = run || end ? p : { x: 0, y: 0 }, lift = !run || phase === 'approach', off = run && phase === 'track' && next <= last && segDist(p, pts[next - 1], pts[next]) > tol;
       if (!end) { const r = cloth * v.s, k = r * .55; paintCloth(g, Math.max(k, Math.min(v.W - k, X(at))), Math.max(k, Math.min(v.H - k, Y(at))), r, tilt, lift, off); }
       // Các điểm vẽ trên khăn để lúc nào cũng nhìn thấy điểm cần tới.
       const pr = Math.max(14, Math.min(24, tol * v.s * .5));
       pts.forEach((q, i) => {
+        if(free && (i || next)) return;
         const x = X(q), y = Y(q);
         if (i < next) tick(g, x, y, pr * .85);
         else if (i === next) { circle(g, x, y, pr + 9 + 3 * Math.sin(now / 260), null, '#e0a800', 4); circle(g, x, y, pr, '#ffc93c', '#8a5f00', 3); text(g, i ? String(i) : '', x, y, { size: pr * .95 }); }
@@ -145,5 +163,13 @@ function wipeTask(ctx) {
 const r1 = (v) => Math.round(v * 10) / 10;
 export const WIPE = {
   type: 'wipeGame', group: 'zigzag', dims: 2, wide: true, title: TYPE.wipeGame, create: wipeTask,
-  metrics: (s, e, c) => ({ ...zigzagMetrics(s, e, { pts: c.pts, tol: c.tol, height: c.config.height }), clean: r1(c.mask.percent), dirtyArea: c.mask.total, cleanedArea: c.mask.clean, stainsDone: c.mask.stainsDone, pauses: c.pauses }),
+  metrics(s,e,c) {
+    // Với đường dọc và đường theo hàng, đếm số lần đảo hướng trên trục ngang.
+    const horizontal=['vertical','rows'].includes(c.cfg.variant);
+    const rotate=p=>({x:p.y,y:-p.x});
+    const samples=horizontal?s.map(([t,x,y,g])=>[t,y,-x,g]):s;
+    const events=horizontal?e.map(p=>p.kind==='reach'?{...p,...rotate(p)}:p):e;
+    const m=zigzagMetrics(samples,events,{pts:horizontal?c.pts.map(rotate):c.pts,tol:c.tol,height:horizontal?c.config.width:c.config.height});
+    return {...m,clean:r1(c.mask.percent),dirtyArea:c.mask.total,cleanedArea:c.mask.clean,stainsDone:c.mask.stainsDone,pauses:c.pauses};
+  },
 };

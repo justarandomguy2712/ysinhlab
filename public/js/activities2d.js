@@ -39,12 +39,12 @@ function arrowOn(g, v, R, a, dir, color = C.green, n = 13) {
  * Vòng tròn hướng dẫn dùng chung cho hiệu chỉnh, bài đánh giá, trò chơi và lúc xem lại kết quả.
  * swept: góc đã đi đúng chiều, tính bằng độ. start: đang chờ người tập tới điểm bắt đầu.
  */
-export function drawRing(g, v, { R, tol, dir, swept = 0, start = false, done = false }) {
+export function drawRing(g, v, { partial=false, R, tol, dir, swept = 0, start = false, done = false }) {
   const cx = v.X(0), cy = v.Y(0), Rp = R * v.s, band = Math.max(18, 2 * tol * v.s), lap = done ? 360 : swept % 360, A = (deg) => -deg * Math.PI / 180, a0 = 90;
   circle(g, cx, cy, Rp, null, C.greenL, band);                              // vùng dung sai
   g.setLineDash([2, 5]); circle(g, cx, cy, Rp + band / 2, null, '#8cc4a2', 1.5); circle(g, cx, cy, Rp - band / 2, null, '#8cc4a2', 1.5); g.setLineDash([]);
   circle(g, cx, cy, Rp, null, C.green, 3);                                  // đường dẫn
-  const n = Math.max(12, Math.min(22, Rp * .055)); for (let k = 0; k < 8; k++) if (k * 45 + 22.5 > lap) arrowOn(g, v, R, a0 + dir * (22.5 + k * 45), dir, C.green, n);
+  const n = Math.max(12, Math.min(22, Rp * .055)); for (let k = 0; k < 8; k++) if (!partial && k * 45 + 22.5 > lap) arrowOn(g, v, R, a0 + dir * (22.5 + k * 45), dir, C.green, n);
   if (lap > 0.5) {                                                          // phần vòng hiện tại đã đi
     g.lineCap = 'round'; g.strokeStyle = C.green; g.lineWidth = Math.max(8, Math.min(16, band * .3)); g.beginPath(); g.arc(cx, cy, Rp, A(a0), A(a0 + dir * lap), dir > 0); g.stroke(); g.lineCap = 'butt';
   }
@@ -88,27 +88,44 @@ export function windows(ctx) {
 
 // ── Đường tròn: bài đánh giá và trò chơi dùng chung một bộ máy.
 function circleTask(ctx, game) {
-  const { R, dir, laps: L0 } = ctx.cfg, lv = game ? LEVELS2.circle[ctx.level] : null, laps = game ? lv.laps : L0, tol = game ? lv.tol * R : Math.max(ctx.cfg.tol ?? 0.15 * R, 1e-6);
+  const { R, dir, goal=360, variant, laps: L0 } = ctx.cfg, lv = game ? LEVELS2.circle[ctx.level] : null, laps = game ? 1 : L0, tol = game ? lv.tol * R : Math.max(ctx.cfg.tol ?? 0.15 * R, 1e-6);
   const S0 = { x: 0, y: R }, W = windows(ctx), sw = new Sweep(0, 0, 0.5 * R), trail = [];
-  const N = game ? lv.items : 0, items = Array.from({ length: N * laps }, (_, i) => ({ a: 90 + dir * (i + 1) * 360 / N, done: false }));
+  const collect=game && variant==='stars', N = collect ? lv.items : 0, items = Array.from({ length: N * laps }, (_, i) => ({ a: 90 + dir * (i + 1) * 360 / N, done: false }));
   let phase = 'approach', first = true, hold = null, next = 0, legIn = 0, legN = 0, swept = 0;
+  let returning=false;
   let lit = 0, glow = null, pops = []; // hiệu ứng hiển thị, không tham gia tính chỉ số
-  ctx.config = { targetRadius: R, direction: dir, laps, tolerance: tol, ...(game && { items: N * laps }) };
+  ctx.config = { targetRadius: R, direction: dir, laps, tolerance: tol, ...(game && { items: N || (variant==='half'?2:1) }) };
   const self = {
     score: game ? 0 : undefined,
+    arcSweep:()=>returning?360-swept:swept,
     resume() { phase = 'approach'; hold = null; say(); },
     halt() { if (phase === 'track') { W.end(); sw.gap(); trail.push({ ...trail.at(-1), cut: true }); } phase = phase === 'done' ? 'done' : 'approach'; first = false; },
     frame(t, dt, p) {
       W.seen(t); const r = Math.hypot(p.x, p.y);
       if (phase === 'approach') {
         const okp = first ? dist(p, S0) <= tol : Math.abs(r - R) <= tol;
-        if (okp) { hold ??= t; if (t - hold >= 0.3) { phase = 'track'; sw.gap(); W.begin(t); trail.push({ ...p, cut: true }); say(); } } else hold = null;
+        if (okp) { hold ??= t; if (t - hold >= 0.3) { phase = 'track'; sw.gap(); sw.add(p.x,p.y); W.begin(t); trail.push({ ...p, cut: true }); say(); } } else hold = null;
         return;
       }
       if (phase !== 'track') return;
       sw.add(p.x, p.y); swept = Math.max(0, sw.total * dir); trail.push({ x: p.x, y: p.y }); if (trail.length > 4000) trail.splice(1, 1);
       const inBand = Math.abs(r - R) <= tol; legN++; if (inBand) legIn++;
-      ctx.say(inBand ? (game ? 'Thu các ngôi sao theo thứ tự' : 'Đi tiếp theo đường tròn') : 'Đưa con trỏ về gần đường tròn', inBand ? `Đi theo chiều mũi tên. Còn ${Math.max(0, laps - Math.floor(swept / 360))} vòng.` : 'Đi chậm lại một chút, bám theo vòng xanh.');
+      if (!game || !inBand || (variant!=='pace' && goal===360)) ctx.say(inBand ? (collect ? 'Thu các ngôi sao theo thứ tự' : 'Đi tiếp theo đường tròn') : 'Đưa con trỏ về gần đường tròn', inBand ? `Đi theo chiều mũi tên. Còn ${Math.max(0, laps - Math.floor(swept / 360))} vòng.` : 'Đi chậm lại một chút, bám theo vòng xanh.');
+      if (game && !collect) {
+        const a=(90+dir*goal)*Math.PI/180, target=returning?S0:{x:R*Math.cos(a),y:R*Math.sin(a)};
+        const reached=dist(p,target)<=tol && (returning ? swept<=3 : swept>=goal-1e-6);
+        if(variant==='pace' && inBand) {
+          const {slow,fast}=ctx.cfg;
+          ctx.say(ctx.kin.speed<slow?'Di chuyển nhanh hơn':ctx.kin.speed>fast?'Di chuyển chậm hơn':'Tốc độ phù hợp','Mục tiêu '+slow+'–'+fast+' '+ctx.unit+'/s');
+        } else if(goal<360 && inBand) ctx.say(returning?'Quay lại điểm bắt đầu':'Đi theo cung '+goal+'° tới điểm vàng');
+        if(reached){
+          const good=legIn/legN>=.8;
+          self.score+=good?15:10; ctx.events.push({kind:'item',t,hit:true,good});
+          if(variant==='half' && !returning){ returning=true;legIn=legN=0;return; }
+          phase='done';W.end();ctx.finish();
+        }
+        return;
+      }
       if (game) {
         const it = items[next];
         // Vật phẩm chỉ tính khi đã quét đủ góc tới nó, để không thể cắt ngang tâm mà nhặt.
@@ -118,17 +135,26 @@ function circleTask(ctx, game) {
       }
       if (swept >= laps * 360 && (!game || next >= items.length)) { phase = 'done'; W.end(); ctx.finish(); }
     },
-    progress: () => Math.min(1, swept / (laps * 360)),
-    stat: (t) => html`${game && html`<span><small>Điểm</small>${self.score}</span>`}<span><small>Vòng</small>${Math.min(laps, Math.floor(swept / 360))}/${laps}</span><span><small>Tiến trình</small>${Math.floor(Math.min(100, 100 * swept / (laps * 360)))}%</span><span><small>Thời gian</small>${fmt(W.time(t), 0)} giây</span>`,
+    progress: () => variant==='half' ? (returning?1-swept/360:swept/360) : Math.min(1,swept/(laps*goal)),
+    stat: t=>html`${game && html`<span><small>Điểm</small>${self.score+(ctx.prior||0)}</span>`}
+      <span><small>${goal<360?'Lượt':'Vòng'}</small>${game ? ctx.cfg.round+(phase==='done'?1:0) : Math.min(laps,Math.floor(swept/360))}${game ? (ctx.cfg.roundCount?'/'+ctx.cfg.roundCount:'') : '/'+laps}</span>
+      <span><small>Tiến trình</small>${Math.floor(Math.min(100,100*self.progress()))}%</span>
+      ${!game && html`<span><small>Thời gian</small>${fmt(W.time(t),0)} giây</span>`}`,
     view: (w, h) => circleView(w, h, R, tol),
     draw(g, v, p, state) {
       const now = performance.now(), end = state === 'done', wait = state === 'run' && phase === 'approach' && first;
       // Lúc xem lại thì bỏ dải tiến trình để thấy rõ quỹ đạo thật của tay so với đường mẫu.
-      const { cx, cy, Rp, band } = drawRing(g, v, { R, tol, dir, swept: end ? 0 : swept, start: wait, done: !end && swept >= laps * 360 });
+      const { cx, cy, Rp, band } = drawRing(g, v, { R, tol, dir, partial:goal<360, swept: end ? 0 : swept, start: wait, done: !end && swept >= laps * 360 });
+      if(goal<360){
+        const a=(90+dir*goal)*Math.PI/180;
+        g.strokeStyle=C.blue;g.lineWidth=6;g.beginPath();g.arc(cx,cy,Rp,-Math.PI/2,-a,dir>0);g.stroke();
+        arrowOn(g,v,R,90+dir*goal/2,returning?-dir:dir,C.blue,15);
+        circle(g,returning?cx:v.X(R*Math.cos(a)),returning?cy-Rp:v.Y(R*Math.sin(a)),14,'#ffc93c',C.ink,2);
+      }
       // Vừa đi xong một phần tám vòng thì đoạn đó sáng lên rồi mờ dần.
       const part = Math.floor(swept / 45); if (part > lit) { if (state === 'run') glow = { k: part - 1, t: now }; lit = part; }
       const age = glow ? (now - glow.t) / 650 : 1;
-      if (age < 1) { const a = (d) => -(90 + dir * d) * Math.PI / 180; g.globalAlpha = .55 * (1 - age); g.strokeStyle = '#57c98a'; g.lineWidth = band * (.7 + .5 * age); g.beginPath(); g.arc(cx, cy, Rp, a(glow.k * 45), a(glow.k * 45 + 45), dir > 0); g.stroke(); g.globalAlpha = 1; }
+      if (age < 1 && goal===360) { const a = (d) => -(90 + dir * d) * Math.PI / 180; g.globalAlpha = .55 * (1 - age); g.strokeStyle = '#57c98a'; g.lineWidth = band * (.7 + .5 * age); g.beginPath(); g.arc(cx, cy, Rp, a(glow.k * 45), a(glow.k * 45 + 45), dir > 0); g.stroke(); g.globalAlpha = 1; }
       trailPath(g, v, trail, 4);
       if (game && !end) items.forEach((it, i) => {
         if (i % N === N - 1 && (wait || state !== 'run' || swept < 45)) return; // ngôi sao cuối vòng trùng điểm bắt đầu, đi rồi mới hiện
@@ -139,14 +165,14 @@ function circleTask(ctx, game) {
       });
       pops = pops.filter((q) => now - q.at < 900); for (const q of pops) { const u = (now - q.at) / 900; g.globalAlpha = 1 - u; text(g, q.s, v.X(q.x), v.Y(q.y) - 34 - 26 * u, { size: 30, color: '#12633a' }); g.globalAlpha = 1; }
       // Thông tin đặt trong lòng vòng tròn, không che đường đi.
-      text(g, `Vòng ${Math.min(laps, Math.floor(swept / 360) + 1)}/${laps}`, cx, cy + Rp * .3, { size: Math.max(20, Math.min(34, Rp * .11)), color: C.ink2 });
+      text(g, goal<360 ? `Cung ${goal}°` : game ? `Vòng ${(ctx.cfg.round||0)+1}` : `Vòng ${Math.min(laps, Math.floor(swept / 360) + 1)}/${laps}`, cx, cy + Rp * .3, { size: Math.max(20, Math.min(34, Rp * .11)), color: C.ink2 });
       text(g, `Bán kính trên mặt bàn ${u2(ctx, R)}`, cx, cy + Rp * .3 + 32, { size: 16, color: C.ink2, weight: 400 });
       if (end) return;
       const r = Math.max(14, Math.min(24, tol * v.s * .55));
       if (state === 'run') cursor(g, v, p, phase === 'track' && Math.abs(Math.hypot(p.x, p.y) - R) > tol ? C.warn : C.blue, r); else cursor(g, v, { x: 0, y: 0 }, C.blue, r);
     },
   };
-  const say = () => phase === 'approach' ? ctx.say(first ? 'Đưa con trỏ tới điểm Bắt đầu ở đỉnh vòng tròn' : 'Đưa con trỏ về lại đường tròn', `Sau đó đi theo chiều ${dir < 0 ? 'kim đồng hồ' : 'ngược kim đồng hồ'}, ${laps} vòng.`) : ctx.say('Đi theo đường tròn');
+  const say = () => phase === 'approach' ? ctx.say(first ? 'Đưa con trỏ tới điểm Bắt đầu ở đỉnh vòng tròn' : 'Đưa con trỏ về lại đường tròn', `Sau đó đi theo chiều ${dir < 0 ? 'kim đồng hồ' : 'ngược kim đồng hồ'}, ${goal<360?goal+'°':laps+' vòng'}.`) : ctx.say('Đi theo đường tròn');
   return self;
 }
 

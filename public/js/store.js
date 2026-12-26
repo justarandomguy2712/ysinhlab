@@ -28,7 +28,7 @@ const infoOf = (b) => ({ name: text(b.name, 80, 'họ tên'), birth_year: b.birt
 const planOf = (b) => {
   const level = int(b.level, 1, 3, 'Mức độ'), maxLevel = int(b.maxLevel, 1, 3, 'Mức độ tối đa');
   if (level > maxLevel) fail('Mức độ đề nghị không được vượt quá mức độ tối đa.');
-  return { level, maxLevel, romReps: int(b.romReps, 1, 10, 'Số lần ROM'), speedTrials: int(b.speedTrials, 2, 20, 'Số lượt tốc độ'), controlTargets: int(b.controlTargets, 4, 40, 'Số mục tiêu'), gameSeconds: int(b.gameSeconds, 30, 300, 'Thời gian trò chơi'),
+  return { level, maxLevel, romReps: int(b.romReps, 1, 10, 'Số lần ROM'), speedTrials: int(b.speedTrials, 2, 20, 'Số lượt tốc độ'), controlTargets: int(b.controlTargets, 4, 40, 'Số mục tiêu'), gameSeconds: int(b.gameSeconds, 30, 900, 'Thời gian trò chơi'),
     posture: postureOf({ shoulderDeg: b.p_shoulderDeg, headDeg: b.p_headDeg, offset: b.p_offset, hold: b.p_hold, monitor: b.p_monitor, warnAfter: b.p_warnAfter, pauseAfter: b.p_pauseAfter }, fail) };
 };
 // Lần kiểm tra tư thế: nếu người dùng không đồng ý lưu chỉ số thì chỉ giữ phương pháp và kết quả đạt/không.
@@ -89,20 +89,26 @@ function insertSession(d, s) {
   while (d.sessions.some((x) => x.code === row.code)) row.code = row.code.replace(/\d+$/, (v) => String(Number(v) + 1).padStart(4, '0'));
   d.sessions.push(row); return row;
 }
-function insertActivity(d, s, { samples, posture, ...a }, at = now()) {
-  const id = ++d.seq; put(SAMPLES + id, pack(a, samples));
-  if (posture?.series) put(SAMPLES + id + 'p', posture.series);
+function insertActivity(d, s, { samples, posture, series, ...a }, at = now()) {
+  const id=++d.seq;
+  try {
+    put(SAMPLES+id,pack(a,samples));
+    if(posture?.series) put(SAMPLES+id+'p',posture.series);
+    if(series?.length) put(SAMPLES+id+'g',series);
+  } catch(e){ removeSeries(id);throw e; }
   s.activities.push({ id, at, ...a, ...(posture && { posture: { summary: posture.summary, monitored: true } }), complete: a.complete ? 1 : 0 }); return id;
 }
-const dropSamples = (s) => s.activities.forEach((a) => { localStorage.removeItem(SAMPLES + a.id); localStorage.removeItem(SAMPLES + a.id + 'p'); });
+function removeSeries(id){for(const suffix of ['', 'p', 'g']) localStorage.removeItem(SAMPLES+id+suffix);}
+const dropSamples=s=>s.activities.forEach(a=>removeSeries(a.id));
 
 const csv = (rows) => '﻿' + rows.map((r) => r.map((v) => /[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v).join(',')).join('\r\n');
 const SRC = { device: 'do_that', simulated: 'mo_phong' };
-const metricCsv = (p, ss) => csv([['ma_benh_nhan', 'ma_buoi', 'ngay_gio', 'nguon_du_lieu', 'ben_tay', 'bai', 'hoan_tat', 'muc_do', 'thoi_luong_s', 'chi_so', 'gia_tri', 'don_vi_do_dai'],
+const metricCsv = (p, ss) => csv([['ma_benh_nhan', 'ma_buoi', 'ngay_gio', 'nguon_du_lieu', 'ben_tay', 'bai', 'hoan_tat', 'muc_do', 'thoi_luong_s', 'chi_so', 'gia_tri', 'don_vi_do_dai','dang_bai','bat_dau','ket_thuc','luot','ma_bai'],
   ...ss.flatMap((s) => s.activities.flatMap((x) => [...Object.entries(x.metrics).filter(([, v]) => v === null || typeof v === 'number'), ...(x.score != null ? [['score', x.score]] : [])]
     .concat(Object.entries(x.config || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => ['cau_hinh_' + k, v]))
     .concat(Object.entries(x.posture?.summary || {}).map(([k, v]) => ['tu_the_' + k, v]))
-    .map(([k, v]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', k.startsWith('tu_the_') ? '' : x.unit ?? ''])))]);
+    .concat((x.rounds||[]).flatMap(r=>Object.entries(r).filter(([,v])=>typeof v==='number'||typeof v==='boolean').map(([k,v])=>['luot_'+k,+v,r.index])))
+    .map(([k, v, index]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', k.startsWith('tu_the_') ? '' : x.unit ?? '', x.config?.variant??'',x.started??'',x.ended??'',index??'',x.id])))]);
 
 export const db = {
   /** Lần đầu mở trên trình duyệt này: tạo tài khoản và dữ liệu trình diễn. */
@@ -165,12 +171,12 @@ export const db = {
     const d = read(), s = openIn(d, sid);
     if (GAMES.includes(a.type) && a.level > need(d, 'patient').plan.maxLevel) fail('Mức độ vượt quá giới hạn bác sĩ đã thiết lập.');
     const id = insertActivity(d, s, a);
-    try { write(d); } catch (e) { localStorage.removeItem(SAMPLES + id); throw e; }
+    try { write(d); } catch (e) { removeSeries(id); throw e; }
   },
   async endSession(sid, note) { const d = read(); need(d, 'patient'); const s = sessionIn(d, sid); s.ended ??= now(); if (note) s.note = text(note, 1000, 'Ghi chú'); write(d); },
   async session(id) {
     const d = read(), s = sessionIn(d, id), p = patientIn(d, s.patient_id);
-    s.activities.forEach((a) => { a.samples = JSON.parse(localStorage.getItem(SAMPLES + a.id)) || []; if (a.posture) a.posture.series = JSON.parse(localStorage.getItem(SAMPLES + a.id + 'p')) || []; });
+    s.activities.forEach((a) => { a.series=JSON.parse(localStorage.getItem(SAMPLES+a.id+'g')) || []; a.samples = JSON.parse(localStorage.getItem(SAMPLES + a.id)) || []; if (a.posture) a.posture.series = JSON.parse(localStorage.getItem(SAMPLES + a.id + 'p')) || []; });
     s.postures ??= [];
     return { session: s, patient: pub(p), notes: notesIn(d, p.id).filter((n) => n.session_id === s.id) };
   },
@@ -203,7 +209,13 @@ export const db = {
   async motionCsv(id) {
     const { patient: p, session: s } = await db.session(id);
     const row = (a, v) => a.format === 'xy' ? [v[0], v[1], '', a.unit, v[3], v[2], ''] : a.format === 'angle' ? [v[0], '', '', 'do', '', '', v[1] ?? ''] : [v[0], v[1], v[3] ?? '', a.unit, v[2], '', ''];
-    return [`${p.code}_${s.code}_chuyen-dong.csv`, csv([['ma_benh_nhan', 'ma_buoi', 'nguon_du_lieu', 'bai', 'thoi_gian_s', 'vi_tri', 'vi_tri_tho', 'don_vi', 'doan_ghi', 'vi_tri_y', 'goc_khuyu_do'], ...s.activities.flatMap((a) => a.samples.map((v) => [p.code, s.code, SRC[s.source], a.type, ...row(a, v)]))])];
+    const header=['ma_benh_nhan','ma_buoi','nguon_du_lieu','bai','thoi_gian_s','vi_tri','vi_tri_tho','don_vi','doan_ghi','vi_tri_y','goc_khuyu_do','quang_duong','toc_do','goc_bap_tay_do','toc_do_goc_do_s','vai_co_tay_tuong_doi','ma_bai','loai_mau'];
+    return [`${p.code}_${s.code}_chuyen-dong.csv`,csv([header,...s.activities.flatMap(a=>{
+      const prefix=[p.code,s.code,SRC[s.source],a.type];
+      const pos=a.samples.map(v=>[...prefix,...row(a,v),'','','','','',a.id,'vi_tri']);
+      const live=a.series.map(([t,path,speed,upper,elbow,rate,reach,seg])=>[...prefix,t,'','',a.unit,seg,'',elbow??'',path,speed,upper??'',rate??'',reach??'',a.id,'trong_game']);
+      return pos.concat(live).sort((a,b)=>a[4]-b[4]);
+    })])];
   },
 
   // Sao lưu

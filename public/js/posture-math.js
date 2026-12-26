@@ -126,8 +126,7 @@ export class Steady {
 }
 
 const r1 = (v) => v == null || !Number.isFinite(v) ? null : Math.round(v * 10) / 10;
-const avgAbs = (a) => a.length ? a.reduce((s, x) => s + Math.abs(x), 0) / a.length : null;
-const avg = (a) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+
 
 /**
  * Nhật ký tư thế trong lúc tập. Chỉ cộng thời gian khi bài tập đang chạy.
@@ -136,7 +135,7 @@ const avg = (a) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
  *   – Một lần "cần điều chỉnh" = tư thế lệch liên tục quá warnAfter giây.
  */
 export class PostureLog {
-  constructor(ref, thr) { Object.assign(this, { ref, thr, valid: 0, ok: 0, invalid: 0, adjust: 0, bad: 0, last: null, warned: false, d: [], abs: [], series: [], lastSeries: -1 }); }
+  constructor(ref, thr) { Object.assign(this, { ref, thr, valid: 0, ok: 0, invalid: 0, adjust: 0, bad: 0, last: null, warned: false, n: 0, tilt: 0, shoulder: 0, devTilt: 0, devShoulder: 0, devOffset: 0, series: [], lastSeries: -1, step: .5 }); }
   /** Bắt đầu lại đếm khoảng sau khi tạm dừng, để thời gian nghỉ không bị cộng vào. */
   gap() { this.last = null; this.bad = 0; this.warned = false; }
   /** t: giây của bài tập; f: kết quả features(). Trả về { warn, pause, state }. */
@@ -147,22 +146,25 @@ export class PostureLog {
     else {
       this.valid += dt;
       if (state === 1) { this.ok += dt; this.bad = 0; this.warned = false; } else this.bad += dt;
-      this.d.push(w.d); this.abs.push({ shoulder: f.shoulderAngle, tilt: f.headTilt });
+      // Cộng dồn để mỗi lần cập nhật bảng tư thế chỉ cần đọc vài số.
+      this.n++; this.tilt+=f.headTilt; this.shoulder+=f.shoulderAngle;
+      this.devTilt+=Math.abs(w.d.tilt); this.devShoulder+=Math.abs(w.d.shoulder); this.devOffset+=Math.abs(w.d.offset);
     }
     let warn = false;
     if (state === 2 && this.bad >= this.thr.warnAfter && !this.warned) { this.warned = true; this.adjust++; }
     if (this.warned) warn = true;
     const pause = state === 2 && this.thr.pauseAfter > 0 && this.bad >= this.thr.pauseAfter;
-    if (t - this.lastSeries >= 0.5) { this.lastSeries = t; this.series.push(state ? [r1(t), state, r1(w.d.tilt), r1(w.d.shoulder), r1(w.d.offset)] : [r1(t), 0, null, null, null]); }
+    if(this.series.length>=7200){this.series=this.series.filter((_,i)=>i%2===0); this.step*=2;}
+    if (t - this.lastSeries >= this.step) { this.lastSeries = t; this.series.push(state ? [r1(t), state, r1(w.d.tilt), r1(w.d.shoulder), r1(w.d.offset)] : [r1(t), 0, null, null, null]); }
     return { warn, pause, state };
   }
   summary() {
-    const total = this.valid + this.invalid;
+    const total = this.valid + this.invalid, average=v=>this.n?r1(v/this.n):null;
     return {
       total: r1(total), validTime: r1(this.valid), okTime: r1(this.ok), invalidTime: r1(this.invalid),
       validRatio: total ? r1(100 * this.valid / total) : null, okRatio: this.valid ? r1(100 * this.ok / this.valid) : null, adjustments: this.adjust,
-      meanHeadTilt: r1(avg(this.abs.map((x) => x.tilt))), meanShoulder: r1(avg(this.abs.map((x) => x.shoulder))),
-      devTilt: r1(avgAbs(this.d.map((x) => x.tilt))), devShoulder: r1(avgAbs(this.d.map((x) => x.shoulder))), devOffset: r1(avgAbs(this.d.map((x) => x.offset))),
+      meanHeadTilt: average(this.tilt), meanShoulder: average(this.shoulder),
+      devTilt: average(this.devTilt), devShoulder: average(this.devShoulder), devOffset: average(this.devOffset),
     };
   }
 }

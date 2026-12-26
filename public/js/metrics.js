@@ -111,6 +111,20 @@ export const BRIEF = {
   zigzag: ['points', 'adherence', 'time'], zigzagGame: ['hit', 'points', 'accuracy'], wipeGame: ['clean', 'points', 'adherence', 'time'], elbow: ['elbowMax', 'elbowMin', 'elbowRange'],
 };
 /** Chỉ số dùng để so sánh tiến triển giữa các buổi cho từng bài mới. */
+const armLabels={
+  upperInitial:'Bắp tay ban đầu so với hướng trước',upperMin:'Góc bắp tay nhỏ nhất',upperMax:'Góc bắp tay lớn nhất',
+  upperLeft:'Mở sang trái',upperRight:'Mở sang phải',upperRange:'Biên độ bắp tay',
+  armMean:'Tốc độ góc bắp tay trung bình',armPeak:'Tốc độ góc bắp tay lớn nhất',
+  armValid:'Thời gian nhận diện tay hợp lệ',reachMin:'Vai – cổ tay ngắn nhất',reachMax:'Vai – cổ tay dài nhất'
+};
+for(const [k,l] of Object.entries(armLabels)){
+  const u=k.startsWith('upper')?'°':k.startsWith('reach')?'× bắp tay ban đầu':k==='armValid'?'%':'°/s';
+  METRIC[k]={l,u,d:k.startsWith('reach')?2:1,good:0};
+}
+METRIC.rounds={l:'Số lượt hoàn thành',u:'lượt',d:0,good:0};
+for(const t of ['game','circleGame','wipeGame']){
+  SHOW[t].push('rounds',...Object.keys(armLabels),'elbowMin','elbowMax','elbowRange');
+}
 export const TREND = { circle: ['radialError', 'adherence', 'avgSpeed'], zigzag: ['deviation', 'adherence', 'avgSpeed'], sweep: ['totalSweep'], elbow: ['elbowRange'] };
 export const unitOf = (key, unit) => { const u = METRIC[key].u, b = unit === 'cm' ? 'cm' : 'count'; return u === 'dist' ? b : u === 'spd' ? b + '/s' : u; };
 export const fmt = (v, d = 1) => v == null ? '—' : Number(v).toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d }).replace('-', '−');
