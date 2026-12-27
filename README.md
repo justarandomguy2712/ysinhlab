@@ -15,7 +15,6 @@ ARMOTION là viết tắt của Arm Movement Assessment & Rehabilitation. Đây 
 |---|---|
 | Trang web | https://labysinh.vercel.app |
 | Mã nguồn | https://github.com/justarandomguy2712/ysinhlab |
-| Thư mục trên máy chính | `C:\Users\manhh\OneDrive\Documents\ARMOTION` |
 | Công nghệ | HTML, CSS, JavaScript thuần. Không có máy chủ, không cần cài thư viện |
 | Trình duyệt | Chrome hoặc Edge trên máy tính |
 | Lưu dữ liệu | LocalStorage của trình duyệt |
