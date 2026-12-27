@@ -91,7 +91,7 @@ function control(ctx) {
 
 // Trò chơi: giỏ hứng trái cây. Mục tiêu luôn nằm trong giới hạn đã hiệu chỉnh.
 export const LEVELS = {
-  1: { name: 'Cơ bản', desc: 'Trái cây rơi chậm, gần vị trí giữa.', f: [.18, .48], w: .11, fall: 5.5, sway: 0 },
+  1: { name: 'Dễ', desc: 'Trái cây rơi chậm, gần vị trí giữa.', f: [.18, .48], w: .11, fall: 5.5, sway: 0 },
   2: { name: 'Trung bình', desc: 'Trái cây ở xa hơn và rơi nhanh hơn.', f: [.38, .78], w: .09, fall: 4.3, sway: 0 },
   3: { name: 'Nâng cao', desc: 'Trái cây đung đưa khi rơi, giỏ nhỏ hơn.', f: [.3, .85], w: .07, fall: 4, sway: .1 },
 };
@@ -144,5 +144,5 @@ export const DEFS = {
   rom: { type: 'rom', title: TYPE.rom, create: rom, metrics: romMetrics, next: { label: 'Tiếp: Tốc độ vận động', hash: '#/p/assess' }, short: 'Sang trái và phải hết mức thoải mái, trở về giữa sau mỗi lần.', goal: 'Đo khoảng cách xa nhất mỗi bên. ROM = trái + phải.' },
   speed: { type: 'speed', title: TYPE.speed, create: speed, metrics: speedMetrics, next: { label: 'Tiếp: Kiểm soát vận động', hash: '#/p/assess' }, short: 'Chờ điểm B sáng xanh, rồi đi từ A đến B.', goal: 'Đo quãng đường, thời gian và tốc độ. V = S / t.' },
   control: { type: 'control', title: TYPE.control, create: control, metrics: controlMetrics, next: { label: 'Tiếp: Trò chơi', hash: '#/p/game' }, short: 'Đưa con trỏ vào mục tiêu và giữ yên trong chốc lát.', goal: 'Đo độ chính xác, phản hồi, độ ổn định và độ mượt.' },
-  game: { type: 'game', title: TYPE.game, create: game, metrics: gameMetrics, next: { label: 'Xem kết quả buổi tập', hash: '#/p/finish' } },
+  game: { type: 'game', title: TYPE.game, create: game, metrics: gameMetrics, next: { label: 'Về danh sách trò chơi', hash: '#/p/game' } },
 };

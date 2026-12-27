@@ -21,7 +21,7 @@ export function gameOptions(def, ctx, ses) {
     </select></label>
     <label class="f" hidden>Thời gian tùy chỉnh · giây<input type="number" min="1" step="1" required id="seconds" value="${plan.gameSeconds}"></label>
     <label class="f">Tay đã hiệu chỉnh<select id="hand">${option('L', 'Tay trái', ses.arm === 'L')}${option('R', 'Tay phải', ses.arm === 'R')}</select></label>
-    <label class="f">Mức độ<select id="difficulty">${[1, 2, 3].filter((i) => i <= plan.maxLevel).map((i) => option(i, 'Mức ' + i, i === def.level))}</select></label>
+    <label class="f">Mức độ<select id="difficulty">${[1, 2].map((i) => option(i, i === 1 ? 'Dễ' : 'Trung bình', i === def.level))}</select></label>
     ${
       two &&
       html`<label class="f">Số lượt<input id="rounds" type="number" required min="1" step="1" value="${circle ? LEVELS2.circle[def.level].laps : 1}"></label>

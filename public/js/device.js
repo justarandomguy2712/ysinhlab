@@ -274,10 +274,9 @@ async function store(arm, cal) {
   // Buổi tập đã bị đóng ở nơi khác, ví dụ ở một thẻ khác, thì mở buổi mới thay vì báo lỗi mãi.
   if (cur && cur.arm === arm && cur.source === source && cur.cal.unit === cal.unit && cur.cal.k === cal.k && db.isOpen(cur.id)) { await db.addCalibration(cur.id, cal); cur.cal = cal; }
   else {
-    if (cur) await db.endSession(cur.id).catch(() => {});
     const s2 = motion.scale2Status();
     const device = source === 'simulated' ? { name: 'Tay cầm mô phỏng', rawInput: true, countsPerCm: cal.k, ky: s2.ky, dims: 2 } : { name: motion.scale?.name || 'Chuột USB', rawInput: motion.rawInput, countsPerCm: cal.k, cv: cal.k ? motion.scale.cv : null, ky: s2.ky, cvY: s2.ky ? motion.scale.cvY : null, dpr: devicePixelRatio, axis: motion.axis, sign: motion.sign, vsign: motion.vsign, dims: motion.dims ?? 1 };
-    const s = await db.startSession({ arm, source, device, calibration: cal, posture: S.posture });
+    const s = await db.startSession({ previous: cur?.id, arm, source, device, calibration: cal, posture: S.posture });
     S.session = { ...s, arm, source, cal, done: {} };
   }
   saveSession();

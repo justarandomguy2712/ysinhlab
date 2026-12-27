@@ -1,7 +1,7 @@
 // Các trang của bác sĩ và báo cáo buổi tập (dùng chung cho cả hai vai trò).
 import { html, mount, $, $$, toast, download, onSubmit, dialog, date, day, armName, mins, srcTag } from './ui.js';
 import { S } from './state.js';
-import { db, reportSession } from './store.js';
+import { db, reportSession, gameProgress } from './store.js';
 import { circles,tables,tablePoints } from './routes.js';
 import { lineChart, traceChart, postureChart, pathChart, angleChart } from './charts.js';
 import { zigzagPoints } from './geometry.js';
@@ -189,8 +189,8 @@ export async function patientDetail(el, id, tab = 'progress') {
       bindNote(box, p.id, async () => { await reload(); show('notes'); });
     },
     plan() {
-      const pl = p.plan, pp = { ...DEFAULT_POSTURE, ...pl.posture }, pn = (k, l, a, b, st) => html`<label class="f">${l}<input type="number" name="p_${k}" min="${a}" max="${b}" step="${st}" required value="${pp[k]}"></label>`, n = (k, l, a, b) => html`<label class="f">${l}<input type="number" name="${k}" min="${a}" max="${b}" required value="${pl[k]}"></label>`, lv = (k, l) => html`<label class="f">${l}<select name="${k}">${[1, 2, 3].map((i) => html`<option value="${i}" ${pl[k] === i && 'selected'}>${LEVELS[i].name}</option>`)}</select></label>`;
-      mount(box, html`<div class="grid2"><form class="card stack" id="pl"><h2>Kế hoạch tập</h2><div class="formgrid">${lv('level', 'Mức trò chơi đề nghị')}${lv('maxLevel', 'Mức cao nhất được phép')}${n('romReps', 'Số lần lặp ROM', 1, 10)}${n('speedTrials', 'Số lượt đo tốc độ', 2, 20)}${n('controlTargets', 'Số mục tiêu kiểm soát', 4, 40)}${n('gameSeconds', 'Thời gian trò chơi (giây)', 30, 900)}</div><p class="muted small">Trò chơi không tự tăng độ khó. Bệnh nhân không chọn được mức cao hơn mức cho phép.</p>
+      const pl = p.plan, pp = { ...DEFAULT_POSTURE, ...pl.posture }, pn = (k, l, a, b, st) => html`<label class="f">${l}<input type="number" name="p_${k}" min="${a}" max="${b}" step="${st}" required value="${pp[k]}"></label>`, n = (k, l, a, b) => html`<label class="f">${l}<input type="number" name="${k}" min="${a}" max="${b}" required value="${pl[k]}"></label>`, lv = (k, l) => html`<label class="f">${l}<select name="${k}">${[1, 2].map((i) => html`<option value="${i}" ${pl[k] === i && 'selected'}>${LEVELS[i].name}</option>`)}</select></label>`;
+      mount(box, html`<div class="grid2"><form class="card stack" id="pl"><h2>Kế hoạch tập</h2><div class="formgrid">${lv('level', 'Mức trò chơi đề nghị')}${n('romReps', 'Số lần lặp ROM', 1, 10)}${n('speedTrials', 'Số lượt đo tốc độ', 2, 20)}${n('controlTargets', 'Số mục tiêu kiểm soát', 4, 40)}${n('gameSeconds', 'Thời gian trò chơi (giây)', 30, 900)}</div><p class="muted small">Trò chơi không tự tăng độ khó. Bệnh nhân luôn có thể chọn Dễ hoặc Trung bình.</p>
         <fieldset class="stack s"><legend>Ngưỡng tư thế (thử nghiệm)</legend><div class="formgrid">${pn('shoulderDeg', 'Lệch góc vai tối đa (°)', 1, 20, .5)}${pn('headDeg', 'Lệch góc đầu tối đa (°)', 1, 20, .5)}${pn('offset', 'Lệch ngang đầu tối đa (% độ rộng vai)', 3, 40, 1)}${pn('hold', 'Giữ ổn định trước khi xác nhận (giây)', 1, 10, .5)}${pn('warnAfter', 'Nhắc nhở khi lệch liên tục (giây)', 1, 30, .5)}${pn('pauseAfter', 'Tạm dừng khi lệch liên tục (giây, 0 = không dừng)', 0, 60, 1)}</div>
           <label class="c"><input type="checkbox" name="p_monitor" value="1" ${pp.monitor && 'checked'}><span>Theo dõi tư thế bằng camera trong lúc tập (bỏ chọn nếu máy yếu: chỉ kiểm tra trước khi tập)</span></label>
           <p class="muted small">Đây là ngưỡng kỹ thuật thử nghiệm, không phải tiêu chuẩn lâm sàng đã được xác nhận. Điều chỉnh theo khả năng của từng bệnh nhân.</p></fieldset><div class="err"></div><div><button class="btn p" type="submit">Lưu kế hoạch</button></div></form><form class="card stack" id="inf"><h2>Thông tin bệnh nhân</h2><div class="formgrid">${infoFields(p)}</div><div class="err"></div><div><button class="btn p" type="submit">Lưu thông tin</button></div></form></div><div><button class="btn stop sm" id="del">Xóa hồ sơ bệnh nhân</button></div>`);
@@ -209,9 +209,12 @@ const bindNote = (el, pid, after) => onSubmit($('#nf', el), async (f) => { await
 
 export async function report(el, id) {
   const { session, patient: p, notes } = await db.session(id), s = reportSession(session), doc = S.user.role === 'doctor', cal = s.calibrations.findLast((c) => !c.data.kind)?.data;
+  const progress = gameProgress(s);
+  el.classList.toggle('no-print', !progress.printable);
   const cal2 = s.calibrations.filter((c) => c.data.kind).map((c) => ({ at: c.at, s, d: c.data }));
-  mount(el, html`<div class="stack l"><div class="stack s"><a class="no-print" href="${doc ? `#/d/patient/${p.id}` : '#/p/history'}">← ${doc ? p.name : 'Lịch sử luyện tập'}</a><p class="print-only"><b>ARMOTION</b> · Báo cáo đánh giá vận động tay và tư thế</p><div class="row between"><h1>Kết quả buổi tập</h1><div class="row no-print"><button class="btn sm" id="pdf">Xuất PDF</button><button class="btn sm" id="csv1">CSV chỉ số</button><button class="btn sm" id="csv2">CSV chuyển động</button></div></div>
+  mount(el, html`<div class="stack l"><div class="stack s"><a class="no-print" href="${doc ? `#/d/patient/${p.id}` : '#/p/history'}">← ${doc ? p.name : 'Lịch sử luyện tập'}</a><p class="print-only"><b>ARMOTION</b> · Báo cáo đánh giá vận động tay và tư thế</p><div class="row between"><h1>Kết quả buổi tập</h1><div class="row no-print">${progress.printable && html`<button class="btn sm" id="pdf">Xuất PDF</button>`}<button class="btn sm" id="csv1">CSV chỉ số</button><button class="btn sm" id="csv2">CSV chuyển động</button></div></div>
       <div class="row small"><span class="tag blue">${s.code}</span><span>${p.code} · ${p.name}</span><span>${date(s.started)}</span><span class="tag">${armName(s.arm)}</span>${srcTag(s.source)}<span>${mins(s.activities.reduce((a, x) => a + x.duration, 0))} luyện tập</span></div></div>
+    ${!progress.printable && html`<p class="note warn">${progress.reason} Chỉ xuất PDF sau khi hoàn thành đủ ba trò và kết thúc buổi.</p>`}
     ${s.source === 'simulated' && html`<div class="note warn">Dữ liệu mô phỏng, không phải kết quả đo trên bệnh nhân.</div>`}${s.activities.some(a => a.unscaled) && html`<div class="note warn">Các bài cũ thiếu hiệu chuẩn được giữ lại nhưng không thể xác định khoảng cách và tốc độ thực tế.</div>`}
     ${postureSection(s)}
     ${s.activities.length ? s.activities.map((a, i) => html`<section class="card stack"><div class="row"><h2>${TYPE[a.type] || a.type}</h2>${a.level && html`<span class="tag">Mức ${levelName(a).toLowerCase()}</span>`}${!a.complete && html`<span class="tag warn">Chưa hoàn thành</span>`}<span class="muted small">${fmt(a.duration, 0)} giây${a.pauses > 0 ? ` · tạm dừng ${a.pauses} lần` : ''}</span></div>${condText(a) && html`<p class="muted small">${condText(a)}</p>`}${metricTiles(a.type, a.metrics, a.unit, a.score,SHOW[a.type].filter(k=>k in a.metrics))}
@@ -243,7 +246,7 @@ export async function report(el, id) {
   });
   $('#csv1', el).onclick = async () => download(await db.sessionCsv(s.id));
   $('#csv2', el).onclick = async () => download(await db.motionCsv(s.id));
-  $('#pdf', el).onclick = () => { const t = document.title; document.title = `${p.code}_${s.code}`; toast('Trong hộp thoại in, chọn “Lưu dưới dạng PDF”.'); print(); document.title = t; };
+  if (progress.printable) $('#pdf', el).onclick = () => { if (!db.progress(s.id).printable) return; const t = document.title; document.title = `${p.code}_${s.code}`; toast('Trong hộp thoại in, chọn “Lưu dưới dạng PDF”.'); print(); document.title = t; };
   if (doc) bindNote(el, p.id, () => report(el, id));
 }
 

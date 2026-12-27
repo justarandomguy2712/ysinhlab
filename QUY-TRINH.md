@@ -40,7 +40,7 @@ Bấm **Kiểm tra thiết bị** rồi làm theo chữ trên màn hình:
 3. Đẩy lên trên, tức là ra xa người.
 4. Kéo xuống dưới, về phía người.
 
-Nếu tay cầm đi tự do trên bàn, hãy làm đủ bốn hướng và **không nhấn N**. Xem số **Dọc Y** khi đẩy lên và kéo xuống. Khi thấy báo đi được hai chiều, nhấn **Space** để lưu. Nếu Y đứng yên suốt cả hai bước, kiểm tra cảm biến và thử lại trên mặt bàn khác.
+Nếu tay cầm đi tự do trên bàn, hãy làm đủ bốn hướng và **không nhấn N**. Xem tín hiệu **Dọc Y** khi đẩy lên và kéo xuống. Khi thấy báo đi được hai chiều, nhấn **Space** để lưu. Nếu Y đứng yên suốt cả hai bước, kiểm tra cảm biến và thử lại trên mặt bàn khác.
 
 Nếu tay cầm chỉ trượt được trái – phải, đến bước 3 thì nhấn phím **N**. Trang web sẽ ghi nhận đây là tay cầm một chiều.
 
@@ -49,7 +49,11 @@ Nếu tay cầm chỉ trượt được trái – phải, đến bước 3 thì 
 | Một chiều, chỉ trái – phải | Các bài trái – phải và trò chơi Thu hoạch trái cây |
 | Hai chiều, đi được mọi hướng | Tất cả các bài, kể cả đường tròn và ziczac |
 
-### Bước B: Đo bằng thước để đổi ra cm
+### Bước B. Bắt buộc hiệu chuẩn thước để quy đổi sang cm
+
+Khi bắt đầu buổi mới, hãy xem trang **Thiết bị**. Nếu web báo đang dùng kết quả đã lưu, bạn có thể tiếp tục ngay với cùng thiết bị và DPI. Nếu chưa có thước hợp lệ, nút tiếp tục sẽ bị vô hiệu hóa cho đến khi đo đủ các trục.
+
+Tay cầm một chiều chỉ cần đo X để tập ngang. Muốn hoàn thành cả ba trò và xuất PDF, bạn cần tay cầm đi được hai chiều và hiệu chuẩn cả X lẫn Y. Chế độ mô phỏng bằng bàn phím chỉ dùng để tập thử.
 
 Chuột không biết tay đã đi bao nhiêu cm. Nó chỉ báo về những bước rất nhỏ gọi là **count**. Bước này giúp trang web biết bao nhiêu count thì bằng 1 cm.
 
@@ -117,9 +121,17 @@ Không có webcam hoặc người tập không muốn bật thì người hướ
 
 **Bước 5: Chọn bài tập.** Có ba dạng chuyển động, xem chi tiết ở phần 4. Làm dạng nào trước cũng được, không bắt buộc làm hết.
 
-**Bước 6: Trò chơi Thu hoạch trái cây.** Di chuyển giỏ sang trái, sang phải để hứng trái cây rơi xuống. Mặc định chơi 60 giây. Bác sĩ có thể đổi thời gian trong kế hoạch tập và người hướng dẫn có thể chọn lại trước khi chơi.
+**Bước 6. Hoàn thành ba trò chơi** trong cùng một buổi, theo thứ tự bạn muốn.
 
-**Bước 7: Kết quả.** Bấm **Kết thúc buổi tập**, ghi vài dòng cảm nhận nếu muốn, ví dụ "hôm nay hơi mỏi vai", rồi xem kết quả.
+- Thu hoạch trái cây
+- Chinh phục vòng tròn
+- WAITER SIMULATOR
+
+Mỗi trò đều có sẵn hai mức **Dễ** và **Trung bình**. Chọn một mức phù hợp cho từng trò. Bạn không cần chơi cả hai mức. Các bài đánh giá, lượt dừng giữa chừng và việc chơi lại cùng một trò không thay thế trò còn thiếu.
+
+Bạn có thể nghỉ bất cứ lúc nào. Màn hình cho biết đã xong bao nhiêu trò và còn thiếu trò nào. Nếu đổi tay hoặc chuyển thiết bị khiến web mở buổi mới, các lượt cũ vẫn nằm trong lịch sử buổi trước.
+
+**Bước 7. Kết thúc buổi tập** khi màn hình hiện đủ 3/3 trò. Ghi cảm nhận nếu muốn rồi bấm **Lưu và xem kết quả**. Lúc đó bạn và bác sĩ đều có thể xuất PDF. Khi chưa đủ ba trò, bạn vẫn xem được dữ liệu đã lưu và tải CSV.
 
 **Bước 8: Bác sĩ xem.** Người tập không cần làm gì thêm.
 
@@ -204,9 +216,8 @@ Có 9 kiểu lau. Ba kiểu ziczac đi từ trái sang phải, từ phải sang 
 |---|---|---|
 | Dễ | Khăn lớn, đường rộng, 3 lần đổi hướng, ít vết bẩn | 70% |
 | Trung bình | Khăn vừa, đường hẹp hơn, 5 lần đổi hướng, nhiều vết bẩn hơn | 80% |
-| Khó | Khăn nhỏ, đường hẹp, 7 lần đổi hướng, nhiều vết bẩn nhất | 85% |
 
-Ở cả hai dạng, mức càng khó thì đường dẫn càng hẹp và càng nhiều điểm, nhưng không bao giờ vượt quá phạm vi đã hiệu chỉnh. Bác sĩ quyết định người tập được chọn tới mức nào.
+Bác sĩ có thể đề nghị mức chơi. Bạn luôn chọn được một trong hai mức và bài vẫn nằm trong phạm vi đã hiệu chỉnh.
 
 ### Thêm: Góc khuỷu tay bằng webcam
 
@@ -426,7 +437,7 @@ Bác sĩ đăng nhập bằng tài khoản của mình, hoặc bấm **Bác sĩ 
 | Mục | Dùng để làm gì |
 |---|---|
 | **Tổng quan** | Xem nhanh số bệnh nhân, số buổi tập và các buổi gần đây |
-| **Bệnh nhân** | Tạo hồ sơ, xem tiến triển, phân tích tư thế, so sánh hai buổi, ghi nhận xét, đặt kế hoạch tập và mức trò chơi cao nhất |
+| **Bệnh nhân** | Tạo hồ sơ, xem tiến triển, phân tích tư thế, so sánh hai buổi, ghi nhận xét, đặt kế hoạch tập và mức trò chơi đề nghị |
 | **Thiết bị** | Kiểm tra tay cầm, đo bằng thước, kiểm tra độ chính xác |
 | **Dữ liệu** | Tải tệp sao lưu và khôi phục dữ liệu |
 | **Tài khoản** | Đổi mật khẩu |

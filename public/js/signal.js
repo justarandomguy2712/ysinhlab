@@ -4,6 +4,13 @@ export const FC = 6;       // tần số cắt lọc thông thấp (Hz): chuyể
 
 export const mean = (a) => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
 export const sd = (a) => { if (a.length < 2) return null; const m = mean(a); return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / (a.length - 1)); };
+// Kiểm tra cả sáu lượt gốc khi dùng lại thước đã lưu hoặc khôi phục từ sao lưu.
+export function validRuler(trials, distance, k, cv) {
+  if (!Array.isArray(trials) || trials.length !== 6 || !trials.every(x => Number.isFinite(x) && x >= 50)) return false;
+  const m = mean(trials);
+  return Number.isFinite(distance) && distance >= 5 && distance <= 60 && Number.isFinite(k) && k > 1 && k < 1e5 &&
+    Math.abs(m / distance - k) < 1e-6 && Number.isFinite(cv) && cv >= 0 && cv <= 5 && sd(trials) / m * 100 <= 5;
+}
 export const maxOf = (a) => a.reduce((m, x) => (x > m ? x : m), -Infinity);
 export const minOf = (a) => a.reduce((m, x) => (x < m ? x : m), Infinity);
 

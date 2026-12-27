@@ -4,7 +4,7 @@
 //   – Một chiều: raw/pos theo trục trái – phải đã xác định ở bước kiểm tra thiết bị.
 //   – Hai chiều: dùng đồng thời movementX và movementY. Trục dọc quy ước dương là đi lên,
 //     tức là đẩy tay cầm ra xa người. Chỉ dùng khi bước kiểm tra xác nhận thiết bị đi được hai chiều.
-import { DeadZone, PathMeter } from './signal.js';
+import { DeadZone, PathMeter, validRuler } from './signal.js';
 
 const KEY = 'armotion.input';
 export const SIM_COUNTS_PER_CM = 40;
@@ -128,7 +128,7 @@ class Motion extends EventTarget {
   scaleStatus() {
     if (this.source === 'simulated') return { k: SIM_COUNTS_PER_CM, reason: 'Tay cầm mô phỏng dùng thước quy ước, không phải số đo thật.' };
     if (!this.scale) return { k: null, reason: 'Chưa hiệu chuẩn bằng thước đo.' };
-    if (!Number.isFinite(this.scale.countsPerCm) || this.scale.countsPerCm<=1 || this.scale.countsPerCm>=1e5 || !Number.isFinite(this.scale.dpr) || !Number.isFinite(this.scale.cv) || this.scale.cv<0 || this.scale.cv>5 || this.scale.raw!==true)
+    if (!validRuler(this.scale.trials, this.scale.distance, this.scale.countsPerCm, this.scale.cv) || !Number.isFinite(this.scale.dpr) || this.scale.raw !== true)
       return {k:null,reason:'Hiệu chuẩn trục X không hợp lệ. Vui lòng đo lại bằng thước.'};
     if (this.scale.sensorAxis && this.scale.sensorAxis !== this.axis) return { k: null, reason: 'Trục cảm biến đã đổi. Hãy hiệu chuẩn lại thước.' };
     if (this.rawInput === false) return { k: null, reason: 'Trình duyệt không cho đọc chuyển động thô; gia tốc con trỏ làm sai lệch cm.' };
@@ -138,7 +138,7 @@ class Motion extends EventTarget {
   /** Hệ số cho chuyển động hai chiều: chỉ dùng cm khi cả trục X và trục Y đều đã hiệu chuẩn bằng thước. */
   get two() { return this.source === 'simulated' || this.dims === 2; }
   get ready() {
-    return this.tested && !!(this.two ? this.scale2Status().ky : this.scaleStatus().k);
+    return this.tested && (this.source === 'simulated' || [1, 2].includes(this.dims)) && !!(this.two ? this.scale2Status().ky : this.scaleStatus().k);
   }
   requireScale(kx, ky = null) {
     if (!this.ready || this.scaleStatus().k !== kx || (ky != null && this.scale2Status().ky !== ky)) {
@@ -151,7 +151,7 @@ class Motion extends EventTarget {
     if (this.source === 'simulated') return { kx: SIM_COUNTS_PER_CM, ky: SIM_COUNTS_PER_CM, two: true, reason: 'Tay cầm mô phỏng dùng thước quy ước, không phải số đo thật.' };
     const x = this.scaleStatus();
     if (!x.k) return { kx: null, ky: null, two: true, reason: x.reason };
-    if (!Number.isFinite(this.scale.ky) || this.scale.ky<=1 || this.scale.ky>=1e5 || !Number.isFinite(this.scale.cvY) || this.scale.cvY<0 || this.scale.cvY>5) return { kx: null, ky: null, two: true, reason: 'Trục X đã hiệu chuẩn nhưng trục Y chưa hiệu chuẩn bằng thước.' };
+    if (!validRuler(this.scale.trialsY, this.scale.distanceY, this.scale.ky, this.scale.cvY)) return { kx: null, ky: null, two: true, reason: 'Trục X đã hiệu chuẩn nhưng trục Y chưa hiệu chuẩn bằng thước.' };
     return { kx: x.k, ky: this.scale.ky, two: true, reason: `Đã hiệu chuẩn hai trục, sai số lặp lại X ${this.scale.cv.toFixed(1).replace('.', ',')}%, Y ${this.scale.cvY.toFixed(1).replace('.', ',')}%.` };
   }
 }

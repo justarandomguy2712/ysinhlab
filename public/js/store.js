@@ -7,13 +7,14 @@
 //   armotion.samples.<id>p chuỗi tư thế của bài đó (2 mẫu/giây), chỉ khi người dùng đồng ý lưu chỉ số tư thế
 // Lưu ý: ai dùng được trình duyệt này đều có thể đọc dữ liệu. Đăng nhập chỉ để tách giao diện hai vai trò.
 
+import { validRuler } from './signal.js';
 import { METRIC, unitOf } from './metrics.js';
 import { DEFAULT_POSTURE, postureOf } from './posture-math.js';
 
 const KEY = 'armotion.db', SAMPLES = 'armotion.samples.', USER = 'armotion.user';
 const LIMIT = 5 * 1024 * 1024; // Chrome và Edge cho khoảng 5 triệu ký tự mỗi trang
 const STEP = 0.05;
-export const DEFAULT_PLAN = { level: 1, maxLevel: 1, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60, posture: DEFAULT_POSTURE };
+export const DEFAULT_PLAN = { level: 1, maxLevel: 2, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60, posture: DEFAULT_POSTURE };
 
 const fail = (m) => { throw new Error(m); };
 const now = () => new Date().toISOString();
@@ -27,8 +28,7 @@ const text = (v, max, label, need = true) => { v = String(v ?? '').trim(); if (n
 const int = (v, lo, hi, label) => { const n = Number(v); if (!Number.isInteger(n) || n < lo || n > hi) fail(`${label} phải từ ${lo} đến ${hi}.`); return n; };
 const infoOf = (b) => ({ name: text(b.name, 80, 'họ tên'), birth_year: b.birth_year ? int(b.birth_year, 1900, new Date().getFullYear(), 'Năm sinh') : null, sex: b.sex || '', arm: b.arm === 'L' ? 'L' : 'R', condition: text(b.condition, 1000, 'Ghi chú lâm sàng', false) });
 const planOf = (b) => {
-  const level = int(b.level, 1, 3, 'Mức độ'), maxLevel = int(b.maxLevel, 1, 3, 'Mức độ tối đa');
-  if (level > maxLevel) fail('Mức độ đề nghị không được vượt quá mức độ tối đa.');
+  const level = int(b.level, 1, 2, 'Mức độ'), maxLevel = 2;
   return { level, maxLevel, romReps: int(b.romReps, 1, 10, 'Số lần ROM'), speedTrials: int(b.speedTrials, 2, 20, 'Số lượt tốc độ'), controlTargets: int(b.controlTargets, 4, 40, 'Số mục tiêu'), gameSeconds: int(b.gameSeconds, 30, 900, 'Thời gian trò chơi'),
     posture: postureOf({ shoulderDeg: b.p_shoulderDeg, headDeg: b.p_headDeg, offset: b.p_offset, hold: b.p_hold, monitor: b.p_monitor, warnAfter: b.p_warnAfter, pauseAfter: b.p_pauseAfter }, fail) };
 };
@@ -48,14 +48,17 @@ async function hashOf(password, salt) {
 }
 const secret = async (password) => { const salt = hex(crypto.getRandomValues(new Uint8Array(16))); return { salt, hash: await hashOf(password, salt) }; };
 
-const pub = ({ salt, hash, demo, ...u }) => u;
+const pub = ({ salt, hash, demo, ...u }) => {
+  if (u.plan) u.plan = { ...u.plan, level: u.plan.level === 2 ? 2 : 1, maxLevel: 2 };
+  return u;
+};
 const me = (u) => u ? { user: { id: u.id, role: u.role, name: u.name, username: u.username }, patient: u.role === 'patient' ? pub(u) : null } : { user: null, patient: null };
 const current = (d) => d.users.find((u) => u.id === Number(sessionStorage.getItem(USER)));
 const need = (d, role) => { const u = current(d); if (!u || u.role !== role) fail('Tài khoản không có quyền thực hiện thao tác này.'); return u; };
 // Bệnh nhân chỉ xem chính mình; bác sĩ chỉ xem bệnh nhân mình phụ trách.
 const patientIn = (d, id) => { const me = current(d), p = d.users.find((u) => u.id === Number(id) && u.role === 'patient'); if (!me || !p || (me.role === 'patient' ? p.id !== me.id : p.doctor_id !== me.id)) fail('Không tìm thấy bệnh nhân.'); return p; };
 const sessionIn = (d, id) => { const s = d.sessions.find((x) => x.id === Number(id)); if (!s) fail('Không tìm thấy buổi tập.'); patientIn(d, s.patient_id); return s; };
-const openIn = (d, id) => { need(d, 'patient'); const s = sessionIn(d, id); if (s.ended) fail('Buổi tập đã kết thúc. Hãy bắt đầu buổi mới.'); return s; };
+const openIn = (d, id) => { need(d, 'patient'); const s = sessionIn(d, id); if (s.ended || s.interrupted) fail('Buổi tập đã kết thúc. Hãy bắt đầu buổi mới.'); return s; };
 const notesIn = (d, pid) => d.notes.filter((n) => n.patient_id === pid && (current(d).role === 'doctor' || n.shared)).toReversed();
 const byTime = (a, b) => a.started < b.started ? -1 : 1;
 
@@ -73,6 +76,16 @@ export function thinXY(samples) {
   return out;
 }
 const pack = (a, samples) => a.format === 'xy' ? thinXY(samples) : a.format === 'angle' ? samples : thin(samples);
+const REQUIRED = { game: 'Thu hoạch trái cây', circleGame: 'Chinh phục vòng tròn', wipeGame: 'WAITER SIMULATOR' };
+export function gameProgress(s) {
+  const missing = Object.keys(REQUIRED).filter(type => !s.activities.some(a => a.type === type && a.complete && a.unit === 'cm'));
+  const count = 3 - missing.length;
+  const reason = s.source !== 'device' ? 'Mô phỏng chỉ để tập thử. Hãy dùng tay cầm đã hiệu chuẩn để hoàn thành buổi tập.'
+    : missing.length ? `Đã hoàn thành ${count}/3 trò chơi. Còn thiếu ${missing.map(k => REQUIRED[k]).join(', ')}.`
+    : 'Đã hoàn thành 3/3 trò chơi.';
+  const ready = s.source === 'device' && !missing.length && !s.interrupted;
+  return { ready, reason, printable: ready && !!s.ended };
+}
 export const GAMES = ['game', 'circleGame', 'zigzagGame', 'wipeGame'];
 
 async function insertUser(d, u, password) {
@@ -159,7 +172,7 @@ export const db = {
   /** Trục X lưu thành bản ghi mới và bỏ hiệu chuẩn Y cũ, vì đổi chuột hoặc DPI làm cả hai trục thay đổi.
    *  Trục Y được ghép vào bản ghi trục X gần nhất. */
   async saveDevice(x) {
-    if (!(x.countsPerCm > 1 && x.countsPerCm < 1e5) || !(x.cv >= 0 && x.cv <= 5) || x.raw !== true) fail('Kết quả hiệu chuẩn không đạt, không thể lưu.');
+    if (!validRuler(x.trials, x.distance, x.countsPerCm, x.cv) || x.raw !== true || !Number.isFinite(x.dpr)) fail('Kết quả hiệu chuẩn không đạt, không thể lưu.');
     const d = read(), prev = d.devices.at(-1), name = text(x.name, 80, 'tên thiết bị'), at = now();
     if (x.axis === 'y') {
       if (x.baseId != null && x.baseId !== prev?.id) fail('Thước đã thay đổi. Mở lại trang Thiết bị và đo lại trục Y.');
@@ -177,22 +190,46 @@ export const db = {
   },
 
   // Buổi tập
-  async startSession({ arm, source, device, calibration, posture }) {
+  async startSession({ arm, source, device, calibration, posture, previous }) {
     const d = read(), u = need(d, 'patient'); if (!u.consent_at) fail('Cần đồng ý thu thập dữ liệu trước khi bắt đầu.');
+    if (source === 'device') {
+      const r = d.devices.at(-1);
+      if (!r?.raw || !validRuler(r.trials, r.distance, r.countsPerCm, r.cv) || calibration?.unit !== 'cm' ||
+          !device?.rawInput || !Number.isFinite(device.dpr) || Math.abs(r.dpr - device.dpr) > 0.01 ||
+          calibration.k !== r.countsPerCm || device.countsPerCm !== r.countsPerCm || ![1, 2].includes(device.dims) ||
+          (device.dims === 2 && (!validRuler(r.trialsY, r.distanceY, r.ky, r.cvY) || device.ky !== r.ky))) {
+        fail('Hãy hiệu chuẩn thước đo cm trong mục Thiết bị trước khi tập.');
+      }
+    }
+    if (previous) {
+      const old = sessionIn(d, previous);
+      if (!old.ended && !old.interrupted) {
+        if (gameProgress(old).ready) old.ended = now();
+        else old.interrupted = now();
+      }
+    }
     const s = insertSession(d, { patient_id: u.id, arm, source, device, postures: posture ? [postureRec(posture)] : [] }); s.calibrations.push({ id: ++d.seq, at: now(), data: calibration }); write(d);
     return { id: s.id, code: s.code };
   },
   /** Buổi tập này còn mở không. Buổi có thể đã được kết thúc ở một thẻ khác của trình duyệt. */
-  isOpen(sid) { const s = read().sessions.find((x) => x.id === Number(sid)); return !!s && !s.ended; },
+  isOpen(sid) { const s = read().sessions.find((x) => x.id === Number(sid)); return !!s && !s.ended && !s.interrupted; },
+  progress(sid) { return gameProgress(sessionIn(read(), sid)); },
   async addPosture(sid, rec) { const d = read(), s = openIn(d, sid); (s.postures ??= []).push(postureRec(rec)); write(d); },
   async addCalibration(sid, data) { const d = read(); openIn(d, sid).calibrations.push({ id: ++d.seq, at: now(), data }); write(d); },
   async addActivity(sid, a) {
     const d = read(), s = openIn(d, sid);
-    if (GAMES.includes(a.type) && a.level > need(d, 'patient').plan.maxLevel) fail('Mức độ vượt quá giới hạn bác sĩ đã thiết lập.');
+    if (s.source === 'device' && a.format !== 'angle' && a.unit !== 'cm') fail('Cần hiệu chuẩn thước để lưu số đo bằng cm.');
+    if (GAMES.includes(a.type) && ![1, 2].includes(a.level)) fail('Chỉ có mức Dễ và Trung bình.');
     const id = insertActivity(d, s, a);
     try { write(d); } catch (e) { removeSeries(id); throw e; }
   },
-  async endSession(sid, note) { const d = read(); need(d, 'patient'); const s = sessionIn(d, sid); s.ended ??= now(); if (note) s.note = text(note, 1000, 'Ghi chú'); write(d); },
+  async endSession(sid, note) {
+    const d = read(), s = openIn(d, sid), progress = gameProgress(s);
+    if (!progress.ready) fail(progress.reason);
+    s.ended = now();
+    if (note) s.note = text(note, 1000, 'Ghi chú');
+    write(d);
+  },
   async session(id) {
     const d = read(), s = sessionIn(d, id), p = patientIn(d, s.patient_id);
     s.activities.forEach((a) => { a.series=JSON.parse(localStorage.getItem(SAMPLES+a.id+'g')) || []; a.samples = JSON.parse(localStorage.getItem(SAMPLES + a.id)) || []; if (a.posture) a.posture.series = JSON.parse(localStorage.getItem(SAMPLES + a.id + 'p')) || []; });

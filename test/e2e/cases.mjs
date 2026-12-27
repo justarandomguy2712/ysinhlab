@@ -115,12 +115,12 @@ export const CASES = [
 ['TC39', 'Kết quả bài hoàn thành được lưu chính xác', async (x) => { const p = await x.patient(); await play(p, 'circle'); await doCircle(p, { n: 6 }); eq(await result(p), 'COMPLETED', 'đường tròn'); await press(p, 'x'); let a = (await saved(p))[0]; eq([a.complete, a.unit, a.metrics.laps, a.metrics.adherence], [1, 'cm', 1, 100], 'đường tròn'); near(a.metrics.meanRadius, 4, .06, 'bán kính'); near(a.metrics.path, 25.1, .8, 'quãng đường'); near(a.metrics.sweep, 361, 6, 'góc quét'); near(a.metrics.avgSpeed, a.metrics.path / a.metrics.time, .05, 'V = S / t');
   await play(p, 'rom'); for (let i = 0; i < 3; i++) for (const q of [-7, 0, 8, 0]) { await move(p, [[q, 0]], 14); await move(p, [[q, 0]], 5); } await result(p); a = (await saved(p))[1]; near(a.metrics.left, 7, .1, 'trái'); near(a.metrics.right, 8, .1, 'phải'); near(a.metrics.rom, 15, .2, 'ROM'); await press(p, 'x'); eq((await mem(p)).ses.done, { circle: 1, rom: 1 }, 'bài đã làm'); await healthy(p); }],
 ['TC40', 'Bài bị hủy không bị ghi nhận là hoàn thành', async (x) => { const p = await x.patient(); await play(p, 'circle'); await doCircle(p, { part: .6, n: 7 }); await leave(p, 'Kiểm tra'); const row = await p.evaluate(() => document.querySelector('[data-t2=circle]').closest('.todo').textContent); ok(row.includes('Chưa hoàn thành') && !row.includes('Đã làm'), 'nhãn trên trang chọn bài'); eq([(await saved(p)).map((a) => a.complete), (await mem(p)).ses.done], [[0], {}], 'dữ liệu');
-  await play(p, 'rom'); await move(p, [[-7, 0], [0, 0]], 20); await sleep(500); await leave(p, 'Kiểm tra'); eq((await mem(p)).ses.done, {}, 'ROM dở'); await go(p, '#/p/finish'); ok((await p.textContent('main')).includes('chưa có bài nào làm xong'), 'trang kết thúc'); await healthy(p); }],
+  await play(p, 'rom'); await move(p, [[-7, 0], [0, 0]], 20); await sleep(500); await leave(p, 'Kiểm tra'); eq((await mem(p)).ses.done, {}, 'ROM dở'); await go(p, '#/p/finish'); ok((await p.textContent('main')).includes('0/3'), 'trang kết thúc'); await healthy(p); }],
 ['TC41', 'Không lưu trùng khi nhấn kết thúc nhiều lần', async (x) => { const p = await x.patient(); await play(p, 'wipeGame'); await doWipe(p, 3); await click(p); await until(p, 'PAUSED'); await p.evaluate(() => { const b = document.querySelector('.stage [data-b=end]'); for (let i = 0; i < 8; i++) b.click(); }); await result(p); await p.evaluate(() => { for (let i = 0; i < 5; i++) document.querySelector('.stage [data-b=x]')?.click(); }); eq((await saved(p)).length, 1, 'số bản ghi'); await healthy(p); }],
 ['TC42', 'Dữ liệu trò trước không cộng dồn vào trò sau', async (x) => { const p = await x.patient(); await play(p, 'circleGame'); await doCircle(p); await result(p); await press(p, 'x'); await play(p, 'circleGame'); await doCircle(p); await result(p); await press(p, 'x'); await play(p, 'wipeGame'); await doWipe(p); await result(p); const [a, b, c] = await saved(p); near(b.metrics.path, a.metrics.path, 1, 'quãng đường hai ván giống nhau'); eq(b.score, a.score, 'điểm'); ok(b.duration < a.duration * 1.8, 'thời gian bị cộng dồn'); ok(c.metrics.path < 34 && c.score <= 130, `lau bàn: ${c.metrics.path}, ${c.score}`); const t0 = await p.evaluate((id) => JSON.parse(localStorage.getItem('armotion.samples.' + id))[0][0], c.id); ok(t0 < .2, 'mẫu đầu tiên phải bắt đầu từ 0'); await press(p, 'x'); await healthy(p); }],
 ['TC43', 'Hồ sơ bệnh nhân khác không bị lẫn dữ liệu', async (x) => { const p = await x.patient(); await play(p, 'circleGame'); await doCircle(p); await result(p); await press(p, 'x'); const r = await p.evaluate(async () => { const { db } = await import('/js/store.js'), { DEMO_PASSWORD: password } = await import('/js/seed.js'), a = (await db.me()).user.id, d = JSON.parse(localStorage.getItem('armotion.db')), b = d.users.find((u) => u.username === 'benhnhan2').id; await db.login({ username: 'benhnhan2', password }); const own = (await db.patient(b)).sessions.length; let other = 'xem được'; try { await db.patient(a); } catch { other = 'bị chặn'; } await db.login({ username: 'bacsi', password }); return [own, other, (await db.patient(b)).sessions.length, (await db.patient(a)).sessions.at(-1).activities.map((y) => y.type)]; }); eq(r, [0, 'bị chặn', 0, ['circleGame']], 'phân tách dữ liệu'); await p.reload(); await title(p, 'Tổng quan'); await healthy(p, { page: 'Bệnh nhân', h1: 'Bệnh nhân' }); }],
 ['TC44', 'Dữ liệu hiệu chuẩn vẫn còn sau khi chuyển trang', async (x) => { const p = await x.patient(), m = await mem(p); for (const n of ['Thiết bị', 'Lịch sử', 'Cá nhân', 'Trò chơi', 'Kiểm tra']) await nav(p, n); await play(p, 'circleGame'); await leave(p, 'Thiết bị'); await title(p, 'Kiểm tra thiết bị'); eq(await mem(p), m, 'hiệu chuẩn'); await play(p, 'zigzag'); await leave(p, 'Trang chủ'); await healthy(p); }],
-['TC45', 'Báo cáo bác sĩ và xuất dữ liệu sau khi chơi trò mới', async (x) => { const p = await x.patient(); await play(p, 'wipeGame'); await doWipe(p); await result(p); await press(p, 'x'); await play(p, 'circleGame'); await doCircle(p, { part: .6, n: 7 }); await leave(p, 'Kiểm tra'); await go(p, '#/p/finish'); await p.click('main button[type=submit]'); await title(p, 'Kết quả buổi tập'); await p.click('#out'); await p.click('a[href="#/login"]'); await p.click('text=Bác sĩ Demo'); await title(p, 'Tổng quan'); await go(p, '#/d/session/' + K.SNAP().sid); const t = await p.textContent('main');
+['TC45', 'Báo cáo bác sĩ và xuất dữ liệu sau khi chơi trò mới', async (x) => { const p = await x.patient(); await play(p, 'wipeGame'); await doWipe(p); await result(p); await press(p, 'x'); await play(p, 'circleGame'); await doCircle(p, { part: .6, n: 7 }); await leave(p, 'Kiểm tra'); await go(p, '#/p/finish'); eq(await p.locator('main button[type=submit]').count(),0,'không kết thúc khi thiếu trò'); await go(p,'#/p/result/'+K.SNAP().sid,'#csv1'); eq(await p.locator('#pdf').count(),0,'không xuất PDF buổi dở'); await p.click('#out'); await p.click('a[href="#/login"]'); await p.click('text=Bác sĩ Demo'); await title(p, 'Tổng quan'); await go(p, '#/d/session/' + K.SNAP().sid); eq(await p.locator('#pdf').count(),0,'bác sĩ cũng không xuất PDF buổi dở'); const t = await p.textContent('main');
   for (const w of ['Trò chơi WAITER SIMULATOR', 'Mức độ làm sạch mặt bàn', 'Diện tích vết bẩn ban đầu', 'Diện tích đã làm sạch', 'Số điểm đi qua đúng thứ tự', 'Số lần thay đổi hướng', 'Góc thay đổi hướng trung bình', 'Sai lệch quỹ đạo trung bình', 'Tỷ lệ bám đúng quỹ đạo', 'Tốc độ lớn nhất', 'Số lần tạm dừng', 'Chưa hoàn thành', 'Trò chơi Chinh phục vòng tròn']) ok(t.includes(w), 'báo cáo thiếu: ' + w); eq(await p.locator('.chart.path svg').count(), 2, 'số biểu đồ quỹ đạo');
   const [f] = await Promise.all([p.waitForEvent('download'), p.click('#csv1')]), csv = await (await import('node:fs/promises')).readFile(await f.path(), 'utf8'); for (const k of ['clean', 'dirtyArea', 'cleanedArea', 'points', 'turns', 'path', 'avgSpeed', 'peakSpeed', 'turnAngle', 'deviation', 'adherence', 'time', 'pauses']) ok(new RegExp(`wipeGame,1,1,[\\d.]+,${k},[\\d.]+`).test(csv), 'CSV thiếu ' + k); ok(/circleGame,0,/.test(csv), 'CSV phải ghi bài dở là chưa hoàn tất'); await healthy(p, { page: 'Bệnh nhân', h1: 'Bệnh nhân' }); }],
 
@@ -155,7 +155,7 @@ export const CASES = [
   await openTask(p, 'wipeGame'); await press(p, 'go'); await until(p, 'CALIBRATING'); eq([await lock(), await p.evaluate(async () => (await import('/js/motion.js')).motion.rawInput)], [true, true], 'giữ chuột và đọc chuyển động thô'); await p.evaluate(() => document.exitPointerLock()); await until(p, 'PAUSED'); await free(p, 'sau khi nhả'); await press(p, 'go'); await until(p, 'CALIBRATING'); eq(await lock(), true, 'giữ lại khi bấm Tiếp tục'); await leave(p, 'Lịch sử'); await title(p, 'Lịch sử');
   await openTask(p, 'circle'); await p.evaluate(() => { document.querySelector('.stage [data-b=go]').click(); document.querySelector('.stage [data-b=x]').click(); }); await sleep(500); eq(await lock(), false, 'bấm Bắt đầu rồi Quay về ngay'); await healthy(p, { page: 'Trang chủ', h1: 'Xin chào, Bệnh nhân Demo A' }); }],
 ['BS13', 'Bấm đúp vào Bắt đầu và Tiếp tục không làm bài dừng ngay', async (x) => { for (const source of ['device', 'simulated']) { const p = await x.patient({ source, speed: 1 }); await openTask(p, 'circle'); await p.dblclick('.stage [data-b=go]'); await until(p, 'CALIBRATING'); await sleep(350); eq(await st(p), 'CALIBRATING', 'sau khi bấm đúp Bắt đầu'); await sleep(400); await click(p); await until(p, 'PAUSED'); await p.dblclick('.stage [data-b=go]'); await until(p, 'CALIBRATING'); await sleep(350); eq(await st(p), 'CALIBRATING', 'sau khi bấm đúp Tiếp tục'); await sleep(400); await leave(p, 'Trang chủ'); await healthy(p); } }],
-['BS14', 'Buổi tập bị kết thúc ở thẻ khác thì mở được buổi mới', async (x) => { const p = await x.patient(); await p.evaluate(async (sid) => { const { db } = await import('/js/store.js'); await db.endSession(sid); }, K.SNAP().sid); await nav(p, 'Kiểm tra'); await title(p, 'Hiệu chỉnh tâm'); eq((await mem(p)).ses, null, 'buổi cũ phải được bỏ'); await p.click('main form button[type=submit]'); await until(p, 'READY'); await centre(p, 'TRÁI'); await move(p, [[-7, 0]]); await p.keyboard.press('Space'); await say(p, 'PHẢI'); await move(p, [[8, 0]]); await p.keyboard.press('Space'); await say(p, 'trở về'); await move(p, [[0, 0]]); await p.keyboard.press('Space'); await press(p, 'ok'); await title(p, 'Chọn bài tập'); ok((await mem(p)).ses.id !== K.SNAP().sid, 'phải là buổi mới'); await healthy(p); }],
+['BS14', 'Buổi tập bị kết thúc ở thẻ khác thì mở được buổi mới', async (x) => { const p = await x.patient(); await p.evaluate(async (sid) => { const { db } = await import('/js/store.js'); for (const type of ['game','circleGame','wipeGame']) await db.addActivity(sid,{type,complete:true,level:1,duration:2,unit:'cm',metrics:{},samples:[]}); await db.endSession(sid); }, K.SNAP().sid); await nav(p, 'Kiểm tra'); await title(p, 'Hiệu chỉnh tâm'); eq((await mem(p)).ses, null, 'buổi cũ phải được bỏ'); await p.click('main form button[type=submit]'); await until(p, 'READY'); await centre(p, 'TRÁI'); await move(p, [[-7, 0]]); await p.keyboard.press('Space'); await say(p, 'PHẢI'); await move(p, [[8, 0]]); await p.keyboard.press('Space'); await say(p, 'trở về'); await move(p, [[0, 0]]); await p.keyboard.press('Space'); await press(p, 'ok'); await title(p, 'Chọn bài tập'); ok((await mem(p)).ses.id !== K.SNAP().sid, 'phải là buổi mới'); await healthy(p); }],
 ['BS15', 'Rời bài khi camera đang mở, trang Tư thế mở camera ngay sau đó không bị tắt nhầm', async (x) => { const p = await x.patient({ camera: true }); await go(p, '#/p/assess'); await p.evaluate(() => { __t.camDelay = 250; }); await openTask(p, 'circle'); await sleep(40); await press(p, 'x'); await p.evaluate(() => { __t.camDelay = 0; }); await openCam(p); await sleep(500); eq([await live(p), await p.textContent('#camtag')], [1, 'Camera đang hoạt động'], 'camera của trang Tư thế'); await healthy(p); }],
 ['BS16', 'Kết quả trò chơi ziczac cũ vẫn xem, so sánh và xuất được', async (x) => { const p = await x.patient(); await p.evaluate(async (sid) => { const { db } = await import('/js/store.js'), samples = Array.from({ length: 60 }, (_, i) => [i / 20, -6 + i / 5, 2 * Math.sin(i / 5), 0]); await db.addActivity(sid, { type: 'zigzagGame', duration: 3, complete: true, level: 1, score: 60, unit: 'cm', format: 'xy', dims: 2, metrics: { hit: 4, points: 5, pointsTotal: 5, accuracy: 90, adherence: 90, deviation: .3, templateLength: 27.1, path: 28, avgSpeed: 9, peakSpeed: 20, turns: 3, time: 3 }, config: { width: 12, height: 8, peaks: 3, direction: 1, spacing: 3, tolerance: 1.7 }, samples, posture: null }); }, K.SNAP().sid); await go(p, '#/p/result/' + K.SNAP().sid); const t = await p.textContent('main'); ok(t.includes('Trò chơi Hành trình ziczac') && t.includes('Mức dễ') && t.includes('60'), 'báo cáo'); eq(await p.locator('.chart.path svg').count(), 1, 'biểu đồ'); await p.evaluate(async () => { const { db } = await import('/js/store.js'), { DEMO_PASSWORD: password } = await import('/js/seed.js'); await db.login({ username: 'bacsi', password }); }); await p.reload(); await title(p, 'Tổng quan'); await go(p, '#/d/patient/' + K.SNAP().uid); await p.click('[data-k=compare]'); await p.waitForSelector('#cmp h2:has-text("Hành trình ziczac")'); await p.click('[data-k=history]'); await healthy(p, { page: 'Bệnh nhân', h1: 'Bệnh nhân' }); }],
 
@@ -226,6 +226,43 @@ export const CASES = [
   eq(await result(p),'COMPLETED','hết giờ');const [a]=await saved(p);eq(a.duration,sec,'thời gian');ok(a.metrics.path>0 && a.metrics.rounds>0,'dữ liệu');
   await press(p,'x');await healthy(p);
 }]),
+['END01','Ba trò riêng biệt, luôn mở hai mức và chỉ in PDF sau khi kết thúc',async x=>{
+  const p=await x.patient(),sid=K.SNAP().sid;
+  await p.evaluate(()=>{
+    const db=JSON.parse(localStorage['armotion.db']);
+    db.users.find(u=>u.id===Number(sessionStorage['armotion.user'])).plan.maxLevel=1;
+    localStorage['armotion.db']=JSON.stringify(db);
+  });
+  await p.reload();await go(p,'#/p/assess','[name=lc]');
+  for(const name of ['lc','lz'])eq(await p.locator('[name='+name+']:enabled').count(),2,'luôn có hai mức');
+  await go(p,'#/p/game','[name=level]');
+  for(const name of ['level','circleGame','wipeGame'])eq(await p.locator('[name='+name+']:enabled').count(),2,'hai mức trên thẻ trò chơi');
+  for(const [i,type] of ['game','circleGame','wipeGame'].entries()){
+    await openTask(p,type);
+    eq(await p.locator('#difficulty option:enabled').allTextContents(),['Dễ','Trung bình'],'chỉ còn hai mức');
+    await p.selectOption('#difficulty','2');await p.selectOption('#duration','custom');await p.fill('#seconds','2');
+    await begin(p);await move(p,[[1,0],[2,0]],4);await result(p);await press(p,'x');await until(p,'IDLE');
+    await go(p,'#/p/finish');
+    if(i<2){
+      ok((await p.innerText('main')).includes((i+1)+'/3'),'đếm từng trò');
+      eq(await p.locator('main form').count(),0,'không chốt sớm');
+      await go(p,'#/p/result/'+sid,'#csv1');
+      eq(await p.locator('#pdf').count(),0,'không có PDF');
+      await p.emulateMedia({media:'print'});ok(!await p.isVisible('#csv1') && !await p.isVisible('main h1'),'bản in bị chặn');await p.emulateMedia({media:'screen'});
+    }
+  }
+  await p.click('main form button[type=submit]');await p.waitForSelector('#pdf');
+  eq((await saved(p)).map(a=>a.level),[2,2,2],'không khóa mức trung bình');await healthy(p);
+}],
+['CM04','Chưa có đủ sáu lượt đo dù có hệ số thì phải đo thước lại',async x=>{
+  const p=await x.patient({open:false});
+  await p.evaluate(()=>{
+    const d=JSON.parse(localStorage['armotion.db']);d.devices.at(-1).trials=[400];localStorage['armotion.db']=JSON.stringify(d);
+  });
+  await p.reload();await p.click('a:has-text("Bắt đầu đánh giá vận động")');
+  await p.waitForSelector('#next:disabled');ok((await p.innerText('main')).includes('Bắt buộc'),'phải đo lại');
+  await healthy(p);
+}],
 ['CM03','Dùng chung thước giữa hai bệnh nhân, đổi mức thu phóng thì chặn tập',async x=>{
   const p=await x.patient({open:false});
   await p.evaluate(async()=>{
@@ -266,16 +303,23 @@ export const CASES = [
     const {db}=await import('/js/store.js');
     const body={type:'game',level:1,complete:true,score:25,duration:2,unit:'cm',metrics:{path:10,avgSpeed:5},samples:[[0,0,0,0],[2,10,0,10]],series:[[2,10,5,null,null,null,null,0]]};
     await db.addActivity(id,body);
-    await db.addActivity(id,{...body,unit:'count',metrics:{path:9999,avgSpeed:4999},samples:[[0,9999,0,9999]],series:[]});
+    // Khôi phục một bản ghi cũ ngay trong kho thử, vì API mới chặn ghi bằng count.
+    const d=JSON.parse(localStorage['armotion.db']);
+    d.sessions.find(s=>s.id===id).activities.push({...body,id:++d.seq,unit:'count',metrics:{path:9999,avgSpeed:4999}});
+    localStorage['armotion.samples.'+d.seq]=JSON.stringify([[0,9999,0,9999]]);
+    localStorage['armotion.db']=JSON.stringify(d);
+    for (const type of ['circleGame','wipeGame']) await db.addActivity(id,{...body,type});
     const a=(await db.sessionCsv(id))[1], b=(await db.motionCsv(id))[1], c=(await db.patientCsv((await db.me()).user.id))[1];
-    return [a,b,c,(await db.session(id)).session.activities.at(-1).metrics.path];
+    return [a,b,c,(await db.session(id)).session.activities.find(x=>x.unit==='count').metrics.path];
   },sid);
   const [a,b,c,raw]=values;
   eq(raw,9999,'giữ bản gốc');
   for(const csv of [a,c])ok(/,avgSpeed,5,cm,.*?,cm\/s\r?$/m.test(csv) && /,path,10,cm,.*?,cm\r?$/m.test(csv),'đơn vị chỉ số');
   ok(b.includes(',trong_game,cm,cm/s') && b.includes(',10,10,cm,'),'đơn vị chuỗi');
   ok(!/\bcount\b|,9999,/.test(a+b+c),'loại số thô');
-  await go(p,'#/p/result/'+sid,'#pdf');await p.emulateMedia({media:'print'});
+  await go(p,'#/p/result/'+sid,'#csv1');
+  eq(await p.locator('#pdf').count(),0,'chưa chốt buổi');
+  await go(p,'#/p/finish','main form');await p.click('main button[type=submit]');await p.waitForSelector('#pdf');await p.emulateMedia({media:'print'});
   const t=await p.innerText('main');
   ok(t.includes('cm/s') && t.includes('thiếu hiệu chuẩn') && !/count|9999/i.test(t),'báo cáo in');
   ok((await p.pdf()).length>1000,'tạo PDF');

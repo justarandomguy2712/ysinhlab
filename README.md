@@ -92,7 +92,7 @@ Bước **Kiểm tra thiết bị** cho người dùng đẩy sang phải, sang 
 
 - Nhấn Space ở A để lấy mốc, rồi nhấn tại mỗi vạch đích trong 6 lượt đi và về. Hệ thống tự lưu từng trục khi hệ số biến thiên CV không quá 5%. Đây là độ lặp lại. Dùng mục Đo thử để kiểm tra độ chính xác.
 - Làm lại trục X sẽ xóa trục Y cũ, vì đổi chuột hoặc DPI làm cả hai trục thay đổi.
-- Tay cầm thật phải qua kiểm tra và hiệu chuẩn X trước khi tập. Thiết bị hai chiều cần thêm Y. Hệ số được dùng chung cho các tài khoản trong cùng hồ sơ trình duyệt và cùng địa chỉ web. Khi thay chuột hoặc đổi DPI, phải đo lại. Chế độ mô phỏng có nhãn riêng.
+- Tay cầm thật phải qua kiểm tra và hiệu chuẩn X trước khi tập. Thiết bị hai chiều cần thêm Y. Mỗi trục cần đủ sáu lượt đo, hệ số khớp khoảng cách trên thước và CV không quá 5%. Hệ số được dùng chung cho các tài khoản trong cùng hồ sơ trình duyệt và cùng địa chỉ web. Khi thay chuột hoặc đổi DPI, phải đo lại. Chế độ mô phỏng có nhãn riêng.
 - Xem [công thức quy đổi và cách xác nhận hai vạch](công%20thức.md).
 - Đổi mức phóng to của trình duyệt sau khi hiệu chuẩn thì hệ thống báo cần hiệu chuẩn lại.
 
@@ -132,7 +132,7 @@ Góc quét được cộng dồn liên tục qua mốc ±180°, ví dụ 179° s
 | Ziczac | Trò chơi WAITER SIMULATOR | Điểm, phần trăm sạch, tỷ lệ bám đường, số lần và góc đổi hướng | `wipe-game.js`, `wipe.js` |
 | Webcam | Góc khuỷu tay | Góc lớn nhất, nhỏ nhất, biên độ | `elbow.js` |
 
-Bài đường tròn và ziczac cần **hiệu chỉnh riêng** trong `calib2d.js`: giữ yên ở tâm, đo phạm vi trái, phải, lên, xuống, thử vẽ vòng tròn theo hai chiều hoặc thử một đường ziczac ngắn. Hệ thống đề xuất kích thước, người hướng dẫn xác nhận. Kích thước không được vượt phạm vi đã đo. Ba mức trò chơi chỉ đổi độ rộng đường dẫn, cỡ khăn, số ngôi sao hoặc vết bẩn, số lần đổi hướng và số vòng.
+Bài đường tròn và ziczac cần **hiệu chỉnh riêng** trong `calib2d.js`: giữ yên ở tâm, đo phạm vi trái, phải, lên, xuống, thử vẽ vòng tròn theo hai chiều hoặc thử một đường ziczac ngắn. Hệ thống đề xuất kích thước, người hướng dẫn xác nhận. Kích thước không được vượt phạm vi đã đo. Hai mức Dễ và Trung bình chỉ đổi độ rộng đường dẫn, cỡ khăn, số ngôi sao hoặc vết bẩn, số lần đổi hướng và số vòng.
 
 **Vòng tròn lớn trên màn hình, bán kính thật không đổi.** Hàm `circleView` trong `geometry.js` chọn tỷ lệ vẽ sao cho đường kính chiếm từ 80% đến 90% cạnh ngắn của khu vực chơi, và cả dải dung sai vẫn nằm trọn trong khung. Tỷ lệ này chỉ dùng để vẽ. Bán kính mục tiêu, quãng đường, tốc độ và góc luôn tính từ vị trí thật của tay cầm.
 
@@ -156,6 +156,12 @@ Trò chơi ziczac cũ tên là Hành trình ziczac, mã `zigzagGame`. Trò này 
 Màn hình bài tập chỉ hiện vài con số cho bệnh nhân. Toàn bộ chỉ số nằm trong báo cáo của bác sĩ. Ý nghĩa từng con số được giải thích trong [Hướng dẫn sử dụng](QUY-TRINH.md).
 
 ### Thời gian và kết quả trò chơi
+
+Hai mức Dễ và Trung bình luôn mở cho cả ba trò. Bác sĩ chỉ đề nghị mức khởi đầu. Cấu hình mức cũ vẫn được giữ để đọc lịch sử.
+
+Để kết thúc buổi, `gameProgress` trong `store.js` kiểm tra các bản ghi đã lưu của chính buổi đó. Phải có đủ `game`, `circleGame` và `wipeGame` đã hoàn thành với đơn vị cm từ tay cầm thật. Chơi lặp một trò, bài đánh giá, lượt dở và trò ziczac cũ không thay thế trò còn thiếu. Khi đổi tay hoặc thiết bị mà phải tạo buổi mới, buổi cũ chưa đủ điều kiện được đánh dấu dở bằng `interrupted`. Dữ liệu vẫn còn trong lịch sử.
+
+Chỉ buổi đã kết thúc và đủ ba trò mới được xuất PDF ở cả hai tài khoản. Báo cáo trên màn hình và CSV vẫn cho phép xem lại bài dở.
 
 Cả ba trò chơi có các mốc 30 giây, 1, 2, 3, 5, 10 và 15 phút, thời gian tự nhập theo giây và chế độ tự do. Thu hoạch trái cây dùng thời gian mặc định theo kế hoạch của bác sĩ. Hai trò hai chiều mặc định theo số lượt để giữ cách chơi cũ. Khi chọn thời gian hoặc chơi tự do, hoàn thành một lượt sẽ mở lượt kế tiếp cùng mức độ.
 

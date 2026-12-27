@@ -57,11 +57,11 @@ export async function prepare(b, base) {
   snap = await p.evaluate(async () => {
     const { db } = await import('/js/store.js'), { DEMO_PASSWORD } = await import('/js/seed.js'), clear = { store: { ...localStorage } };
     await db.login({ username: 'benhnhan', password: DEMO_PASSWORD }); const u = (await db.me()).user;
-    const base = { name: 'Tay cầm thử', countsPerCm: 40, cv: 1, raw: true, dpr: 1, distance: 10, trials: [400] }; await db.saveDevice({ ...base, axis: 'x' }); await db.saveDevice({ ...base, axis: 'y' });
+    const base = { name: 'Tay cầm thử', countsPerCm: 40, cv: 1, raw: true, dpr: 1, distance: 10, trials: Array(6).fill(400) }; await db.saveDevice({ ...base, axis: 'x' }); await db.saveDevice({ ...base, axis: 'y' });
     const posture = { method: 'manual', at: new Date().toISOString(), passed: true, save: true, reason: 'Lý do khác', checks: ['Đã quan sát'] };
     const cal = { unit: 'cm', k: 40, left: 8, right: 9, range: 17, deadZone: .05, deadZoneCounts: 2, p2p: 0, drift: 0, grade: 'good', closingError: 0, countsLeft: 320, countsRight: 360 };
     const c2 = { unit: 'cm', kx: 40, ky: 40, ext: { L: 8, R: 9, U: 6, D: 6 }, deadZoneCounts: 2, p2p: 0, grade: 'good', test: {} };
-    const s = await db.startSession({ arm: 'L', source: 'device', device: { name: 'Tay cầm thử', countsPerCm: 40, ky: 40, dims: 2 }, calibration: cal, posture });
+    const s = await db.startSession({ arm: 'L', source: 'device', device: { name: 'Tay cầm thử', rawInput:true, dpr:1, countsPerCm: 40, ky: 40, dims: 2 }, calibration: cal, posture });
     const cal2 = { circle: { ...c2, kind: 'circle', radius: 4, dir: -1, laps: 1 }, zigzag: { ...c2, kind: 'zigzag', width: 12, height: 8, peaks: 3, dir: 1 } };
     for (const k of Object.values(cal2)) await db.addCalibration(s.id, k);
     return { uid: u.id, sid: s.id, clear, store: { ...localStorage }, user: String(u.id), ses: { ...s, arm: 'L', source: 'device', cal, cal2, done: {} }, posture };
