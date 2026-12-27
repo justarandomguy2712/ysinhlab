@@ -16,11 +16,10 @@ ARMOTION là viết tắt của Arm Movement Assessment & Rehabilitation. Đây 
 | Trang web | https://labysinh.vercel.app |
 | Mã nguồn | https://github.com/justarandomguy2712/ysinhlab |
 | Công nghệ | HTML, CSS, JavaScript thuần. Không có máy chủ, không cần cài thư viện |
-| Trình duyệt | Chrome hoặc Edge trên máy tính |
 | Lưu dữ liệu | LocalStorage của trình duyệt |
 | Nhận diện qua webcam | MediaPipe Pose, chạy ngay trong trình duyệt |
 
-Thư mục trên máy được OneDrive tự sao lưu. Có ba thứ chỉ nằm trên máy, không có trên GitHub: tệp `du-lieu-cu.json`, thư mục `data` chứa dữ liệu cũ, và thư mục ẩn `.vercel` giữ kết nối với Vercel. Khi chép dự án sang chỗ khác, hãy chép nguyên cả thư mục.
+
 
 ## 1. Chạy trên máy
 
