@@ -233,12 +233,21 @@ export async function report(el, id) {
     const box = $('#t' + i, el);
     if(a.series?.length) {
       const live=$('#live'+i,el);
-      for(const [k,title,u] of [[1,'Quãng đường',a.unit],[2,'Tốc độ',a.unit+'/s'],[3,'Góc bắp tay','°'],[4,'Góc khuỷu tay','°']]){
+      if (a.series.some(r => r[1] != null && r[1] !== '')) {
+        const hint = document.createElement('p');
+        hint.className = 'small muted no-print';
+        hint.textContent = 'Rê chuột hoặc chạm vào biểu đồ để xem số đo theo giây. Dùng phím ← và → để xem từng mẫu.';
+        live.append(hint);
+      }
+      for(const [k,title,u] of [[1,'Quãng đường',a.unit],[2,'Tốc độ',a.unit+'/s'],[3,'Góc bắp tay','°'],[4,'Góc khuỷu tay','°'],
+        [5,'Tốc độ góc bắp tay','°/s'],[6,'Khoảng cách vai – cổ tay','× chiều dài bắp tay ban đầu']]){
         if(a.unscaled && k <= 2) continue;
-        if(!a.series.some(r=>r[k]!=null)) continue;
+        const rows = a.series.map((r,j) => [r[0],r[k],j>0 && r[7]!==a.series[j-1][7]]);
+        if(rows.filter(r => Number.isFinite(r[1])).length < 2) continue;
         const head=document.createElement('h3'),chart=document.createElement('div');
-        head.textContent=title+' theo thời gian · '+u; live.append(head,chart);
-        angleChart(chart,a.series.map((r,j)=>[r[0],r[k],j>0 && r[7]!==a.series[j-1][7]]),title,u==='°'?u:'','');
+        chart.className='plot'; head.textContent=title+' theo thời gian · '+u; live.append(chart);
+        angleChart(chart,rows,title+' theo thời gian',u,'');
+        chart.prepend(head);
       }
     }
     if (a.unscaled) box.hidden = true; else if (a.format === 'xy') pathChart(box, a.samples, a.unit, tmplOf(a)); else if (a.format === 'angle') angleChart(box, a.samples); else traceChart(box, a.samples, a.unit);

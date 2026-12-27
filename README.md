@@ -319,6 +319,10 @@ CSV chỉ số có thêm dạng bài, thời điểm chơi, số lượt và mã
 
 **Dữ liệu và biểu đồ**
 
+Trong `charts.js`, biểu đồ theo thời gian dùng mốc chia đầu và cuối để đặt giới hạn trục dọc. Khi chiều rộng thay đổi, biểu đồ tính lại khoảng cách giữa các nhãn thời gian. Mỗi tiêu đề nằm cùng khối với biểu đồ để tránh ngắt trang giữa hai phần khi in.
+
+Khi rê chuột hoặc chạm vào biểu đồ, trang tìm mẫu gần nhất theo thời gian trong dữ liệu gốc. Với quỹ đạo hai chiều, trang tìm điểm gần nhất trên mặt phẳng và hiện thời điểm cùng tọa độ X, Y. Các phím mũi tên chuyển theo thứ tự mẫu đã ghi. Không nối đường qua chỗ mất tín hiệu hoặc tạm dừng. Nhãn tương tác chỉ hiện trên màn hình.
+
 | Tệp | Chức năng |
 |---|---|
 | `store.js` | Lưu tài khoản, hồ sơ, buổi tập, hiệu chuẩn, nhận xét. Xuất CSV, sao lưu và khôi phục |

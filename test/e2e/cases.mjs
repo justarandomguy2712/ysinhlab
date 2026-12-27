@@ -203,7 +203,7 @@ export const CASES = [
   const [a]=await saved(p);near(a.metrics.path,i?5:3,.05,'quãng đường');near(a.metrics.avgSpeed,a.metrics.path/4,.01,'vận tốc');
   if(i!==2) ok(a.metrics.upperRange>5 && a.metrics.armValid<100 && a.metrics.armValid>0,'biên độ và tín hiệu');
   else ok(!('upperRange' in a.metrics),'không lưu góc');
-  await press(p,'x');await go(p,'#/p/result/'+K.SNAP().sid);eq(await p.locator('#live0 svg').count(),i===2?2:4,'biểu đồ');await healthy(p);
+  await press(p,'x');await go(p,'#/p/result/'+K.SNAP().sid);eq(await p.locator('#live0 svg').count(),i===2?2:6,'biểu đồ');await healthy(p);
 }]),
 ['TD3','Từ chối camera tay vẫn chơi được',async x=>{
   const p=await x.patient({deny:true});await openTask(p,'game');await p.check('#overhead');
@@ -263,6 +263,53 @@ export const CASES = [
   await p.waitForSelector('#next:disabled');ok((await p.innerText('main')).includes('Bắt buộc'),'phải đo lại');
   await healthy(p);
 }],
+['BD01','Mốc chia nằm trong biểu đồ và đọc đúng mẫu theo giây ở nhiều kích thước',async x=>{
+  const p=await x.patient(),sid=K.SNAP().sid;
+  await p.evaluate(async id=>{
+    const {db}=await import('/js/store.js');
+    await db.addActivity(id,{type:'game',level:1,complete:true,score:25,duration:30,unit:'cm',metrics:{path:26.2,avgSpeed:.87},
+      samples:[[0,0,0,0],[19.27,3.52,0,3.52],[30,1,0,1]],
+      series:[[0,0,0,-11,99,0,1,0],[10,8.3,17.3,15,105,102,1.4,0],[15,9,1,null,null,null,null,0],[20,15,2,18,110,2,1.5,1],[30,26.2,0,19,114,0,1.5,1]],
+      posture:{summary:{},series:[[0,1,0,0,0],[.5,2,10,5,3],[1,0,null,null,null]]}});
+  },sid);
+  await go(p,'#/p/result/'+sid,'#live0 .chart');
+  const plots=p.locator('#live0 .chart');
+  eq(await plots.count(),6,'đủ sáu chuỗi');
+  for(const width of [1366,390,768,1920]){
+    await p.setViewportSize({width,height:800});await sleep(150);
+    const issues=await p.evaluate(()=>{
+      const errors=[];
+      for(const svg of document.querySelectorAll('main .chart svg')){
+        const frame=svg.getBoundingClientRect(), labels=[...svg.querySelectorAll('text')];
+        for(const [i,node] of labels.entries()){
+          const r=node.getBoundingClientRect();
+          if(r.left<frame.left-1 || r.top<frame.top-1 || r.right>frame.right+1 || r.bottom>frame.bottom+1)errors.push('tràn '+node.textContent);
+          for(const other of labels.slice(i+1)){
+            const b=other.getBoundingClientRect();
+            if(r.left<b.right && r.right>b.left && r.top<b.bottom && r.bottom>b.top)errors.push(node.textContent+' chèn '+other.textContent);
+          }
+        }
+      }
+      return errors;
+    });
+    eq(issues,[],'mốc chia ở '+width);
+    const speed=plots.nth(1);
+    await speed.hover({position:{x:2,y:50}});
+    await speed.press('Home');await speed.press('ArrowRight');
+    const tip=speed.locator('.tip');
+    eq(await tip.innerText(),'10,00 s · 17,30 cm/s','đơn vị tốc độ');
+    await speed.press('End');
+    ok(await tip.evaluate(t=>{const b=t.getBoundingClientRect(),r=t.parentElement.getBoundingClientRect();return b.right<=r.right+1 && b.top>=r.top-1 && b.left>=r.left-1}),'nhãn nằm trong khung');
+    await speed.press('Escape');ok(await tip.isHidden(),'ẩn nhãn');
+  }
+  const angle=plots.nth(2);await angle.press('Home');await angle.press('ArrowRight');await angle.press('ArrowRight');
+  ok((await angle.locator('.tip').innerText()).includes('Không có dữ liệu'),'không nội suy góc bị mất');
+  const distance=plots.first();
+  await distance.hover({position:{x:50,y:100}});
+  ok((await distance.locator('.tip').innerText()).endsWith('0,00 cm'),'rê chuột đọc quãng đường');
+  await p.emulateMedia({media:'print'});ok(await distance.locator('.tip').isHidden(),'ẩn chú thích khi in');
+  await p.emulateMedia({media:'screen'});await healthy(p);
+}],
 ['CM03','Dùng chung thước giữa hai bệnh nhân, đổi mức thu phóng thì chặn tập',async x=>{
   const p=await x.patient({open:false});
   await p.evaluate(async()=>{
@@ -301,7 +348,7 @@ export const CASES = [
   const p=await x.patient(), sid=K.SNAP().sid;
   const values=await p.evaluate(async id=>{
     const {db}=await import('/js/store.js');
-    const body={type:'game',level:1,complete:true,score:25,duration:2,unit:'cm',metrics:{path:10,avgSpeed:5},samples:[[0,0,0,0],[2,10,0,10]],series:[[2,10,5,null,null,null,null,0]]};
+    const body={type:'game',level:1,complete:true,score:25,duration:2,unit:'cm',metrics:{path:10,avgSpeed:5},samples:[[0,0,0,0],[2,10,0,10]],series:[[0,0,0,null,null,null,null,0],[2,10,5,null,null,null,null,0]]};
     await db.addActivity(id,body);
     // Khôi phục một bản ghi cũ ngay trong kho thử, vì API mới chặn ghi bằng count.
     const d=JSON.parse(localStorage['armotion.db']);
@@ -319,7 +366,10 @@ export const CASES = [
   ok(!/\bcount\b|,9999,/.test(a+b+c),'loại số thô');
   await go(p,'#/p/result/'+sid,'#csv1');
   eq(await p.locator('#pdf').count(),0,'chưa chốt buổi');
-  await go(p,'#/p/finish','main form');await p.click('main button[type=submit]');await p.waitForSelector('#pdf');await p.emulateMedia({media:'print'});
+  await go(p,'#/p/finish','main form');await p.click('main button[type=submit]');await p.waitForSelector('#pdf');
+  const chart=p.locator('#live0 .chart').first();
+  await chart.press('End');ok(await chart.locator('.tip').isVisible(),'hiện số đo trên màn hình');
+  await p.emulateMedia({media:'print'});ok(await chart.locator('.tip').isHidden(),'ẩn nhãn trong PDF');
   const t=await p.innerText('main');
   ok(t.includes('cm/s') && t.includes('thiếu hiệu chuẩn') && !/count|9999/i.test(t),'báo cáo in');
   ok((await p.pdf()).length>1000,'tạo PDF');

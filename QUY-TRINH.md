@@ -444,11 +444,17 @@ Bác sĩ đăng nhập bằng tài khoản của mình, hoặc bấm **Bác sĩ 
 
 Báo cáo mỗi buổi tập có:
 
-- Bảng **Kết quả từng lượt** và biểu đồ quãng đường, tốc độ theo thời gian. Nếu đã đồng ý lưu và có đủ dữ liệu, báo cáo có thêm biểu đồ góc bắp tay và góc khuỷu. Khoảng trống là lúc thiếu số đo. Khi so sánh, hãy chọn các buổi cùng dạng chơi và điều kiện đo.
+- Bảng **Kết quả từng lượt** và biểu đồ quãng đường, tốc độ theo thời gian. Khi đã đồng ý lưu và có đủ dữ liệu, bạn còn xem được góc bắp tay, góc khuỷu tay, tốc độ góc bắp tay và khoảng cách vai – cổ tay so với chiều dài bắp tay ban đầu.
 - Bảng con số của từng bài. Bài kết thúc giữa chừng có nhãn **Chưa hoàn thành** và không được đưa vào biểu đồ tiến triển.
 - Với bài đường tròn và ziczac: hình vẽ đường mẫu màu xanh lá và đường người tập đi màu xanh dương chồng lên nhau, hai trục cùng tỷ lệ để vòng tròn không bị méo.
 - Kết quả hiệu chỉnh của buổi đó.
-- Nút **Xuất PDF** để in và nút **CSV** để mở bằng Excel.
+- Sau khi hoàn thành đủ ba trò và kết thúc buổi, bấm **Xuất PDF** để in. Có thể mở tệp **CSV** bằng Excel.
+
+**Cách xem số đo theo giây**
+
+Rê chuột hoặc chạm vào đường biểu diễn để xem thời điểm và số đo gần nhất. Ví dụ, nhãn **10,00 s · 17,30 cm/s** cho biết tốc độ tại giây thứ 10. Trên quỹ đạo hai chiều, bạn sẽ thấy cả vị trí X và Y tại thời điểm đã chọn.
+
+Bấm vào biểu đồ hoặc dùng Tab để chọn, rồi nhấn **←** hoặc **→** để xem từng mẫu. **Home** tới mẫu đầu, **End** tới mẫu cuối và **Esc** ẩn nhãn. Khoảng trống do mất tín hiệu không được tính là 0. Bản PDF chỉ in biểu đồ và các mốc trục.
 
 ## 8. Dữ liệu được lưu ở đâu?
 
