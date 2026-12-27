@@ -87,9 +87,16 @@ export function windows(ctx) {
 }
 
 // ── Đường tròn: bài đánh giá và trò chơi dùng chung một bộ máy.
+function circleResult(samples, events, ctx) {
+  const { targetRadius: R, direction: dir, laps, tolerance: tol } = ctx.config;
+  return circleMetrics(samples, events, { R, dir, laps, tol }, ctx.circleSweep?.total);
+}
+
 function circleTask(ctx, game) {
   const { R, dir, goal=360, variant, laps: L0 } = ctx.cfg, lv = game ? LEVELS2.circle[ctx.level] : null, laps = game ? 1 : L0, tol = game ? lv.tol * R : Math.max(ctx.cfg.tol ?? 0.15 * R, 1e-6);
   const S0 = { x: 0, y: R }, W = windows(ctx), sw = new Sweep(0, 0, 0.5 * R), trail = [];
+  // Giữ cùng bộ đo góc cho lúc xét hoàn thành và lúc tính kết quả của lượt này.
+  ctx.circleSweep = sw;
   const collect=game && variant==='stars', N = collect ? lv.items : 0, items = Array.from({ length: N * laps }, (_, i) => ({ a: 90 + dir * (i + 1) * 360 / N, done: false }));
   let phase = 'approach', first = true, hold = null, next = 0, legIn = 0, legN = 0, swept = 0;
   let returning=false;
@@ -282,9 +289,9 @@ function sweepTask(ctx) {
 
 const views = (ctx) => Math.max(ctx.ext.L, ctx.ext.R, ctx.ext.U, ctx.ext.D) * 1.12;
 export const DEFS2 = {
-  circle: { type: 'circle', group: 'circle', dims: 2, wide: true, title: TYPE.circle, create: (c) => circleTask(c, false), metrics: (s, e, c) => circleMetrics(s, e, { R: c.config.targetRadius, dir: c.config.direction, laps: c.config.laps, tol: c.config.tolerance }), span: views,
+  circle: { type: 'circle', group: 'circle', dims: 2, wide: true, title: TYPE.circle, create: (c) => circleTask(c, false), metrics: (s, e, c) => circleResult(s, e, c), span: views,
     short: 'Đi theo đường tròn hướng dẫn, đúng chiều mũi tên, đủ số vòng.', goal: 'Đo bán kính thực hiện, góc quét, tốc độ, sai lệch quỹ đạo và tỷ lệ bám đúng đường tròn.' },
-  circleGame: { type: 'circleGame', group: 'circle', dims: 2, wide: true, title: TYPE.circleGame, create: (c) => circleTask(c, true), metrics: (s, e, c) => ({ ...circleMetrics(s, e, { R: c.config.targetRadius, dir: c.config.direction, laps: c.config.laps, tol: c.config.tolerance }), ...itemStats(e, c.config.items) }), span: views },
+  circleGame: { type: 'circleGame', group: 'circle', dims: 2, wide: true, title: TYPE.circleGame, create: (c) => circleTask(c, true), metrics: (s, e, c) => ({ ...circleResult(s, e, c), ...itemStats(e, c.config.items) }), span: views },
   sweep: { type: 'sweep', group: 'circle', dims: 2, title: TYPE.sweep, create: sweepTask, metrics: (s, e, c) => sweepMetrics(s, e, { target: c.config.targetAngle, dir: c.config.direction }), span: views, keys: [['Space', 'xác nhận bước']],
     short: 'Đặt tâm quay, chọn vị trí bắt đầu, rồi quay tay quanh tâm.', goal: 'Đo góc quét quỹ đạo của tay cầm, không phải góc khớp tay.' },
   zigzag: { type: 'zigzag', group: 'zigzag', dims: 2, title: TYPE.zigzag, create: zigzagTask, metrics: (s, e, c) => zigzagMetrics(s, e, { pts: c.pts, tol: c.tol, height: c.config.height }), span: views,

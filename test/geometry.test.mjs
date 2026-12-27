@@ -65,6 +65,19 @@ test('một vòng tròn đầy đủ theo chiều kim đồng hồ', () => {
   const ccw = circleMetrics(s, [{ kind: 'track', t0: 0, t1: 6, p0: 0, p1: 38.4 }], { R: 6, dir: 1, laps: 1, tol: 0.5 });
   assert.equal(ccw.laps, 0); assert.ok(ccw.sweep < 0); // đi ngược chiều yêu cầu thì góc quét âm
 });
+test('góc trực tiếp ưu tiên hơn chuỗi tọa độ, kể cả khi bằng 0 hoặc ngược chiều', () => {
+  const cfg = { R: 4, dir: -1, laps: 1, tol: .5 };
+  const wins = [{kind:'track',t0:0,t1:2,p0:0,p1:25}];
+  const samples = [[0,0,4,0],[.5,4,0,0],[1,0,-4,0],[1.5,-4,0,0],[2,0,4,0]];
+  for (const angle of [0, 360, -359.99999999]) {
+    assert.equal(circleMetrics(samples,wins,cfg,angle).laps,0);
+  }
+  const m = circleMetrics(samples.slice(0,-1),wins,cfg,-360);
+  assert.equal(m.laps,1);
+  assert.equal(m.sweep,360);
+  assert.equal(m.angularSpeed,180);
+});
+
 test('đường ziczac: chiều dài từng đoạn và độ lệch quỹ đạo', () => {
   const pts = zigzagPoints({ width: 12, height: 6, peaks: 3, dir: 1 });
   assert.equal(pts.length, 5); assert.deepEqual(pts[0], { x: -6, y: 0 }); assert.deepEqual(pts[1], { x: -3, y: 3 });

@@ -319,7 +319,7 @@ Cho biết tay vẽ vòng tròn có tròn, đều và đúng chiều không. Ch�
 
 | Con số | Nói lên điều gì | Thế nào là tốt |
 |---|---|---|
-| Số vòng hoàn thành | Số vòng trọn vẹn theo đúng chiều | Đủ số vòng yêu cầu |
+| Số vòng hoàn thành | Mỗi 360° quét đủ theo chiều yêu cầu được tính là một vòng. Đi ngược chiều làm giảm góc tích lũy | Đủ số vòng yêu cầu |
 | Tỷ lệ bám đúng quỹ đạo | Phần trăm thời gian con trỏ nằm trong dải xanh | Càng cao càng tốt |
 | Sai lệch quỹ đạo | Trung bình tay lệch ra ngoài hoặc vào trong vòng xanh bao nhiêu | Càng nhỏ càng tốt |
 | Bán kính mục tiêu | Bán kính vòng xanh đã chọn lúc hiệu chỉnh | Chỉ để tham chiếu |
@@ -327,7 +327,7 @@ Cho biết tay vẽ vòng tròn có tròn, đều và đúng chiều không. Ch�
 | Chu vi đường tròn mẫu | Bằng 2 × 3,1416 × bán kính. Bán kính 5 cm thì chu vi khoảng 31,4 cm | Chỉ để tham chiếu |
 | Tổng quãng đường | Quãng đường thật tay đã đi | Gần bằng chu vi nhân số vòng là đi gọn |
 | Tốc độ trung bình, lớn nhất | Tay đi nhanh đến đâu | So với các buổi trước |
-| Góc quét | Tổng số độ đã quay quanh tâm theo đúng chiều. Một vòng là 360° | Đủ số vòng yêu cầu |
+| Góc quét | Tổng số độ đã quay quanh tâm theo chiều yêu cầu. Khi tập tiếp, việc đưa tay trở lại vòng sau lúc nghỉ không làm tăng góc | Đủ số vòng yêu cầu |
 | Tốc độ góc | Số độ quay được trong một giây | So với các buổi trước |
 
 Đưa tay qua lại trên một đoạn cung ngắn, hoặc cắt ngang qua tâm, không được tính là quay thêm vòng.

@@ -117,6 +117,8 @@ Trước mỗi bài và trò chơi: đưa tay cầm về giữa, nhấn Space, g
 
 Góc quét được cộng dồn liên tục qua mốc ±180°, ví dụ 179° sang −179° là thêm 2°. Đi qua lại trên một cung nhỏ hoặc cắt ngang qua tâm không được tính thành vòng.
 
+Bài đánh giá đường tròn dùng cùng góc quét tích lũy trong lúc tập để xét hoàn thành, tính số vòng và tốc độ góc. Khung hình vượt mốc 360° có thể đến trước lần lưu tọa độ kế tiếp. Vì vậy, `circleMetrics` chỉ tính lại góc từ chuỗi tọa độ khi không có góc quét trực tiếp. Khi tập tiếp sau tạm dừng, điểm đầu tiên chỉ dùng làm mốc mới. Khi làm lại bài, góc được tính từ đầu.
+
 ## 5. Các bài tập
 
 | Dạng | Bài | Đo gì | Tệp |

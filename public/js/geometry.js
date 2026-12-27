@@ -96,21 +96,24 @@ function base(samples, wins) {
 }
 
 /** Bài đường tròn. cfg: { R, dir: 1 ngược kim đồng hồ | −1 cùng chiều kim đồng hồ, laps, tol, cx, cy }. */
-export function circleMetrics(samples, events, cfg) {
+export function circleMetrics(samples, events, cfg, measuredSweep) {
   const wins = events.filter((e) => e.kind === 'track' && e.t1 > e.t0), b = base(samples, wins), { R, dir, tol, cx = 0, cy = 0 } = cfg;
-  let sweep = 0, n = 0, inside = 0, rs = [], err = [];
+  // Chuỗi tọa độ có thể thiếu khung cuối do giới hạn tần số lấy mẫu.
+  // Chỉ dựng lại góc từ tọa độ nếu không có góc tích lũy lúc đo.
+  const replay = !Number.isFinite(measuredSweep);
+  let sweep = replay ? 0 : measuredSweep * dir, n = 0, inside = 0, rs = [], err = [];
   for (const w of wins) {
-    const sw = new Sweep(cx, cy, 0.5 * R);
+    const sw = replay ? new Sweep(cx, cy, 0.5 * R) : null;
     for (const s of within(samples, [w])) {
-      sw.add(s[1], s[2]);
+      sw?.add(s[1], s[2]);
       const r = Math.hypot(s[1] - cx, s[2] - cy); rs.push(r); err.push(Math.abs(r - R)); n++; if (Math.abs(r - R) <= tol) inside++;
     }
-    sweep += sw.total * dir;
+    if (sw) sweep += sw.total * dir;
   }
   return {
     targetRadius: r3(R), meanRadius: r3(mean(rs)), circumference: r3(circumference(R)), path: r3(b.path), avgSpeed: r3(b.avgSpeed), peakSpeed: r3(b.peakSpeed),
     sweep: r3(sweep, 1), angularSpeed: b.time > 0 ? r3(sweep / b.time, 1) : null, radialError: r3(mean(err)), maxRadialError: err.length ? r3(maxOf(err)) : null,
-    laps: Math.max(0, Math.floor(sweep / 360 + 1e-9)), lapsTarget: cfg.laps, time: r3(b.time, 2), adherence: n ? r3(100 * inside / n, 1) : null,
+    laps: Math.max(0, Math.floor(sweep / 360 + (replay ? 1e-9 : 0))), lapsTarget: cfg.laps, time: r3(b.time, 2), adherence: n ? r3(100 * inside / n, 1) : null,
   };
 }
 

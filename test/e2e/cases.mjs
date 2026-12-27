@@ -112,6 +112,41 @@ export const CASES = [
 ['TC38', 'Tải lại trang khi bài tập chưa hoàn thành', async (x) => { const p = await x.patient(); await play(p, 'circle'); await doCircle(p, { part: .6, n: 7 }); await p.reload(); await title(p, 'Chọn bài tập'); eq([await st(p), (await saved(p)).map((a) => a.complete)], ['IDLE', [0]], 'sau khi tải lại'); await play(p, 'rom'); eq(await st(p), 'RUNNING', 'làm bài được ngay, không phải hiệu chỉnh lại'); await leave(p, 'Trang chủ'); await healthy(p); }],
 
 // ── NHÓM E – DỮ LIỆU VÀ KẾT QUẢ
+['VT01', 'Đếm đúng vòng khi chuỗi lưu thiếu mẫu cuối, tạm dừng và làm lại', async x => {
+  const p = await x.patient();
+  const results = await p.evaluate(async () => {
+    const { DEFS2: { circle } } = await import('/js/activities2d.js');
+    const ctx = { kin:{path:0}, say() {}, finish() { this.done = true; } };
+    function run(dir, laps, pause, partial) {
+      Object.assign(ctx, { cfg:{R:4,dir,laps}, events:[], done:false });
+      const task = circle.create(ctx), samples = [];
+      let t = 0, seg = 0;
+      function feed(deg, dt, keep = true) {
+        const a = (90 + dir * deg) * Math.PI / 180;
+        const pos = {x:4*Math.cos(a), y:4*Math.sin(a)};
+        t += dt;
+        if (keep) samples.push([t,pos.x,pos.y,seg]);
+        task.frame(t,dt,pos);
+      }
+      task.resume(); feed(0,.1); feed(0,.35);
+      for (let i = 1; i < 36 * laps; i++) {
+        feed(i * 10, .02);
+        if (pause && i === 18) {
+          task.halt(); seg++; task.resume();
+          feed(180,.1); feed(180,.35);
+        }
+      }
+      // Khung hoàn thành đến trước thời điểm ghi mẫu kế tiếp.
+      if (!partial) feed(360 * laps + 1, .005, false);
+      task.halt();
+      const m = circle.metrics(samples,ctx.events,ctx);
+      return [ctx.done,m.laps,m.sweep];
+    }
+    return [run(-1,1,false,false),run(1,2,true,false),run(1,1,false,true)];
+  });
+  eq(results,[[true,1,361],[true,2,721],[false,0,350]],'góc thật và vòng đã lưu');
+  await healthy(p);
+}],
 ['TC39', 'Kết quả bài hoàn thành được lưu chính xác', async (x) => { const p = await x.patient(); await play(p, 'circle'); await doCircle(p, { n: 6 }); eq(await result(p), 'COMPLETED', 'đường tròn'); await press(p, 'x'); let a = (await saved(p))[0]; eq([a.complete, a.unit, a.metrics.laps, a.metrics.adherence], [1, 'cm', 1, 100], 'đường tròn'); near(a.metrics.meanRadius, 4, .06, 'bán kính'); near(a.metrics.path, 25.1, .8, 'quãng đường'); near(a.metrics.sweep, 361, 6, 'góc quét'); near(a.metrics.avgSpeed, a.metrics.path / a.metrics.time, .05, 'V = S / t');
   await play(p, 'rom'); for (let i = 0; i < 3; i++) for (const q of [-7, 0, 8, 0]) { await move(p, [[q, 0]], 14); await move(p, [[q, 0]], 5); } await result(p); a = (await saved(p))[1]; near(a.metrics.left, 7, .1, 'trái'); near(a.metrics.right, 8, .1, 'phải'); near(a.metrics.rom, 15, .2, 'ROM'); await press(p, 'x'); eq((await mem(p)).ses.done, { circle: 1, rom: 1 }, 'bài đã làm'); await healthy(p); }],
 ['TC40', 'Bài bị hủy không bị ghi nhận là hoàn thành', async (x) => { const p = await x.patient(); await play(p, 'circle'); await doCircle(p, { part: .6, n: 7 }); await leave(p, 'Kiểm tra'); const row = await p.evaluate(() => document.querySelector('[data-t2=circle]').closest('.todo').textContent); ok(row.includes('Chưa hoàn thành') && !row.includes('Đã làm'), 'nhãn trên trang chọn bài'); eq([(await saved(p)).map((a) => a.complete), (await mem(p)).ses.done], [[0], {}], 'dữ liệu');
