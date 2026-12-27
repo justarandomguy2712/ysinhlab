@@ -31,12 +31,13 @@ const STATE = [['', 'Chưa đủ dữ liệu nhận diện'], ['ok', 'Tư thế 
 export function runActivity(def, onExit) {
   const ses = S.session, two = def.dims === 2, cal2 = two ? ses?.cal2?.[def.group] : null;
   if (!ses || (two && !cal2)) return toast('Cần hiệu chỉnh trước khi bắt đầu bài này.');
-  const cal = ses.cal, k = cal.k || 1, st = new Stage(def.title, { wide: !!def.wide }), play = def.type === 'game' || def.type.endsWith('Game');
+  if (!motion.ready || ses.cal.unit !== 'cm' || (two && cal2.unit !== 'cm')) return toast('Hãy hiệu chuẩn thước và phạm vi trước khi tập.');
+  const cal = ses.cal, k = cal.k, st = new Stage(def.title, { wide: !!def.wide }), play = def.type === 'game' || def.type.endsWith('Game');
   const canvas = document.createElement('canvas'); st.main.append(canvas); const g = canvas.getContext('2d');
   let state = 'idle', t = 0, seg = -1, samples = [], buf = [], mark = 0, game, saved = false, saving = null, full = false, last = null, lastEv = 0, tickAt = 0;
   const to = (s) => { state = s; if (LIFE[s]) st.set(LIFE[s]); };
   const L = cal.left, R = cal.right, span = Math.max(L, R) * 1.15, unit = two ? cal2.unit : cal.unit, d = unit === 'cm' ? 1 : 0;
-  const KX = two ? cal2.kx || 1 : k, KY = two ? cal2.ky || 1 : k;
+  const KX = two ? cal2.kx : k, KY = two ? cal2.ky : k;
   const kin = { path: 0, speed: 0 };
   const cfg = two ? { R: cal2.radius, dir: cal2.dir, laps: cal2.laps, width: cal2.width, height: cal2.height, peaks: cal2.peaks, ...def.cfg } : null;
   const ctx = { L, R, range: L + R, span, unit, ext: cal2?.ext, cfg, config: null, plan: S.patient.plan, level: def.level, events: [], kin, pauses: 0, say: (a, b) => st.say(a, b), finish: () => finish(true) };
@@ -112,13 +113,10 @@ export function runActivity(def, onExit) {
       const sc = scale2();
       if (sc.unit !== cal2.unit || (sc.cm && (sc.kx !== cal2.kx || sc.ky !== cal2.ky))) throw new Error('Điều kiện đo đã thay đổi so với lúc hiệu chỉnh. Hãy hiệu chỉnh lại trước khi tập.');
       motion.setDeadZone(cal2.deadZoneCounts); motion.setScale2(KX, KY); await motion.connect();
-      if(unit==='cm' && !scale2().cm){
-        motion.disconnect(); throw Error('Không còn tín hiệu chuột thô hợp lệ. Kiểm tra thiết bị và hiệu chỉnh lại.');
-      }
+      motion.requireScale(KX, KY);
     } else {
       motion.setDeadZone(cal.deadZoneCounts); await motion.connect();
-      const now = motion.scaleStatus().k;
-      if ((now || null) !== (cal.k || null)) { motion.disconnect(); throw new Error('Điều kiện đo đã thay đổi (thước đo, mức thu phóng hoặc chế độ đọc chuột). Hãy hiệu chỉnh lại trước khi tập.'); }
+      motion.requireScale(k);
     }
     if(state==='idle') arm.begin();
     st.unpanel(); gate();
@@ -171,7 +169,8 @@ export function runActivity(def, onExit) {
     })) : null;
     if(angles && arm.consent) ctx.config.reference=arm.reference;
     const body = { type: def.type, duration: Math.round(t * 10) / 10, complete, pauses: ctx.pauses, level: ctx.level ?? null, score, unit, metrics: m, samples, posture: ps && P.save ? { summary: ps, series: log.series } : null,
-      ...(two && { format: 'xy', dims: 2, config: ctx.config, scale: { kx: cal2.kx, ky: cal2.ky } }),
+      scale: two ? { kx: KX, ky: KY } : { kx: k },
+      ...(two && { format: 'xy', dims: 2, config: ctx.config }),
       ...(play && {started,ended,config:ctx.config,series,rounds:data?.rows ?? fruitRows}) };
     saving = db.addActivity(ses.id, body).then(() => {
       saved = true; if (complete) ses.done[def.type] = (ses.done[def.type] || 0) + 1; // chỉ bài làm trọn mới được tính là đã làm
@@ -188,7 +187,6 @@ export function runActivity(def, onExit) {
       if (def.wide) st.el.classList.add('review'); // quỹ đạo vừa làm vẫn hiện to bên cạnh bảng kết quả
       st.panel(html`<h2>${complete ? 'Hoàn thành!' : 'Bài chưa hoàn thành'}</h2>${!complete && html`<p>Phần đã làm được ghi là chưa hoàn thành và không tính là đã làm xong bài.</p>`}${metricTiles(def.type, play?{...m,...angles}:m, unit, score, play?SHOW[def.type].filter(k=>k in m || (angles && k in angles)):BRIEF[def.type])}${BRIEF[def.type] && html`<p class="muted small">Các thông số chi tiết có trong báo cáo buổi tập.</p>`}
       ${ps && html`<h3>Tư thế trong bài</h3>${postureTiles(ps)}`}
-      ${unit !== 'cm' && html`<div class="note warn">Chưa có hiệu chuẩn thước đo hợp lệ${two ? ' cho cả hai trục' : ''} nên khoảng cách và tốc độ tính bằng count, không phải cm.</div>`}
       ${ses.source === 'simulated' && html`<div class="note warn">Đây là dữ liệu mô phỏng, không phải kết quả đo trên bệnh nhân.</div>`}
       ${err ? html`<div class="note bad" role="alert">Chưa lưu được: ${err}</div>` : html`<div class="note good">Đã lưu vào buổi tập ${ses.code}.</div>`}
       <div class="row">${err ? html`<button class="btn p" data-b="retry">Lưu lại</button>` : html`${def.next && complete && html`<button class="btn p" data-b="next">${def.next.label}</button>`}<button class="btn ${!(def.next && complete) && 'p'}" data-b="again">${play ? 'Chơi lại' : 'Làm lại bài này'}</button><button class="btn" data-b="re">Hiệu chỉnh lại</button>`}<button class="btn plain" data-b="x">Quay về</button></div>`, {

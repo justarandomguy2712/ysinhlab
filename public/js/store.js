@@ -7,6 +7,7 @@
 //   armotion.samples.<id>p chuỗi tư thế của bài đó (2 mẫu/giây), chỉ khi người dùng đồng ý lưu chỉ số tư thế
 // Lưu ý: ai dùng được trình duyệt này đều có thể đọc dữ liệu. Đăng nhập chỉ để tách giao diện hai vai trò.
 
+import { METRIC, unitOf } from './metrics.js';
 import { DEFAULT_POSTURE, postureOf } from './posture-math.js';
 
 const KEY = 'armotion.db', SAMPLES = 'armotion.samples.', USER = 'armotion.user';
@@ -103,12 +104,29 @@ const dropSamples=s=>s.activities.forEach(a=>removeSeries(a.id));
 
 const csv = (rows) => '﻿' + rows.map((r) => r.map((v) => /[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v).join(',')).join('\r\n');
 const SRC = { device: 'do_that', simulated: 'mo_phong' };
-const metricCsv = (p, ss) => csv([['ma_benh_nhan', 'ma_buoi', 'ngay_gio', 'nguon_du_lieu', 'ben_tay', 'bai', 'hoan_tat', 'muc_do', 'thoi_luong_s', 'chi_so', 'gia_tri', 'don_vi_do_dai','dang_bai','bat_dau','ket_thuc','luot','ma_bai'],
-  ...ss.flatMap((s) => s.activities.flatMap((x) => [...Object.entries(x.metrics).filter(([, v]) => v === null || typeof v === 'number'), ...(x.score != null ? [['score', x.score]] : [])]
+const extraUnits = { width:'cm', height:'cm', spacing:'cm', tolerance:'cm', clothRadius:'cm', slow:'cm/s', fast:'cm/s', duration:'s', seconds:'s', trackTime:'s', arc:'°', goal:'°' };
+function csvUnit(key) {
+  const k = key.replace(/^(luot_|cau_hinh_)/, '');
+  return METRIC[k] ? unitOf(k, 'cm') : extraUnits[k] || '';
+}
+
+// Chỉ lọc bản dùng cho báo cáo. Không gán hệ số hiện tại cho dữ liệu thô của buổi cũ.
+export function reportSession(s) {
+  const activities = s.activities.map(a => {
+    if (a.unit === 'cm' || a.format === 'angle') return a;
+    const keep = obj => Object.fromEntries(Object.entries(obj || {}).filter(([k]) => !['cm','cm/s'].includes(csvUnit(k))));
+    return { ...a, unscaled:true, unit:'', metrics:keep(a.metrics), config:keep(a.config),
+      rounds:a.rounds?.map(keep), samples:a.samples?.map(v => a.format === 'xy' ? [v[0],'','',v[3]] : [v[0],'',v[2],'']),
+      series:a.series?.map(([t,,, ...rest]) => [t,'','',...rest]) };
+  });
+  return { ...s, activities, calibrations:s.calibrations.filter(c => c.data.unit === 'cm') };
+}
+const metricCsv = (p, ss) => csv([['ma_benh_nhan', 'ma_buoi', 'ngay_gio', 'nguon_du_lieu', 'ben_tay', 'bai', 'hoan_tat', 'muc_do', 'thoi_luong_s', 'chi_so', 'gia_tri', 'don_vi_do_dai','dang_bai','bat_dau','ket_thuc','luot','ma_bai','don_vi_chi_so'],
+  ...ss.map(reportSession).flatMap((s) => s.activities.flatMap((x) => [...Object.entries(x.metrics).filter(([, v]) => v === null || typeof v === 'number'), ...(x.score != null ? [['score', x.score]] : [])]
     .concat(Object.entries(x.config || {}).filter(([, v]) => typeof v === 'number').map(([k, v]) => ['cau_hinh_' + k, v]))
     .concat(Object.entries(x.posture?.summary || {}).map(([k, v]) => ['tu_the_' + k, v]))
     .concat((x.rounds||[]).flatMap(r=>Object.entries(r).filter(([,v])=>typeof v==='number'||typeof v==='boolean').map(([k,v])=>['luot_'+k,+v,r.index])))
-    .map(([k, v, index]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', k.startsWith('tu_the_') ? '' : x.unit ?? '', x.config?.variant??'',x.started??'',x.ended??'',index??'',x.id])))]);
+    .map(([k, v, index]) => [p.code, s.code, s.started, SRC[s.source], s.arm === 'L' ? 'trai' : 'phai', x.type, x.complete, x.level ?? '', x.duration, k, v ?? '', k.startsWith('tu_the_') ? '' : x.unit ?? '', x.config?.variant??'',x.started??'',x.ended??'',index??'',x.id,csvUnit(k)])))]);
 
 export const db = {
   /** Lần đầu mở trên trình duyệt này: tạo tài khoản và dữ liệu trình diễn. */
@@ -144,10 +162,11 @@ export const db = {
     if (!(x.countsPerCm > 1 && x.countsPerCm < 1e5) || !(x.cv >= 0 && x.cv <= 5) || x.raw !== true) fail('Kết quả hiệu chuẩn không đạt, không thể lưu.');
     const d = read(), prev = d.devices.at(-1), name = text(x.name, 80, 'tên thiết bị'), at = now();
     if (x.axis === 'y') {
+      if (x.baseId != null && x.baseId !== prev?.id) fail('Thước đã thay đổi. Mở lại trang Thiết bị và đo lại trục Y.');
       if (!prev?.countsPerCm) fail('Cần hiệu chuẩn trục X trước khi hiệu chuẩn trục Y.');
       if (Math.abs(prev.dpr - x.dpr) > 0.01) fail('Mức thu phóng trình duyệt khác lúc hiệu chuẩn trục X. Hãy hiệu chuẩn lại trục X trước.');
       d.devices.push({ ...prev, name, id: ++d.seq, ky: x.countsPerCm, cvY: x.cv, distanceY: x.distance, trialsY: x.trials, atY: at, verify: (prev.verify || []).filter((v) => v.axis === 'x') });
-    } else d.devices.push({ name, countsPerCm: x.countsPerCm, cv: x.cv, raw: true, dpr: x.dpr, distance: x.distance, trials: x.trials, id: ++d.seq, at });
+    } else d.devices.push({ name, sensorAxis:x.sensorAxis, countsPerCm: x.countsPerCm, cv: x.cv, raw: true, dpr: x.dpr, distance: x.distance, trials: x.trials, id: ++d.seq, at });
     write(d);
   },
   /** Kết quả kiểm tra độ chính xác bằng một khoảng cách khác đã biết trên thước. Giữ 10 lần gần nhất. */
@@ -209,11 +228,11 @@ export const db = {
   async motionCsv(id) {
     const { patient: p, session: s } = await db.session(id);
     const row = (a, v) => a.format === 'xy' ? [v[0], v[1], '', a.unit, v[3], v[2], ''] : a.format === 'angle' ? [v[0], '', '', 'do', '', '', v[1] ?? ''] : [v[0], v[1], v[3] ?? '', a.unit, v[2], '', ''];
-    const header=['ma_benh_nhan','ma_buoi','nguon_du_lieu','bai','thoi_gian_s','vi_tri','vi_tri_tho','don_vi','doan_ghi','vi_tri_y','goc_khuyu_do','quang_duong','toc_do','goc_bap_tay_do','toc_do_goc_do_s','vai_co_tay_tuong_doi','ma_bai','loai_mau'];
-    return [`${p.code}_${s.code}_chuyen-dong.csv`,csv([header,...s.activities.flatMap(a=>{
+    const header=['ma_benh_nhan','ma_buoi','nguon_du_lieu','bai','thoi_gian_s','vi_tri','vi_tri_tho','don_vi','doan_ghi','vi_tri_y','goc_khuyu_do','quang_duong','toc_do','goc_bap_tay_do','toc_do_goc_do_s','vai_co_tay_tuong_doi','ma_bai','loai_mau','don_vi_quang_duong','don_vi_toc_do'];
+    return [`${p.code}_${s.code}_chuyen-dong.csv`,csv([header,...reportSession(s).activities.flatMap(a=>{
       const prefix=[p.code,s.code,SRC[s.source],a.type];
-      const pos=a.samples.map(v=>[...prefix,...row(a,v),'','','','','',a.id,'vi_tri']);
-      const live=a.series.map(([t,path,speed,upper,elbow,rate,reach,seg])=>[...prefix,t,'','',a.unit,seg,'',elbow??'',path,speed,upper??'',rate??'',reach??'',a.id,'trong_game']);
+      const pos=a.samples.map(v=>[...prefix,...row(a,v),'','','','','',a.id,'vi_tri','','']);
+      const live=a.series.map(([t,path,speed,upper,elbow,rate,reach,seg])=>[...prefix,t,'','',a.unit,seg,'',elbow??'',path,speed,upper??'',rate??'',reach??'',a.id,'trong_game',a.unit || '',a.unit === 'cm' ? 'cm/s' : '']);
       return pos.concat(live).sort((a,b)=>a[4]-b[4]);
     })])];
   },

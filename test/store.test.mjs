@@ -40,7 +40,7 @@ test('toàn bộ luồng: tài khoản, phân quyền, buổi tập, CSV, sao l�
   await db.consent(); assert.ok((await db.startSession(start)).code);
 
   await as('bacsi'); assert.equal((await db.overview()).totals.real, 2);
-  const [name, body] = await db.motionCsv(s.id); assert.match(name, /^BN0002_BT.*chuyen-dong\.csv$/); assert.match(body, /vi_tri,vi_tri_tho,don_vi/); assert.match(body, /do_that,game,0\.1,2,,count/);
+  const [name, body] = await db.motionCsv(s.id); assert.match(name, /^BN0002_BT.*chuyen-dong\.csv$/); assert.match(body, /vi_tri,vi_tri_tho,don_vi/); assert.match(body, /do_that,game,0\.1,,,,0/); assert.doesNotMatch(body, /count/);
   await db.addNote(idA, { text: 'riêng' }); await db.addNote(idA, { text: 'chia sẻ', shared: '1', session_id: s.id });
   await assert.rejects(db.updatePlan(idA, { level: 3, maxLevel: 2, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60 }), /vượt quá/);
   const { id } = await db.addPatient({ name: 'Thử', username: 'thu.1', password: '12345678', arm: 'R' }); await assert.rejects(db.addPatient({ name: 'Thử', username: 'THU.1', password: '12345678' }), /đã được sử dụng/);
@@ -78,7 +78,7 @@ test('tư thế: chỉ lưu chỉ số khi người dùng đồng ý, lưu vị 
   await db.endSession(s1.id);
   await as('bacsi');
   const [, csv] = await db.sessionCsv(s1.id); assert.match(csv, /tu_the_okRatio,80/);
-  const [, mcsv] = await db.motionCsv(s1.id); assert.match(mcsv, /game,0\.1,2,2\.6,count/);
+  const [, mcsv] = await db.motionCsv(s1.id); assert.match(mcsv, /game,0\.1,,,,0/); assert.doesNotMatch(mcsv, /count/);
   // Ngưỡng tư thế do bác sĩ chỉnh, có kiểm tra giới hạn
   const base = { level: 1, maxLevel: 2, romReps: 3, speedTrials: 6, controlTargets: 10, gameSeconds: 60, p_shoulderDeg: 6, p_headDeg: 4, p_offset: 12, p_hold: 3, p_monitor: '1', p_warnAfter: 3, p_pauseAfter: 0 };
   await db.updatePlan(p.user.id, base); assert.equal((await db.patient(p.user.id)).patient.plan.posture.offset, 12);

@@ -45,12 +45,15 @@ Nếu bạn đi ngang 3 cm **rồi mới** đi dọc 4 cm, quãng đường là 
 
 1. Vào **Thiết bị**, chọn **Kiểm tra thiết bị** và làm theo hướng dẫn với tay cầm thật.
 2. Trong **Thước đo cm**, nhập khoảng cách thật giữa hai vạch. Dùng cùng một điểm trên tay cầm để căn với từng vạch.
-3. Đo 6 lượt theo trục X rồi bấm **Lưu hiệu chuẩn**. Với tay cầm hai chiều, làm tiếp 6 lượt theo trục Y và lưu lại.
-4. Chọn **Đo thử và kiểm tra độ chính xác**. Thử một khoảng cách khác, chẳng hạn 15 cm. Nếu web báo 14,7 cm thì kết quả lệch 0,3 cm, tương đương 2%.
+3. Chọn **Hiệu chuẩn trục X** rồi bấm **Bắt đầu**. Đặt tay cầm đúng vạch A và nhấn **Space** một lần để lấy mốc.
+4. Di chuyển đến đúng vạch B, dừng lại rồi nhấn **Space**. ARMOTION tự đếm và chốt lượt thứ nhất. Bạn chỉ xác nhận vị trí, không nhập số count.
+5. Đi từ B về A và nhấn **Space** tại A. Tiếp tục như vậy cho đủ 6 lượt. Nếu không tạm dừng, bạn nhấn tổng cộng 7 lần theo thứ tự **A → B → A → B → A → B → A**. Nếu tạm dừng giữa lượt, hãy đặt lại tay cầm ở vạch xuất phát của lượt đó và nhấn **Space** theo hướng dẫn.
+6. Khi 6 lượt đạt yêu cầu, web **tự lưu**. Với tay cầm hai chiều, chọn **Hiệu chuẩn trục Y** và lặp lại với A gần người, B xa người.
+7. Chọn **Đo thử và kiểm tra độ chính xác**. Thử một khoảng cách khác, chẳng hạn 15 cm. Nếu web báo 14,7 cm thì kết quả lệch 0,3 cm, tương đương 2%.
 
 ARMOTION cho lưu khi độ biến thiên giữa các lượt đo, gọi là CV, không quá 5%. Sáu lượt có thể rất đều nhưng vẫn cùng lệch nếu bạn nhập sai khoảng cách giữa hai vạch. Bước đo thử giúp phát hiện điều này.
 
-Hệ số đã lưu dùng chung cho các bệnh nhân trên cùng trang web và hồ sơ trình duyệt. Khi thay chuột hoặc đổi độ nhạy DPI, hãy đo lại. Nếu hiệu chuẩn lại X, bạn cần đo lại cả Y cho bài hai chiều. Khi thiếu hệ số hợp lệ, ARMOTION hiển thị count.
+Hệ số đã lưu dùng chung cho các bệnh nhân trên cùng trang web và hồ sơ trình duyệt. Khi thay chuột hoặc đổi độ nhạy DPI, hãy đo lại. Nếu hiệu chuẩn lại X, bạn cần đo lại cả Y cho bài hai chiều. Khi thiếu hệ số hợp lệ, ARMOTION yêu cầu đo bằng thước trước khi tập. Khoảng cách và tốc độ của bệnh nhân hiển thị bằng cm và cm/s.
 
 ## 5. Nếu đã biết DPI của chuột thì sao?
 

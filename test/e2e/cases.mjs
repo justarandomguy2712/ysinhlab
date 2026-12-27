@@ -148,7 +148,7 @@ export const CASES = [
 ['BS07', 'Bộ nhớ đầy khi lưu: báo lỗi, lưu lại được, không mất kết quả', async (x) => { const p = await x.patient(); await play(p, 'circle'); await p.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('armotion.samples')) throw new Error('đầy'); return __set.call(this, k, v); }; }); await doCircle(p); await p.waitForSelector('.panel .note.bad'); await nav(p, 'Trang chủ'); await choose(p, 'stay'); await p.evaluate(() => { Storage.prototype.setItem = __set; }); await press(p, 'retry'); await p.waitForSelector('.panel .note.good'); eq((await saved(p)).map((a) => a.complete), [1], 'bản ghi'); await press(p, 'x'); await healthy(p); }],
 ['BS08', 'Hiệu chỉnh đường tròn, ziczac trọn vẹn, có tạm dừng giữa chừng', async (x) => { const p = await x.patient(); await cal2(p, 'circle'); await centre(p, 'TRÁI'); await fourWays(p); await say(p, 'THEO CHIỀU'); await move(p, [[0, 4.2], ...ring(4.2, 1, -1)], 4); await say(p, 'NGƯỢC'); await click(p); await until(p, 'PAUSED'); await press(p, 'go'); await until(p, 'CALIBRATING'); await p.keyboard.press('Space'); await say(p, 'NGƯỢC'); await move(p, [[0, 4.2], ...ring(4.2, 1, 1)], 4); await press(p, 'ok'); await until(p, 'IDLE');
   await cal2(p, 'zigzag'); await centre(p, 'TRÁI'); await fourWays(p); await say(p, 'Bắt đầu'); await move(p, zig(3, 9.6, 7.2), 12); await press(p, 'ok'); await until(p, 'IDLE'); const c = (await mem(p)).ses.cal2; near(c.circle.ext.L, 8, .2, 'trái'); near(c.circle.ext.U, 6, .2, 'lên'); ok(c.circle.test.cw.done && c.circle.test.ccw.done && c.circle.radius <= 6, 'đường tròn'); ok(c.zigzag.test.zz.done && c.zigzag.width <= 16.2 && c.zigzag.height <= 12.2, 'ziczac'); await play(p, 'wipeGame'); await leave(p, 'Trang chủ'); await healthy(p); }, 40],
-['BS09', 'Hiệu chuẩn thước sáu lượt, tạm dừng giữa chừng vẫn đúng hệ số', async (x) => { const p = await x.patient(); await go(p, '#/p/device', '#test'); await p.click('main form button[type=submit]'); await press(p, 'go'); await until(p, 'CALIBRATING'); await p.keyboard.press('Space'); for (let i = 0; i < 6; i++) { if (i === 3) { await click(p); await until(p, 'PAUSED'); await press(p, 'go'); await until(p, 'CALIBRATING'); await say(p, 'vạch B'); await p.keyboard.press('Space'); } await move(p, [[i % 2 ? -10.5 : 10.5, 0]], 6); await p.keyboard.press('Space'); } await press(p, 'save'); await until(p, 'IDLE'); const k = (await mem(p)).scale; near(k[0], 42, .01, 'Kx, 420 count trên 10 cm'); await healthy(p); }],
+['BS09', 'Hiệu chuẩn thước sáu lượt, tạm dừng giữa chừng vẫn đúng hệ số', async (x) => { const p = await x.patient(); await go(p, '#/p/device', '#test'); await p.click('main form button[type=submit]'); await press(p, 'go'); await until(p, 'CALIBRATING'); await p.keyboard.press('Space'); for (let i = 0; i < 6; i++) { if (i === 3) { await click(p); await until(p, 'PAUSED'); await press(p, 'go'); await until(p, 'CALIBRATING'); await say(p, 'vạch B'); await p.keyboard.press('Space'); } await move(p, [[i % 2 ? -10.5 : 10.5, 0]], 6); await p.keyboard.press('Space'); } await until(p, 'IDLE'); const k = (await mem(p)).scale; near(k[0], 42, .01, 'Kx, 420 count trên 10 cm'); await healthy(p); }],
 ['BS10', 'Đo góc khuỷu tay: chuyển tab giữa chừng, ghi tiếp, lưu', async (x) => { const p = await x.patient(); await go(p, '#/p/assess', '#elb'); await p.click('#elb'); await until(p, 'READY'); await press(p, 'go'); await p.click('dialog [data-a=save]'); await say(p, 'Duỗi'); await p.keyboard.press('Space'); await until(p, 'RUNNING'); await sleep(700); await away(p, true); await until(p, 'PAUSED'); await sleep(500); await away(p, false); await press(p, 'go'); await until(p, 'RUNNING'); await sleep(600); await p.keyboard.press('Space'); await until(p, 'COMPLETED'); await press(p, 'save'); await until(p, 'IDLE'); const a = (await saved(p))[0]; ok(a.type === 'elbow' && a.metrics.elbowMax > 0 && a.duration < 2.2, `thời gian nghỉ bị tính vào: ${a.duration}`); eq(await live(p), 0, 'camera'); await healthy(p); }],
 ['BS11', 'Bài một chiều và bài ziczac chuyên môn vẫn chạy trọn như trước', async (x) => { const p = await x.patient(); await play(p, 'zigzag'); await move(p, [zig(3)[0]], 10); await sleep(420); await move(p, zig(3).slice(1), 16); eq(await result(p), 'COMPLETED', 'ziczac'); let a = (await saved(p))[0]; eq([a.metrics.points, a.metrics.pointsTotal, a.metrics.adherence, a.score], [5, 5, 100, null], 'ziczac'); near(a.metrics.path, 27.1, 1.2, 'quãng đường'); await press(p, 'x'); await openTask(p, 'sweep'); await begin(p); await p.keyboard.press('Space'); await say(p, 'BẮT ĐẦU'); await move(p, [[5, 0]]); await p.keyboard.press('Space'); await say(p, 'Quay tay'); await move(p, Array.from({ length: 13 }, (_, i) => [5 * Math.cos(i * Math.PI / 24), 5 * Math.sin(i * Math.PI / 24)]), 3); await sleep(80); await p.keyboard.press('Space'); await result(p); a = (await saved(p))[1]; near(a.metrics.maxAngle, 90, 2, 'góc quét'); await press(p, 'x'); await healthy(p); }],
 ['BS12', 'Khóa chuột thật của Chrome, không giả lập', async (x) => { const p = await x.patient({ real: true }), lock = () => p.evaluate(() => !!document.pointerLockElement); // không chờ tới lúc đo, vì chuột thật của người dùng máy có thể đang di chuyển
@@ -226,25 +226,90 @@ export const CASES = [
   eq(await result(p),'COMPLETED','hết giờ');const [a]=await saved(p);eq(a.duration,sec,'thời gian');ok(a.metrics.path>0 && a.metrics.rounds>0,'dữ liệu');
   await press(p,'x');await healthy(p);
 }]),
+['CM03','Dùng chung thước giữa hai bệnh nhân, đổi mức thu phóng thì chặn tập',async x=>{
+  const p=await x.patient({open:false});
+  await p.evaluate(async()=>{
+    const {db}=await import('/js/store.js'),{DEMO_PASSWORD:password}=await import('/js/seed.js');
+    await db.saveDevice({axis:'y',name:'Thử',countsPerCm:60,cv:1,raw:true,dpr:1,distance:10,trials:Array(6).fill(600)});
+    await db.logout();await db.login({username:'benhnhan2',password});await db.consent();
+  });
+  await p.reload();await go(p,'#/p/device','#next:enabled');
+  eq((await mem(p)).scale,[40,60],'tài khoản khác dùng cùng thước');
+  await p.click('#meas');await press(p,'go');await until(p,'CALIBRATING');
+  await p.keyboard.press('Space');await move(p,[[3,6]],10);await p.keyboard.press('Space');
+  await until(p,'COMPLETED');
+  const numbers=await p.locator('.panel .tiles b').allInnerTexts();
+  eq(numbers.slice(0,3).map(v=>parseFloat(v.replace(',','.'))),[3,4,5],'đo xiên đúng hệ số từng trục');
+  await press(p,'x');await until(p,'IDLE');
+  await p.evaluate(()=>{Object.defineProperty(window,'devicePixelRatio',{value:1.25,configurable:true});location.hash='#/p/posture'});
+  await p.waitForSelector('#next:disabled');await healthy(p);
+}],
+['CM01','Thiếu X chặn vào bài, đo không đều không tự lưu',async x=>{
+  const p=await x.patient({open:false});
+  await p.evaluate(()=>{
+    const d=JSON.parse(localStorage['armotion.db']); d.devices=[];localStorage['armotion.db']=JSON.stringify(d);
+  });
+  await go(p,'#/p/device','#next');
+  ok(await p.isDisabled('#next'),'thiếu X');
+  await p.evaluate(()=>{location.hash='#/p/assess'});
+  await p.waitForFunction(()=>location.hash==='#/p/device' && document.querySelector('#test'));
+  await p.click('main form button[type=submit]');await press(p,'go');await until(p,'CALIBRATING');
+  await p.keyboard.press('Space');
+  for(const v of [10,-10,10,-10,10,-5]){await move(p,[[v,0]],6);await p.keyboard.press('Space')}
+  await p.waitForSelector('.stage h2:has-text("Chưa đạt")');
+  await press(p,'x');await until(p,'IDLE');eq((await mem(p)).scale,null,'không lưu');
+  await healthy(p);
+}],
+['CM02','Báo cáo in và CSV dùng cm và cm/s, không đổi số đo cũ theo thước mới',async x=>{
+  const p=await x.patient(), sid=K.SNAP().sid;
+  const values=await p.evaluate(async id=>{
+    const {db}=await import('/js/store.js');
+    const body={type:'game',level:1,complete:true,score:25,duration:2,unit:'cm',metrics:{path:10,avgSpeed:5},samples:[[0,0,0,0],[2,10,0,10]],series:[[2,10,5,null,null,null,null,0]]};
+    await db.addActivity(id,body);
+    await db.addActivity(id,{...body,unit:'count',metrics:{path:9999,avgSpeed:4999},samples:[[0,9999,0,9999]],series:[]});
+    const a=(await db.sessionCsv(id))[1], b=(await db.motionCsv(id))[1], c=(await db.patientCsv((await db.me()).user.id))[1];
+    return [a,b,c,(await db.session(id)).session.activities.at(-1).metrics.path];
+  },sid);
+  const [a,b,c,raw]=values;
+  eq(raw,9999,'giữ bản gốc');
+  for(const csv of [a,c])ok(/,avgSpeed,5,cm,.*?,cm\/s\r?$/m.test(csv) && /,path,10,cm,.*?,cm\r?$/m.test(csv),'đơn vị chỉ số');
+  ok(b.includes(',trong_game,cm,cm/s') && b.includes(',10,10,cm,'),'đơn vị chuỗi');
+  ok(!/\bcount\b|,9999,/.test(a+b+c),'loại số thô');
+  await go(p,'#/p/result/'+sid,'#pdf');await p.emulateMedia({media:'print'});
+  const t=await p.innerText('main');
+  ok(t.includes('cm/s') && t.includes('thiếu hiệu chuẩn') && !/count|9999/i.test(t),'báo cáo in');
+  ok((await p.pdf()).length>1000,'tạo PDF');
+  await p.emulateMedia({media:'screen'});await healthy(p);
+}],
 ['KT01','Đo thước trục Y, giữ nguyên hệ số X',async x=>{
   const p=await x.patient();await go(p,'#/p/device','#caly');await p.click('#caly');
   await press(p,'go');await until(p,'CALIBRATING');await p.keyboard.press('Space');
   for(let i=0;i<6;i++){await move(p,[[0,i%2?-15:15]],8);await p.keyboard.press('Space');}
-  await press(p,'save');await until(p,'IDLE');eq((await mem(p)).scale,[40,60],'hai hệ số');await healthy(p);
+  await until(p,'IDLE');eq((await mem(p)).scale,[40,60],'hai hệ số');await healthy(p);
 }],
-['KT02','Thiếu hệ số Y, chỉ lưu count',async x=>{
+['KT02','Chặn lối tắt khi thiếu Y, tự lưu và dùng lại sau tải trang',async x=>{
   const p=await x.patient();
   await p.evaluate(async()=>{
-    const {S}=await import('/js/state.js'),{motion}=await import('/js/motion.js');
-    motion.scale.ky=null;
-    Object.assign(S.session.cal2.circle,{unit:'count',kx:null,ky:null,radius:160,ext:{L:320,R:360,U:240,D:240}});
+    const {db}=await import('/js/store.js');
+    await db.saveDevice({axis:'x',name:'Thử',countsPerCm:40,cv:1,raw:true,dpr:1,distance:10,trials:Array(6).fill(400)});
   });
-  await openTask(p,'circleGame');
-  ok(await p.locator('.stage a[href="#/p/device"]').isVisible(),'chuyển tới thước');
-  await p.selectOption('#duration','custom');await p.fill('#seconds','2');await begin(p);
-  await move(p,[[3,4]],10);await result(p);
-  const [a]=await saved(p);eq(a.unit,'count','đơn vị');near(a.metrics.path,200,.1,'không đổi sang cm');
-  await press(p,'x');await healthy(p);
+  await go(p,'#/p/device','#caly');
+  ok(await p.isDisabled('#next') && await p.isDisabled('#meas'),'thiếu Y');
+  await p.evaluate(()=>{location.hash='#/p/game'});
+  await p.waitForFunction(()=>location.hash==='#/p/device' && document.querySelector('#caly'));
+  await p.click('#caly');
+  ok(!/count/i.test(await p.innerText('.stage')),'hướng dẫn chỉ hiện cm');
+  await press(p,'go');await until(p,'CALIBRATING');
+  await p.keyboard.press('Space');
+  for(let i=0;i<6;i++){
+    await move(p,[[0,i%2?-12:12]],6);
+    ok(!/count/i.test(await p.innerText('.stage')),'ẩn đơn vị thô');
+    await p.keyboard.press('Space');
+  }
+  await until(p,'IDLE');await p.reload();await p.waitForSelector('#next:enabled');
+  eq((await mem(p)).scale,[40,48],'dùng lại hai hệ số');
+  ok(!/count/i.test(await p.innerText('main')),'chỉ hiện cm');
+  await healthy(p);
 }],
 ['KT03','Đổi tay phải phải đo lại phạm vi',async x=>{
   const p=await x.patient();await openTask(p,'circleGame');await p.selectOption('#hand','R');await press(p,'go');

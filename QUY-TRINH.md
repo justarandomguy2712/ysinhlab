@@ -57,12 +57,12 @@ Chuột không biết tay đã đi bao nhiêu cm. Nó chỉ báo về những b�
 
 1. Dán hai vạch A và B trên mặt trượt, cách nhau đúng một khoảng đo bằng thước, ví dụ 10 cm.
 2. Nhập khoảng cách đó vào ô **Khoảng cách hai vạch**, bấm **Hiệu chuẩn trục X**.
-3. Đưa tay cầm qua lại giữa hai vạch 6 lượt, mỗi lần tới vạch thì nhấn **Space**.
-4. Nếu 6 lượt lệch nhau không quá 5% thì bấm **Lưu hiệu chuẩn**.
+3. Bấm **Bắt đầu**, đặt tay cầm tại A rồi nhấn **Space** để lấy mốc. Đến B, dừng và nhấn **Space** để chốt lượt đầu. Quay về A rồi nhấn **Space** để chốt lượt tiếp theo.
+4. Đi đủ 6 lượt theo thứ tự **A → B → A → B → A → B → A**. Nếu độ biến thiên không quá 5%, hệ thống tự lưu kết quả. Nếu chưa đạt, căn lại hai vạch rồi làm lại.
 
 **Trục Y, theo chiều dọc:** chỉ cần khi tay cầm đi được hai chiều. Dán một vạch gần người, một vạch xa người, rồi bấm **Hiệu chuẩn trục Y** và làm giống như trên. Phải làm trục X trước, vì làm lại trục X sẽ xóa kết quả trục Y cũ.
 
-Chưa đo bằng thước thì kết quả vẫn có, nhưng hiện bằng count thay vì cm. Bài đường tròn và ziczac chỉ hiện cm khi đã đo cả hai trục.
+Bước này bắt buộc khi dùng tay cầm thật lần đầu. Kết quả dùng chung cho mọi bệnh nhân trên cùng trang web và hồ sơ trình duyệt. Lần sau bạn chỉ cần hiệu chỉnh phạm vi riêng của người tập nếu thiết bị vẫn giữ nguyên. Khi thay chuột hoặc đổi DPI, hãy đo lại bằng thước.
 
 ### Bước C: Kiểm tra độ chính xác
 
@@ -136,7 +136,7 @@ Bấm **Chơi** để mở bảng chuẩn bị. Kiểm tra tay tập, mức đ�
 - Chọn 30 giây, 1, 2, 3, 5, 10 hoặc 15 phút. Chọn **Tùy chỉnh** để nhập số giây khác. Hết giờ, trò chơi tự hiện kết quả. Một lượt chưa xong vẫn được ghi riêng là lượt dở.
 - Chọn **Tự do đến khi kết thúc** nếu chưa muốn đặt thời gian. Khi muốn dừng, bấm **Tạm dừng** rồi **Kết thúc và lưu**. Nút lưu hiện khi đã có ít nhất một sự kiện trong bài, từ 1 giây chơi và hơn 10 mẫu.
 - Với vòng tròn và lau bàn, có thể chọn **Theo số lượt**. Nếu chơi theo giờ hoặc tự do, xong một lượt sẽ sang lượt mới. Điểm và quãng đường tiếp tục cộng. Mức độ giữ nguyên.
-- Muốn đo bằng cm, hãy hiệu chuẩn thước ở trang **Thiết bị** trước khi tập. Trò hai chiều cần cả trục ngang và dọc. Nếu thiếu, màn hình hiện count và có đường dẫn tới phần hiệu chuẩn.
+- Nếu chưa đủ hệ số, vào **Thiết bị** để hiệu chuẩn trục X và thêm trục Y với tay cầm hai chiều.
 
 **Đo góc trong trò chơi là tùy chọn.** Không cần mở bài đo góc riêng.
 
@@ -247,20 +247,11 @@ Chuyển sang thẻ khác, thu nhỏ cửa sổ hoặc thoát toàn màn hình t
 | Đơn vị | Khi nào dùng |
 |---|---|
 | **cm** và **cm/s** | Khi đã đo bằng thước ở phần 2. cm/s là số cm đi được trong một giây |
-| **count** | Khi chưa đo bằng thước. Vẫn so được giữa các buổi nếu dùng đúng tay cầm đó và không đổi DPI |
 | **độ, viết là °** | Các con số về góc |
 
 Kết quả có nhãn **Mô phỏng** là tập bằng bàn phím, chỉ để thử chứ không phải số đo thật.
 
-**Count là gì?** Dưới đáy chuột có mắt cảm biến nhìn xuống mặt trượt. Mỗi khi trượt qua một khoảng rất nhỏ, chuột báo về 1 count. Chuột càng nhạy thì 1 cm càng nhiều count:
-
-| Độ nhạy DPI | 1 cm bằng khoảng |
-|---|---|
-| 800 | 315 count |
-| 1600 | 630 count |
-| 3200 | 1.260 count |
-
-Vì vậy số count của hai con chuột khác nhau không so sánh với nhau được.
+Khoảng cách và tốc độ trên báo cáo, bản in PDF và tệp CSV dùng cm và cm/s. Những bài cũ thiếu hiệu chuẩn vẫn giữ điểm, thời gian và các kết quả không phụ thuộc thước. Các số đo không xác định được sẽ để trống. Dữ liệu gốc vẫn còn trong bản sao lưu.
 
 ### Bài Phạm vi vận động
 
@@ -465,7 +456,7 @@ Báo cáo mỗi buổi tập có:
 |---|---|
 | Không thấy kết quả cũ | Kiểm tra lại máy, trình duyệt và địa chỉ web. Nếu cần khôi phục, xem phần 8 để tránh mất dữ liệu hiện có |
 | Bài đường tròn, ziczac bị khóa | Tay cầm đang được ghi là chỉ đi một chiều. Vào **Thiết bị**, bấm **Kiểm tra thiết bị** và làm đủ bước đẩy lên, kéo xuống |
-| Kết quả hiện count chứ không phải cm | Chưa đo bằng thước. Với bài đường tròn và ziczac thì cần đo cả trục X và trục Y |
+| Không bấm được nút tiếp tục sau khi kiểm tra thiết bị | Xem trục nào còn thiếu ở mục **Thước đo cm**. Nếu đã đổi mức thu phóng, hãy đặt lại mức cũ hoặc hiệu chuẩn lại |
 | Báo tay cầm chưa đứng yên | Đặt tay nhẹ lên tay cầm, không đè mạnh, giữ yên rồi nhấn Space lại. Nếu vẫn báo, kiểm tra đế có rung và mắt chuột có sạch không |
 | Bài tập tự dừng giữa chừng | Bình thường khi lỡ bấm chuột hoặc bấm ra ngoài cửa sổ. Bấm **Tiếp tục** |
 | Con trỏ chuột biến mất, bấm gì cũng không được | Trang web đang giữ chuột để đo. Bấm chuột một cái hoặc nhấn **Esc** là con trỏ và thanh menu hiện lại |

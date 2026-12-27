@@ -90,9 +90,10 @@ Bước **Kiểm tra thiết bị** cho người dùng đẩy sang phải, sang 
 | Trục Y | Như trên, theo phương dọc. Phải làm trục X trước | **Ky** |
 | Kiểm tra độ chính xác | Đo một khoảng cách khác trên thước | Sai số tuyệt đối và sai số tương đối |
 
-- Chỉ lưu khi 6 lượt lệch nhau không quá 5%. Con số này là **độ lặp lại**, khác với **độ chính xác** so với thước.
+- Nhấn Space ở A để lấy mốc, rồi nhấn tại mỗi vạch đích trong 6 lượt đi và về. Hệ thống tự lưu từng trục khi hệ số biến thiên CV không quá 5%. Đây là độ lặp lại. Dùng mục Đo thử để kiểm tra độ chính xác.
 - Làm lại trục X sẽ xóa trục Y cũ, vì đổi chuột hoặc DPI làm cả hai trục thay đổi.
-- Chưa hiệu chuẩn thì kết quả tính bằng count. Bài hai chiều chỉ dùng cm khi có cả Kx và Ky. Hệ thống không bao giờ dùng hệ số cố định.
+- Tay cầm thật phải qua kiểm tra và hiệu chuẩn X trước khi tập. Thiết bị hai chiều cần thêm Y. Hệ số được dùng chung cho các tài khoản trong cùng hồ sơ trình duyệt và cùng địa chỉ web. Khi thay chuột hoặc đổi DPI, phải đo lại. Chế độ mô phỏng có nhãn riêng.
+- Xem [công thức quy đổi và cách xác nhận hai vạch](công%20thức.md).
 - Đổi mức phóng to của trình duyệt sau khi hiệu chuẩn thì hệ thống báo cần hiệu chuẩn lại.
 
 ### Mốc tâm trước mỗi bài
@@ -229,6 +230,10 @@ Dữ liệu nằm trong LocalStorage của trình duyệt, không có máy chủ
 Mỗi bài được lưu kèm: bên tay, loại bài, kết quả hiệu chỉnh, hệ số Kx và Ky, chuỗi tọa độ X và Y, các chỉ số, điểm số, trạng thái hoàn thành và điều kiện bài như bán kính, kích thước ziczac, mức độ. Khi so sánh hai buổi, bác sĩ chỉ thấy mức tăng giảm của bài đường tròn và ziczac nếu hai lần có cùng điều kiện.
 
 Kết quả trò chơi lưu thời điểm bắt đầu, kết thúc, thời lượng đã chọn, thời gian chơi và từng lượt. Chuỗi `armotion.samples.<id>g` lưu thời gian chơi, quãng đường tích lũy, tốc độ, góc bắp tay, góc khuỷu, tốc độ góc bắp tay, khoảng cách vai đến cổ tay tương đối và số đoạn ghi. Chỉ lưu số đo tay khi có đồng ý. Khi chơi lâu, hệ thống giảm mật độ mẫu để tiết kiệm bộ nhớ, vẫn cộng quãng đường theo sự kiện. Dung lượng trình duyệt vẫn có giới hạn.
+
+Khoảng cách và tốc độ được tính bằng cm và cm/s ngay khi đo. Báo cáo, PDF và CSV dùng số đã lưu của từng bài, không chia lại cho hệ số hiện tại. Với bài cũ thiếu hiệu chuẩn, `reportSession` loại số đo phụ thuộc thước khỏi bản báo cáo và tệp xuất. Bản gốc trong bộ nhớ trình duyệt và bản sao lưu vẫn nguyên vẹn.
+
+CSV chỉ số có cột `don_vi_chi_so`. CSV chuyển động ghi riêng `don_vi_quang_duong` và `don_vi_toc_do`. Vị trí thô là vị trí trước lọc rung và đã đổi sang cm khi có hiệu chuẩn.
 
 CSV chỉ số có thêm dạng bài, thời điểm chơi, số lượt và mã bài. CSV chuyển động phân biệt dòng `vi_tri` với `trong_game`. Ghép theo mã bài, đoạn ghi và thời gian tính từ lúc chơi. Ô trống là thiếu dữ liệu.
 

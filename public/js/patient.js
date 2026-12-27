@@ -18,7 +18,7 @@ const go = (h) => { location.hash = h; }, DEFS2 = { ...TWO, wipeGame: WIPE };
 const TESTS = ['rom', 'speed', 'control'];
 function flow() {
   const s = S.session, done = new Set();
-  if (motion.tested) done.add(1);
+  if (motion.ready) done.add(1);
   if (S.posture) done.add(2);
   if (s) { done.add(3); done.add(4); if (TESTS.every((t) => s.done[t])) done.add(5); if (s.done.game) done.add(6); }
   const links = { 1: '#/p/device' };
@@ -29,8 +29,9 @@ function flow() {
 }
 const steps = (n) => { const { done, links } = flow(); return stepper(n, done, links); };
 const postureTag = () => !S.posture ? '' : S.posture.method === 'camera' ? html`<span class="tag good">Tư thế: đạt (camera)</span>` : html`<span class="tag good">Tư thế: xác nhận thủ công</span>`;
-const sessionBar = () => { const s = S.session; return html`<div class="row small"><span class="tag blue">${s.code}</span><span class="tag">${armName(s.arm)}</span>${srcTag(s.source)}${postureTag()}<span class="muted">Phạm vi đã hiệu chỉnh: trái ${fmt(s.cal.left, s.cal.k ? 1 : 0)}, phải ${fmt(s.cal.right, s.cal.k ? 1 : 0)} ${s.cal.unit}</span></div>`; };
-const nextHash = () => !motion.tested ? '#/p/device' : !S.posture ? '#/p/posture' : !S.session ? '#/p/calib' : TESTS.some((t) => !S.session.done[t]) ? '#/p/assess' : !S.session.done.game ? '#/p/game' : '#/p/finish';
+const sessionBar = () => { const s = S.session; return html`<div class="row small"><span class="tag blue">${s.code}</span><span class="tag">${armName(s.arm)}</span>${srcTag(s.source)}${postureTag()}${s.cal.unit === 'cm' && html`<span class="muted">Phạm vi đã hiệu chỉnh: trái ${fmt(s.cal.left, s.cal.k ? 1 : 0)}, phải ${fmt(s.cal.right, s.cal.k ? 1 : 0)} cm</span>`}</div>`; };
+const validSession = () => S.session?.cal.unit === 'cm' && S.session.source === motion.source && S.session.cal.k === motion.scaleStatus().k;
+const nextHash = () => !motion.ready ? '#/p/device' : !S.posture ? '#/p/posture' : !validSession() ? '#/p/calib' : TESTS.some((t) => !S.session.done[t]) ? '#/p/assess' : !S.session.done.game ? '#/p/game' : '#/p/finish';
 
 export function consent(el) {
   mount(el, html`<div class="card stack" style="max-width:820px"><h1>Đồng ý thu thập dữ liệu</h1>
@@ -46,7 +47,7 @@ export async function home(el) {
   const rom = last?.activities.findLast((a) => a.type === 'rom' && a.complete), ctl = last?.activities.findLast((a) => a.type === 'control' && a.complete);
   mount(el, html`<div class="stack l"><div class="stack s"><h1>Xin chào, ${p.name}</h1><p class="muted">${sessions.length ? `Bạn đã có ${sessions.length} buổi tập.` : 'Đây là buổi tập đầu tiên của bạn.'}</p></div>
     <div class="card stack">${s && sessionBar()}<h2>${s ? 'Buổi tập đang mở' : 'Buổi tập hôm nay'}</h2><p>Ngồi thẳng lưng, đặt tay lên tay cầm và tập trong mức thoải mái.</p><div class="row"><a class="btn p xl" href="${nextHash()}">${s ? 'Tiếp tục buổi tập' : 'Bắt đầu đánh giá vận động'}</a>${s && html`<a class="btn plain" href="#/p/finish">Kết thúc buổi</a>`}</div></div>
-    <div class="grid2"><section class="card stack"><h2>Buổi gần nhất</h2>${last ? html`<div class="row small">${date(last.started)} <span class="tag">${armName(last.arm)}</span>${srcTag(last.source)}</div><div class="tiles">${rom && html`<div><b>${fmtMetric('rom', rom.metrics.rom, rom.unit)}<small> ${unitOf('rom', rom.unit)}</small></b><span>Phạm vi vận động</span></div>`}${ctl && html`<div><b>${fmt(ctl.metrics.accuracy, 0)}<small> %</small></b><span>Độ chính xác</span></div>`}</div><a href="#/p/result/${last.id}">Xem chi tiết</a>` : html`<p class="muted">Kết quả sẽ hiện ở đây sau buổi tập đầu tiên.</p>`}</section>
+    <div class="grid2"><section class="card stack"><h2>Buổi gần nhất</h2>${last ? html`<div class="row small">${date(last.started)} <span class="tag">${armName(last.arm)}</span>${srcTag(last.source)}</div><div class="tiles">${rom?.unit === 'cm' && html`<div><b>${fmtMetric('rom', rom.metrics.rom, rom.unit)}<small> ${unitOf('rom', rom.unit)}</small></b><span>Phạm vi vận động</span></div>`}${ctl && html`<div><b>${fmt(ctl.metrics.accuracy, 0)}<small> %</small></b><span>Độ chính xác</span></div>`}</div><a href="#/p/result/${last.id}">Xem chi tiết</a>` : html`<p class="muted">Kết quả sẽ hiện ở đây sau buổi tập đầu tiên.</p>`}</section>
     <section class="card stack"><h2>Lời nhắn của bác sĩ</h2>${notes.length ? notes.slice(0, 3).map((n) => html`<div><p>${n.text}</p><p class="muted small">${n.doctor}, ${date(n.at)}</p></div>`) : html`<p class="muted">Chưa có lời nhắn nào.</p>`}</section></div></div>`);
 }
 
@@ -61,10 +62,10 @@ export async function device(el) {
       ${!sim && html`<section class="card stack"><h2>Thước đo cm</h2><div class="row"><span class="tag ${sc.k ? 'good' : 'warn'}">${sc.k ? 'Trục X: đang dùng cm' : 'Trục X: chưa dùng được cm'}</span>${motion.two && html`<span class="tag ${s2.ky ? 'good' : 'warn'}">${s2.ky ? 'Trục Y: đang dùng cm' : 'Trục Y: chưa hiệu chuẩn'}</span>`}<span class="muted">${motion.two ? s2.reason : sc.reason}</span></div>
         ${motion.scale && html`<table class="small"><tr><th>Trục</th>${doc && html`<th class="n">Hệ số</th>`}<th class="n">Độ lặp lại CV</th><th class="n">Khoảng cách vạch</th><th>Ngày hiệu chuẩn</th></tr><tr><td>X ngang</td>${doc && html`<td class="n">${fmt(motion.scale.countsPerCm, 1)} count/cm</td>`}<td class="n">${fmt(motion.scale.cv, 1)} %</td><td class="n">${fmt(motion.scale.distance, 1)} cm</td><td>${date(motion.scale.at)}</td></tr>${motion.scale.ky && html`<tr><td>Y dọc</td>${doc && html`<td class="n">${fmt(motion.scale.ky, 1)} count/cm</td>`}<td class="n">${fmt(motion.scale.cvY, 1)} %</td><td class="n">${fmt(motion.scale.distanceY, 1)} cm</td><td>${date(motion.scale.atY)}</td></tr>`}</table>`}
         ${motion.scale?.verify?.length > 0 && html`<div class="stack s"><h3>Kiểm tra độ chính xác so với thước</h3><table class="small"><tr><th>Ngày</th><th>Hướng</th><th class="n">Thật</th><th class="n">Website ghi nhận</th><th class="n">Sai số tuyệt đối</th><th class="n">Sai số tương đối</th></tr>${motion.scale.verify.toReversed().slice(0, 4).map((v) => html`<tr><td>${date(v.at)}</td><td>${{ x: 'Ngang', y: 'Dọc', xy: 'Xiên' }[v.axis]}</td><td class="n">${fmt(v.actual, 1)} cm</td><td class="n">${fmt(v.measured, 2)} cm</td><td class="n">${fmt(v.abs, 2)} cm</td><td class="n">${fmt(v.rel, 1)} %</td></tr>`)}</table></div>`}
-        <p>Chỉ cần làm một lần cho mỗi thiết bị. Làm lại khi thay chuột, đổi DPI hoặc đổi cấu hình thiết bị. Hiệu chuẩn lại trục X sẽ xóa hiệu chuẩn trục Y cũ. ${!sc.k && 'Nếu bỏ qua, kết quả hiển thị bằng count.'}</p>
-        <form class="formgrid" style="align-items:end"><label class="f">Tên thiết bị<input name="name" required maxlength="80" value="${motion.scale?.name || 'Tay cầm ARMOTION 1'}"></label><label class="f">Khoảng cách hai vạch, cm<input name="d" type="number" min="5" max="60" step="0.1" required value="${motion.scale?.distance || 10}"></label><div class="row"><button class="btn" type="submit">Hiệu chuẩn trục X</button>${motion.two && html`<button class="btn" type="button" id="caly" ${!sc.k && 'disabled'}>Hiệu chuẩn trục Y</button>`}</div></form></section>`}
-      <section class="card stack"><h2>Đo thử khoảng cách</h2><p>Di chuyển tay cầm giữa hai vạch đã biết trên thước để xem website ghi nhận khoảng cách ngang, dọc, tổng quãng đường, tốc độ và thời gian. Nhập khoảng cách thật để tính sai số tuyệt đối và sai số tương đối.</p><div><button class="btn" id="meas" ${!motion.tested && 'disabled'}>Đo thử và kiểm tra độ chính xác</button></div></section>
-      ${!doc && html`<div class="row"><button class="btn p xl" id="next" ${!motion.tested && 'disabled'}>Tiếp tục: Kiểm tra tư thế</button>${!motion.tested && html`<span class="muted">Cần kiểm tra thiết bị trước.</span>`}</div>`}</div>`);
+        <p>Bắt buộc trước khi tập. Đo trục X${motion.two ? ' rồi đo trục Y' : ''}. Kết quả đạt yêu cầu sẽ tự lưu cho tất cả bệnh nhân trên trình duyệt này. Làm lại khi thay chuột, đổi DPI hoặc đổi cấu hình thiết bị. Hiệu chuẩn lại trục X sẽ xóa hiệu chuẩn trục Y cũ.</p>
+        <form class="formgrid" style="align-items:end"><label class="f">Tên thiết bị<input name="name" required maxlength="80" value="${motion.scale?.name || 'Tay cầm ARMOTION 1'}"></label><label class="f">Khoảng cách hai vạch, cm<input name="d" type="number" min="5" max="60" step="0.1" required value="${motion.scale?.distance || 10}"></label><div class="row"><button class="btn" type="submit">Hiệu chuẩn trục X</button>${motion.two && html`<button class="btn" type="button" id="caly" ${(!motion.tested || !sc.k) && 'disabled'}>Hiệu chuẩn trục Y</button>`}</div></form></section>`}
+      <section class="card stack"><h2>Đo thử khoảng cách</h2><p>Di chuyển tay cầm giữa hai vạch đã biết trên thước để xem website ghi nhận khoảng cách ngang, dọc, tổng quãng đường, tốc độ và thời gian. Nhập khoảng cách thật để tính sai số tuyệt đối và sai số tương đối.</p><div><button class="btn" id="meas" ${!motion.ready && 'disabled'}>Đo thử và kiểm tra độ chính xác</button></div></section>
+      ${!doc && html`<div class="row"><button class="btn p xl" id="next" ${!motion.ready && 'disabled'}>Tiếp tục: Kiểm tra tư thế</button>${!motion.tested && html`<span class="muted">Cần kiểm tra thiết bị trước.</span>`}${motion.tested && !motion.ready && html`<span class="note warn">Hãy hiệu chuẩn trục ${sc.k ? 'Y' : 'X'} bằng thước trước khi tiếp tục.</span>`}</div>`}</div>`);
     $$('[name=src]', el).forEach((r) => { r.onchange = () => { motion.setSource(r.value); draw(); $(`[value=${r.value}]`, el).focus(); }; });
     $('#test', el).onclick = () => testDevice(draw);
     if ($('#next', el)) $('#next', el).onclick = () => go(S.posture ? '#/p/calib' : '#/p/posture');
@@ -76,8 +77,8 @@ export async function device(el) {
 }
 
 export function posture(el) {
-  if (!motion.tested) return redirect('#/p/device');
-  const p = S.posture, thr = thrOf(S.patient.plan), next = S.session ? '#/p/assess' : '#/p/calib';
+  if (!motion.ready) return redirect('#/p/device');
+  const p = S.posture, thr = thrOf(S.patient.plan), next = validSession() ? '#/p/assess' : '#/p/calib';
   postureCheck(el, {
     thr,
     head: html`${steps(2)}<div class="stack s"><h1>Kiểm tra và hiệu chỉnh tư thế</h1><p class="muted">Giúp bệnh nhân bắt đầu mỗi buổi tập trong cùng một tư thế phù hợp, hạn chế sai lệch kết quả do thay đổi tư thế. Webcam là chức năng hỗ trợ: nếu không có camera hoặc bệnh nhân không đồng ý, người hướng dẫn xác nhận thủ công.</p></div>
@@ -87,9 +88,11 @@ export function posture(el) {
 }
 
 export async function calib(el) {
-  if (!motion.tested) return redirect('#/p/device');
+  if (!motion.ready) return redirect('#/p/device');
   if (!S.posture) return redirect('#/p/posture');
-  await loadScale(); const s = S.session;
+  await loadScale();
+  if (!motion.ready) return redirect('#/p/device');
+  const s = validSession() ? S.session : null;
   mount(el, html`<div class="stack l">${steps(3)}<h1>Hiệu chỉnh tâm và phạm vi trái – phải</h1>
     <div class="card stack l"><div id="r"></div><p>Bước 3: đưa tay cầm về giữa thanh trượt, giữ yên để đo độ rung, rồi đặt con trỏ ảo về chính giữa (mốc 0). Bước 4: ghi giới hạn trái, phải thoải mái hôm nay và trở về giữa để kiểm tra sai lệch. Không thể bỏ qua bước này.</p>
       <form class="stack"><h3>Hôm nay tập tay nào?</h3><div class="pick">${['L', 'R'].map((a) => html`<label><input type="radio" name="arm" value="${a}" ${(S.nextArm || s?.arm || S.patient.arm) === a && 'checked'}>${armName(a)}</label>`)}</div><div><button class="btn p xl" type="submit">Bắt đầu hiệu chỉnh</button></div></form></div>
@@ -109,11 +112,12 @@ function usableRanges() {
 }
 
 export function assess(el) {
-  if (!S.session) return redirect('#/p/calib');
+  if (!motion.ready) return redirect('#/p/device');
+  if (!validSession()) return redirect('#/p/calib');
   const ses = S.session, list = ['rom', 'speed', 'control'], done = ses.done, next = list.find((t) => !done[t]), two = motion.tested && motion.two, c2 = usableRanges(), pl = S.patient.plan;
   const again = () => location.hash === '#/p/assess' && assess(el);
   const tag = (t) => done[t] ? html`<span class="tag good">Đã làm</span>` : ses.last?.[t]?.complete === false && html`<span class="tag warn">Chưa hoàn thành</span>`;
-  const last = (t) => { const x = ses.last?.[t]; return x && html`<p class="small">${x.complete === false ? 'Lần gần nhất, chưa hoàn thành' : 'Kết quả gần nhất'}: ${Object.entries(x.m).map(([k, v]) => `${METRIC[k].l.toLowerCase()} ${fmtMetric(k, v, x.unit)}${unitOf(k, x.unit) ? ' ' + unitOf(k, x.unit) : ''}`).join(' · ')}${x.score != null ? ` · ${x.score} điểm` : ''}</p>`; };
+  const last = (t) => { const x = ses.last?.[t]; return x && x.unit !== 'count' && html`<p class="small">${x.complete === false ? 'Lần gần nhất, chưa hoàn thành' : 'Kết quả gần nhất'}: ${Object.entries(x.m).map(([k, v]) => `${METRIC[k].l.toLowerCase()} ${fmtMetric(k, v, x.unit)}${unitOf(k, x.unit) ? ' ' + unitOf(k, x.unit) : ''}`).join(' · ')}${x.score != null ? ` · ${x.score} điểm` : ''}</p>`; };
   const dirName = (d) => d < 0 ? 'theo chiều kim đồng hồ' : 'ngược chiều kim đồng hồ', u = (c) => c.unit;
   const calStatus = (k) => { const c = c2[k]; if (!c) return html`<span class="tag warn">Chưa hiệu chỉnh</span>`;
     return html`<span class="tag good">Đã hiệu chỉnh</span> <span class="muted small">${k === 'circle' ? `Bán kính ${fmt(c.radius, c.unit === 'cm' ? 1 : 0)} ${u(c)}, ${dirName(c.dir)}, ${c.laps} vòng` : `Rộng ${fmt(c.width, c.unit === 'cm' ? 1 : 0)} × cao ${fmt(c.height, c.unit === 'cm' ? 1 : 0)} ${u(c)}, ${c.peaks} đỉnh`}</span>`; };
@@ -156,7 +160,8 @@ export function assess(el) {
 }
 
 export function gamePage(el) {
-  if (!S.session) return redirect('#/p/calib');
+  if (!motion.ready) return redirect('#/p/device');
+  if (!validSession()) return redirect('#/p/calib');
   const pl = S.patient.plan, ranges = usableRanges();
   const again = () => location.hash === '#/p/game' && gamePage(el);
   const gameCard = type => {
@@ -188,7 +193,7 @@ export async function finish(el) {
 
 export const sessionTable = (sessions, base, who) => html`<div class="scroll"><table><tr><th>Ngày giờ</th>${who && html`<th>Bệnh nhân</th>`}<th>Tay</th><th>Nguồn</th><th class="n">ROM</th><th class="n">Độ chính xác</th><th class="n">Điểm</th><th class="n">Thời gian</th><th></th></tr>${sessions.map((s) => {
   const f = (t) => s.activities.findLast((a) => a.type === t && a.complete), rom = f('rom'), c = f('control'), g = f('game');
-  return html`<tr><td>${date(s.started)}</td>${who && html`<td>${s.patient}</td>`}<td>${armName(s.arm)}</td><td>${srcTag(s.source)}</td><td class="n">${rom ? `${fmtMetric('rom', rom.metrics.rom, rom.unit)} ${rom.unit}` : '—'}</td><td class="n">${c ? fmt(c.metrics.accuracy, 0) + '%' : '—'}</td><td class="n">${g?.score ?? '—'}</td><td class="n">${mins(s.activities.reduce((a, x) => a + x.duration, 0))}</td><td class="n"><a href="${base}${s.id}">Xem</a></td></tr>`; })}</table></div>`;
+  return html`<tr><td>${date(s.started)}</td>${who && html`<td>${s.patient}</td>`}<td>${armName(s.arm)}</td><td>${srcTag(s.source)}</td><td class="n">${rom?.unit === 'cm' ? `${fmtMetric('rom', rom.metrics.rom, rom.unit)} ${rom.unit}` : '—'}</td><td class="n">${c ? fmt(c.metrics.accuracy, 0) + '%' : '—'}</td><td class="n">${g?.score ?? '—'}</td><td class="n">${mins(s.activities.reduce((a, x) => a + x.duration, 0))}</td><td class="n"><a href="${base}${s.id}">Xem</a></td></tr>`; })}</table></div>`;
 
 export async function history(el) {
   const { sessions } = await db.patient(S.user.id);

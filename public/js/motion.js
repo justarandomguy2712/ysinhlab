@@ -130,12 +130,22 @@ class Motion extends EventTarget {
     if (!this.scale) return { k: null, reason: 'Chưa hiệu chuẩn bằng thước đo.' };
     if (!Number.isFinite(this.scale.countsPerCm) || this.scale.countsPerCm<=1 || this.scale.countsPerCm>=1e5 || !Number.isFinite(this.scale.dpr) || !Number.isFinite(this.scale.cv) || this.scale.cv<0 || this.scale.cv>5 || this.scale.raw!==true)
       return {k:null,reason:'Hiệu chuẩn trục X không hợp lệ. Vui lòng đo lại bằng thước.'};
+    if (this.scale.sensorAxis && this.scale.sensorAxis !== this.axis) return { k: null, reason: 'Trục cảm biến đã đổi. Hãy hiệu chuẩn lại thước.' };
     if (this.rawInput === false) return { k: null, reason: 'Trình duyệt không cho đọc chuyển động thô; gia tốc con trỏ làm sai lệch cm.' };
     if (Math.abs(this.scale.dpr - devicePixelRatio) > 0.01) return { k: null, reason: 'Mức thu phóng trình duyệt khác lúc hiệu chuẩn thước. Đặt lại mức cũ hoặc hiệu chuẩn lại.' };
     return { k: this.scale.countsPerCm, reason: `Đã hiệu chuẩn bằng thước, sai số lặp lại ${this.scale.cv.toFixed(1).replace('.', ',')}%.` };
   }
   /** Hệ số cho chuyển động hai chiều: chỉ dùng cm khi cả trục X và trục Y đều đã hiệu chuẩn bằng thước. */
   get two() { return this.source === 'simulated' || this.dims === 2; }
+  get ready() {
+    return this.tested && !!(this.two ? this.scale2Status().ky : this.scaleStatus().k);
+  }
+  requireScale(kx, ky = null) {
+    if (!this.ready || this.scaleStatus().k !== kx || (ky != null && this.scale2Status().ky !== ky)) {
+      this.disconnect();
+      throw Error('Điều kiện đo đã thay đổi. Hãy kiểm tra lại thước đo cm trong mục Thiết bị.');
+    }
+  }
   scale2Status() {
     if (!this.two) return { kx: null, ky: null, two: false, reason: 'Thiết bị chưa được xác nhận là di chuyển được hai chiều.' };
     if (this.source === 'simulated') return { kx: SIM_COUNTS_PER_CM, ky: SIM_COUNTS_PER_CM, two: true, reason: 'Tay cầm mô phỏng dùng thước quy ước, không phải số đo thật.' };

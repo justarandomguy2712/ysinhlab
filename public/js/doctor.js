@@ -1,7 +1,7 @@
 // Các trang của bác sĩ và báo cáo buổi tập (dùng chung cho cả hai vai trò).
 import { html, mount, $, $$, toast, download, onSubmit, dialog, date, day, armName, mins, srcTag } from './ui.js';
 import { S } from './state.js';
-import { db } from './store.js';
+import { db, reportSession } from './store.js';
 import { circles,tables,tablePoints } from './routes.js';
 import { lineChart, traceChart, postureChart, pathChart, angleChart } from './charts.js';
 import { zigzagPoints } from './geometry.js';
@@ -47,11 +47,12 @@ for(const type of ['game','circleGame','wipeGame']){
 }
 const COND = ['targetRadius', 'direction', 'laps', 'width', 'height', 'peaks', 'targetAngle', 'arm','variant','seconds','roundCount','arc','slow','fast','reference'];
 /** Hai lần làm có cùng điều kiện bài không: cùng kích thước, chiều, số vòng, mức độ. Khác điều kiện thì không so tăng giảm. */
-const sameCond = (x, y) => !!x && !!y && (x.level ?? null) === (y.level ?? null) && COND.every((k) => typeof x.config?.[k]==='number' && typeof y.config?.[k]==='number' && Math.abs(x.config[k]-y.config[k])<1e-6 || x.config?.[k] === y.config?.[k]);
+const sameCond = (x, y) => !!x && !!y && !x.unscaled && !y.unscaled && (x.level ?? null) === (y.level ?? null) && COND.every((k) => typeof x.config?.[k]==='number' && typeof y.config?.[k]==='number' && Math.abs(x.config[k]-y.config[k])<1e-6 || x.config?.[k] === y.config?.[k]);
 const levelName = (a) => !a.level ? '' : GROUP[a.type] === 'lr' ? LEVELS[a.level].name : LEVELS2[GROUP[a.type]]?.[a.level]?.name || '';
 const dirName = (d) => d < 0 ? 'theo chiều kim đồng hồ' : 'ngược chiều kim đồng hồ';
 /** Mô tả điều kiện của bài hai chiều để bác sĩ biết hai lần làm có so sánh được không. */
 function condText(a) {
+  if (a.unscaled) return 'Thiếu hiệu chuẩn thước ở lần đo này.';
   const c = a.config; if (!c) return '';
   const u = a.unit, n = (v) => fmt(v, u === 'cm' ? 1 : 0);
   if(c.variant){
@@ -114,17 +115,18 @@ function change(k, a, b, unit) {
 
 export async function patientDetail(el, id, tab = 'progress') {
   let { patient: p, sessions, notes } = await db.patient(id);
+  sessions = sessions.map(reportSession);
   const real = sessions.some((s) => s.source === 'device' && s.activities.length), F = { source: real || !sessions.length ? 'device' : 'simulated', arm: 'both', unit: 'cm' };
   mount(el, html`<div class="stack l"><div class="row between"><div class="stack s"><a href="#/d/patients">← Danh sách bệnh nhân</a><h1>${p.name}</h1><div class="row small"><span class="tag blue">${p.code}</span><span>${age(p.birth_year)}</span><span>${p.sex}</span><span class="tag">${armName(p.arm)}</span></div></div>${sessions.length > 0 && html`<button class="btn sm" id="csv">Tải CSV tất cả buổi</button>`}</div>
     ${kpis(sessions.filter((s) => s.activities.length))}<p class="muted small">Giá trị gần nhất của từng chỉ số. ${DISCLAIMER}</p>
     <div class="tabs" role="tablist">${[['progress', 'Tiến triển'], ['posture', 'Phân tích tư thế'], ['compare', 'So sánh buổi'], ['history', 'Lịch sử'], ['notes', 'Nhận xét'], ['plan', 'Hồ sơ và kế hoạch']].map(([k, l]) => html`<button role="tab" data-k="${k}">${l}</button>`)}</div><div id="tab" class="stack l"></div></div>`);
   if ($('#csv', el)) $('#csv', el).onclick = async () => download(await db.patientCsv(p.id));
-  const box = $('#tab', el), reload = async () => { ({ patient: p, sessions, notes } = await db.patient(id)); };
+  const box = $('#tab', el), reload = async () => { ({ patient: p, sessions, notes } = await db.patient(id)); sessions = sessions.map(reportSession); };
 
   const T = {
     progress() {
-      mount(box, html`<div class="filters"><label class="f">Nguồn dữ liệu<select id="fs"><option value="device">Đo thật</option><option value="simulated">Mô phỏng</option></select></label><label class="f">Bên tay<select id="fa"><option value="both">So sánh hai tay</option><option value="L">Tay trái</option><option value="R">Tay phải</option></select></label><label class="f">Đơn vị đo<select id="fu"><option value="cm">cm (đã hiệu chuẩn)</option><option value="count">count (chưa hiệu chuẩn)</option></select></label></div><div id="out" class="stack l"></div>`);
-      const out = $('#out', box); for (const [i, k] of [['#fs', 'source'], ['#fa', 'arm'], ['#fu', 'unit']]) { $(i, box).value = F[k]; $(i, box).onchange = (e) => { F[k] = e.target.value; draw(); }; }
+      mount(box, html`<div class="filters"><label class="f">Nguồn dữ liệu<select id="fs"><option value="device">Đo thật</option><option value="simulated">Mô phỏng</option></select></label><label class="f">Bên tay<select id="fa"><option value="both">So sánh hai tay</option><option value="L">Tay trái</option><option value="R">Tay phải</option></select></label></div><div id="out" class="stack l"></div>`);
+      const out = $('#out', box); for (const [i, k] of [['#fs', 'source'], ['#fa', 'arm']]) { $(i, box).value = F[k]; $(i, box).onchange = (e) => { F[k] = e.target.value; draw(); }; }
       const draw = () => {
         const ss = sessions.filter((s) => s.source === F.source && s.activities.length && (F.arm === 'both' || s.arm === F.arm)); if (!ss.length) return mount(out, html`<div class="card"><p>${sessions.length ? 'Không có buổi tập phù hợp với bộ lọc.' : 'Bệnh nhân chưa có buổi tập nào.'}</p></div>`);
         const arms = ['L', 'R'].filter((a) => ss.some((s) => s.arm === a)), charts = [...CHARTS, ...EXTRA.filter(([t,k]) => ss.some(s => value(s,t,k,F.unit)!=null))];
@@ -206,20 +208,20 @@ const noteItem = (n, sessions) => { const s = sessions?.find((x) => x.id === n.s
 const bindNote = (el, pid, after) => onSubmit($('#nf', el), async (f) => { await db.addNote(pid, f); toast('Đã lưu nhận xét.'); await after(); });
 
 export async function report(el, id) {
-  const { session: s, patient: p, notes } = await db.session(id), doc = S.user.role === 'doctor', cal = s.calibrations.findLast((c) => !c.data.kind)?.data, unit = cal?.unit;
+  const { session, patient: p, notes } = await db.session(id), s = reportSession(session), doc = S.user.role === 'doctor', cal = s.calibrations.findLast((c) => !c.data.kind)?.data;
   const cal2 = s.calibrations.filter((c) => c.data.kind).map((c) => ({ at: c.at, s, d: c.data }));
   mount(el, html`<div class="stack l"><div class="stack s"><a class="no-print" href="${doc ? `#/d/patient/${p.id}` : '#/p/history'}">← ${doc ? p.name : 'Lịch sử luyện tập'}</a><p class="print-only"><b>ARMOTION</b> · Báo cáo đánh giá vận động tay và tư thế</p><div class="row between"><h1>Kết quả buổi tập</h1><div class="row no-print"><button class="btn sm" id="pdf">Xuất PDF</button><button class="btn sm" id="csv1">CSV chỉ số</button><button class="btn sm" id="csv2">CSV chuyển động</button></div></div>
       <div class="row small"><span class="tag blue">${s.code}</span><span>${p.code} · ${p.name}</span><span>${date(s.started)}</span><span class="tag">${armName(s.arm)}</span>${srcTag(s.source)}<span>${mins(s.activities.reduce((a, x) => a + x.duration, 0))} luyện tập</span></div></div>
-    ${s.source === 'simulated' && html`<div class="note warn">Dữ liệu mô phỏng, không phải kết quả đo trên bệnh nhân.</div>`}${unit === 'count' && html`<div class="note warn">Buổi này chưa có hiệu chuẩn thước đo hợp lệ. Khoảng cách và tốc độ tính bằng count, không quy đổi được sang cm và không so sánh được giữa các thiết bị.</div>`}
+    ${s.source === 'simulated' && html`<div class="note warn">Dữ liệu mô phỏng, không phải kết quả đo trên bệnh nhân.</div>`}${s.activities.some(a => a.unscaled) && html`<div class="note warn">Các bài cũ thiếu hiệu chuẩn được giữ lại nhưng không thể xác định khoảng cách và tốc độ thực tế.</div>`}
     ${postureSection(s)}
-    ${s.activities.length ? s.activities.map((a, i) => html`<section class="card stack"><div class="row"><h2>${TYPE[a.type] || a.type}</h2>${a.level && html`<span class="tag">Mức ${levelName(a).toLowerCase()}</span>`}${!a.complete && html`<span class="tag warn">Chưa hoàn thành</span>`}<span class="muted small">${fmt(a.duration, 0)} giây${a.pauses > 0 ? ` · tạm dừng ${a.pauses} lần` : ''}</span></div>${condText(a) && html`<p class="muted small">${condText(a)}</p>`}${a.dims === 2 && a.unit !== 'cm' && html`<p class="note warn">Bài này tính bằng count vì chưa hiệu chuẩn bằng thước cho cả hai trục.</p>`}${metricTiles(a.type, a.metrics, a.unit, a.score,SHOW[a.type].filter(k=>k in a.metrics))}
+    ${s.activities.length ? s.activities.map((a, i) => html`<section class="card stack"><div class="row"><h2>${TYPE[a.type] || a.type}</h2>${a.level && html`<span class="tag">Mức ${levelName(a).toLowerCase()}</span>`}${!a.complete && html`<span class="tag warn">Chưa hoàn thành</span>`}<span class="muted small">${fmt(a.duration, 0)} giây${a.pauses > 0 ? ` · tạm dừng ${a.pauses} lần` : ''}</span></div>${condText(a) && html`<p class="muted small">${condText(a)}</p>`}${metricTiles(a.type, a.metrics, a.unit, a.score,SHOW[a.type].filter(k=>k in a.metrics))}
       ${a.started && html`<p class="small">Bắt đầu ${new Date(a.started).toLocaleString('vi-VN')} · Kết thúc ${new Date(a.ended).toLocaleString('vi-VN')}</p>`}
       ${a.metrics.upperMax!=null && html`<p>Góc ước lượng trên ảnh 2D. Mở ra ngoài mang dấu dương so với mốc ban đầu. Khoảng trống là lúc thiếu dữ liệu.</p>`}
-      ${a.rounds?.length>0 && html`<details><summary>Kết quả từng lượt</summary><div class="scroll"><table><tr><th>Lượt</th><th>Giây</th><th>Điểm</th><th>Đường đi · ${a.unit}</th><th>Tốc độ · ${a.unit}/s</th><th>Sạch %</th><th>Bám đường %</th></tr>
+      ${a.rounds?.length>0 && html`<details><summary>Kết quả từng lượt</summary><div class="scroll"><table><tr><th>Lượt</th><th>Giây</th><th>Điểm</th><th>Đường đi · cm</th><th>Tốc độ · cm/s</th><th>Sạch %</th><th>Bám đường %</th></tr>
        ${a.rounds.map(r=>html`<tr><td>${r.index}${r.done?'':' · dở'}</td><td>${fmt(r.duration)}</td><td>${r.score}</td><td>${fmt(r.path)}</td><td>${fmt(r.avgSpeed)}</td><td>${fmt(r.clean)}</td><td>${fmt(r.adherence)}</td></tr>`)}
        </table></div></details>`}
-      <div id="live${i}" class="stack"></div>${a.type === 'sweep' && html`<p class="muted small">Góc quét quỹ đạo của tay cầm quanh tâm quay đã đặt. Đây không phải góc khớp tay.</p>`}${a.type === 'wipeGame' && html`<p class="muted small">Mức độ làm sạch là diện tích vết bẩn đã lau sạch chia cho diện tích ban đầu, đếm theo ô của trò chơi. Độ chính xác khi bám đường xem ở tỷ lệ bám đúng quỹ đạo và sai lệch quỹ đạo.</p>`}${a.type === 'elbow' && html`<p class="muted small">Góc khuỷu tay ước lượng từ webcam trên ảnh 2D, không đo động tác xoay sấp – ngửa cẳng tay.</p>`}${a.dims === 2 && html`<h3>Quỹ đạo mẫu và quỹ đạo thực tế</h3>`}<div id="t${i}"></div>${a.posture && html`<h3>Tư thế trong bài</h3>${postureTiles(a.posture.summary)}<div id="pp${i}"></div>`}</section>`) : html`<div class="card"><p>Buổi này chưa có bài nào được lưu.</p></div>`}
-    ${cal && html`<section class="card stack"><h2>Hiệu chỉnh</h2>${calibSummary(cal)}<p class="muted small">Thiết bị: ${s.device.name || '—'}${doc && s.device.countsPerCm ? ` · Kx ${fmt(s.device.countsPerCm, 1)} count/cm` : ''}${s.device.cv != null ? ` · sai số lặp lại ${fmt(s.device.cv, 1)}%` : ''}${doc && s.device.ky ? ` · Ky ${fmt(s.device.ky, 1)} count/cm` : ''}${s.device.cvY != null ? ` · sai số lặp lại trục Y ${fmt(s.device.cvY, 1)}%` : ''}${s.device.dims === 1 ? ' · thiết bị một chiều' : s.device.dims === 2 ? ' · thiết bị hai chiều' : ''}</p></section>`}
+      <div id="live${i}" class="stack"></div>${a.type === 'sweep' && html`<p class="muted small">Góc quét quỹ đạo của tay cầm quanh tâm quay đã đặt. Đây không phải góc khớp tay.</p>`}${a.type === 'wipeGame' && html`<p class="muted small">Mức độ làm sạch là diện tích vết bẩn đã lau sạch chia cho diện tích ban đầu, đếm theo ô của trò chơi. Độ chính xác khi bám đường xem ở tỷ lệ bám đúng quỹ đạo và sai lệch quỹ đạo.</p>`}${a.type === 'elbow' && html`<p class="muted small">Góc khuỷu tay ước lượng từ webcam trên ảnh 2D, không đo động tác xoay sấp – ngửa cẳng tay.</p>`}${a.dims === 2 && !a.unscaled && html`<h3>Quỹ đạo mẫu và quỹ đạo thực tế</h3>`}<div id="t${i}"></div>${a.posture && html`<h3>Tư thế trong bài</h3>${postureTiles(a.posture.summary)}<div id="pp${i}"></div>`}</section>`) : html`<div class="card"><p>Buổi này chưa có bài nào được lưu.</p></div>`}
+    ${cal && html`<section class="card stack"><h2>Hiệu chỉnh</h2>${calibSummary(cal)}<p class="muted small">Thiết bị: ${s.device.name || '—'}${s.device.cv != null ? ` · sai số lặp lại ${fmt(s.device.cv, 1)}%` : ''}${s.device.cvY != null ? ` · sai số lặp lại trục Y ${fmt(s.device.cvY, 1)}%` : ''}${s.device.dims === 1 ? ' · thiết bị một chiều' : s.device.dims === 2 ? ' · thiết bị hai chiều' : ''}</p></section>`}
     ${cal2.length > 0 && html`<section class="card stack"><h2>Hiệu chỉnh hai chiều</h2>${cal2Table(cal2)}</section>`}
     ${s.note && html`<section class="card stack s"><h2>Ghi chú của bệnh nhân</h2><p>${s.note}</p></section>`}
     ${notes.length > 0 && html`<section class="card stack"><h2>Nhận xét của bác sĩ</h2>${notes.map((n) => noteItem(n))}</section>`}${doc && noteForm([], s.id)}<p class="muted small">${DISCLAIMER}</p></div>`);
@@ -229,13 +231,14 @@ export async function report(el, id) {
     if(a.series?.length) {
       const live=$('#live'+i,el);
       for(const [k,title,u] of [[1,'Quãng đường',a.unit],[2,'Tốc độ',a.unit+'/s'],[3,'Góc bắp tay','°'],[4,'Góc khuỷu tay','°']]){
+        if(a.unscaled && k <= 2) continue;
         if(!a.series.some(r=>r[k]!=null)) continue;
         const head=document.createElement('h3'),chart=document.createElement('div');
         head.textContent=title+' theo thời gian · '+u; live.append(head,chart);
         angleChart(chart,a.series.map((r,j)=>[r[0],r[k],j>0 && r[7]!==a.series[j-1][7]]),title,u==='°'?u:'','');
       }
     }
-    if (a.format === 'xy') pathChart(box, a.samples, a.unit, tmplOf(a)); else if (a.format === 'angle') angleChart(box, a.samples); else traceChart(box, a.samples, a.unit);
+    if (a.unscaled) box.hidden = true; else if (a.format === 'xy') pathChart(box, a.samples, a.unit, tmplOf(a)); else if (a.format === 'angle') angleChart(box, a.samples); else traceChart(box, a.samples, a.unit);
     if (a.posture) postureChart($('#pp' + i, el), a.posture.series, thr);
   });
   $('#csv1', el).onclick = async () => download(await db.sessionCsv(s.id));
