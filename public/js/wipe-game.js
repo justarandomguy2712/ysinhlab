@@ -109,7 +109,17 @@ function wipeTask(ctx) {
       if (phase === 'extra' && mask.percent >= lv.need) { phase = 'done'; W.end(); ctx.finish(); }
     },
     progress: () => free?mask.percent/lv.need:Math.max(0, next - 1) / last,
-    stat: (t) => html`<span><small>Điểm số</small>${self.score+(ctx.prior||0)}</span><span><small>Mặt bàn sạch</small>${Math.floor(mask.percent)}%</span>${!free && html`<span><small>Điểm đã qua</small>${Math.max(0, next - 1)}/${last}</span>`}<span><small>Đã xong</small>${(cfg.round||0)+(phase==='done'?1:0)} bàn</span>`,
+    stat() {
+      const prev = ctx.previous, include = !prev || next > 0;
+      const dirty = (prev?.dirty ?? 0) + (include ? mask.total : 0);
+      const cleaned = (prev?.cleaned ?? 0) + (include ? mask.clean : 0);
+      const points = (prev?.points ?? 0) + Math.max(0, next - 1);
+      const count = (prev?.total ?? 0) + (include ? last : 0);
+      return html`<span><small>Điểm số</small>${self.score+(ctx.prior||0)}</span>
+        <span><small>${prev?'Sạch tổng cộng':'Mặt bàn sạch'}</small>${percent(dirty ? 100*cleaned/dirty : 0)}%</span>
+        ${!free && html`<span><small>Điểm đã qua</small>${points}/${count}</span>`}
+        <span><small>Đã xong</small>${(cfg.round||0)+(phase==='done'?1:0)} bàn</span>`;
+    },
     view: (w, h) => boxView(w, h, cfg.width + 2.5 * cloth, cfg.height + 2.5 * cloth, [EDGE + 8, HUD + 8, w - EDGE - 8, h - EDGE - 8]),
     draw(g, v, p, state) {
       const now = performance.now(), dpr = devicePixelRatio, key = `${v.W}×${v.H}×${v.s}×${dpr}`, end = state === 'done';
@@ -152,15 +162,15 @@ function wipeTask(ctx) {
       fx = fx.filter((f) => now - f.at < 900);
       for (const f of fx) { const u = (now - f.at) / 900; g.globalAlpha = 1 - u; if (f.kind === 'clean') for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .6, d = 16 + 34 * u; circle(g, X(f) + d * Math.cos(a), Y(f) + d * Math.sin(a), 4 * (1 - u) + 1, '#fff', '#57a97a', 1.5); } text(g, f.s, X(f) + (f.kind === 'clean' ? 34 : -34), Y(f) - 40 - 24 * u, { size: 26, color: '#12633a' }); g.globalAlpha = 1; }
       // Thanh độ sạch, có vạch đánh dấu mức cần đạt.
-      const bw = Math.min(420, v.W * .46), bx = (v.W - bw) / 2 + 60, by = 21, pc = mask.percent; text(g, 'Độ sạch', bx - 16, by + 9, { size: 18, align: 'right' });
+      const bw = Math.min(420, v.W * .46), bx = (v.W - bw) / 2 + 60, by = 21, pc = mask.percent; text(g, ctx.previous?'Bàn này':'Độ sạch', bx - 16, by + 9, { size: 18, align: 'right' });
       g.fillStyle = '#dfe9f2'; g.beginPath(); g.roundRect(bx, by, bw, 18, 9); g.fill(); if (pc > 0) { g.fillStyle = pc >= lv.need ? C.green : '#2e9e5b'; g.beginPath(); g.roundRect(bx, by, Math.max(18, bw * pc / 100), 18, 9); g.fill(); }
-      g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(bx + bw * lv.need / 100, by - 5); g.lineTo(bx + bw * lv.need / 100, by + 23); g.stroke(); text(g, `${Math.floor(pc)}%`, bx + bw + 16, by + 9, { size: 20, align: 'left' });
+      g.strokeStyle = C.ink; g.lineWidth = 2; g.beginPath(); g.moveTo(bx + bw * lv.need / 100, by - 5); g.lineTo(bx + bw * lv.need / 100, by + 23); g.stroke(); text(g, `${percent(pc)}%`, bx + bw + 16, by + 9, { size: 20, align: 'left' });
     },
   };
   return self;
 }
 
-const r1 = (v) => Math.round(v * 10) / 10;
+const percent = v => (+v.toFixed(3)).toLocaleString('vi-VN', {maximumFractionDigits:1});
 export const WIPE = {
   type: 'wipeGame', group: 'zigzag', dims: 2, wide: true, title: TYPE.wipeGame, create: wipeTask,
   metrics(s,e,c) {
@@ -170,6 +180,9 @@ export const WIPE = {
     const samples=horizontal?s.map(([t,x,y,g])=>[t,y,-x,g]):s;
     const events=horizontal?e.map(p=>p.kind==='reach'?{...p,...rotate(p)}:p):e;
     const m=zigzagMetrics(samples,events,{pts:horizontal?c.pts.map(rotate):c.pts,tol:c.tol,height:horizontal?c.config.width:c.config.height});
-    return {...m,clean:r1(c.mask.percent),dirtyArea:c.mask.total,cleanedArea:c.mask.clean,stainsDone:c.mask.stainsDone,pauses:c.pauses};
+    // Mốc 0 chỉ để đặt khăn xuống trước khi đi tới điểm số 1.
+    m.points = Math.max(0, m.points - 1);
+    m.pointsTotal--;
+    return {...m,clean:+c.mask.percent.toFixed(3),dirtyArea:c.mask.total,cleanedArea:c.mask.clean,stainsDone:c.mask.stainsDone,pauses:c.pauses};
   },
 };

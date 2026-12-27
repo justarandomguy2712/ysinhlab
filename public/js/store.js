@@ -117,7 +117,7 @@ const dropSamples=s=>s.activities.forEach(a=>removeSeries(a.id));
 
 const csv = (rows) => '﻿' + rows.map((r) => r.map((v) => /[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v).join(',')).join('\r\n');
 const SRC = { device: 'do_that', simulated: 'mo_phong' };
-const extraUnits = { width:'cm', height:'cm', spacing:'cm', tolerance:'cm', clothRadius:'cm', slow:'cm/s', fast:'cm/s', duration:'s', seconds:'s', trackTime:'s', arc:'°', goal:'°' };
+const extraUnits = { score:'điểm', width:'cm', height:'cm', spacing:'cm', tolerance:'cm', clothRadius:'cm', slow:'cm/s', fast:'cm/s', duration:'s', seconds:'s', trackTime:'s', arc:'°', goal:'°' };
 function csvUnit(key) {
   const k = key.replace(/^(luot_|cau_hinh_)/, '');
   return METRIC[k] ? unitOf(k, 'cm') : extraUnits[k] || '';

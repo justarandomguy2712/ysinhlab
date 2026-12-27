@@ -100,6 +100,11 @@ dialog { border: 0; border-radius: 16px; padding: 30px; width: min(700px, calc(1
 .print-only { display: none; }
 @media (max-width: 700px) { body { font-size: 17px; } h1 { font-size: 28px; } main { padding: 22px 16px 60px; } .todo { grid-template-columns: 1fr; } .stage .say { font-size: 22px; } .filters label { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media print {
+  .round-report::details-content { display: block; content-visibility: visible; }
+  .round-report .scroll { overflow: visible; }
+  .round-report tr { break-inside: avoid; }
+}
 @media print { .chart .tip, .chart .cursor, .chart .cross, .top, .no-print, #toast, .stepper { display: none !important; } .print-only { display: block; } body { background: #fff; font-size: 11pt; } main { padding: 0; max-width: none; } .card { padding: 10pt 0; border: 0; border-top: 1px solid #aaa; border-radius: 0; break-inside: avoid; } .tiles { break-inside: avoid; } .tiles b { font-size: 16pt; } h1 { font-size: 20pt; } * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
 
 /* Tiện ích thêm cho các trang tư thế */

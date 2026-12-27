@@ -96,13 +96,13 @@ export const SHOW = {
   rom: ['rom', 'left', 'right', 'diff', 'reps', 'leftSD', 'rightSD'],
   speed: ['avgSpeed', 'peakSpeed', 'distance', 'time', 'reaction', 'smoothness', 'done'],
   control: ['accuracy', 'hit', 'miss', 'reaction', 'holdSD', 'smoothness'],
-  game: ['hit', 'miss', 'accuracy', 'reaction', 'path', 'avgSpeed', 'peakSpeed', 'moving'],
+  game: ['hit', 'miss', 'accuracy', 'reaction', 'path', 'avgSpeed', 'peakSpeed', 'moving', 'time', 'pauses'],
   circle: ['laps', 'adherence', 'radialError', 'maxRadialError', 'targetRadius', 'meanRadius', 'circumference', 'path', 'avgSpeed', 'peakSpeed', 'sweep', 'angularSpeed', 'time'],
-  circleGame: ['hit', 'accuracy', 'laps', 'adherence', 'radialError', 'targetRadius', 'path', 'avgSpeed', 'peakSpeed', 'sweep', 'angularSpeed', 'time'],
+  circleGame: ['hit', 'accuracy', 'laps', 'adherence', 'radialError', 'targetRadius', 'path', 'avgSpeed', 'peakSpeed', 'sweep', 'angularSpeed', 'time', 'pauses'],
   sweep: ['totalSweep', 'maxAngle', 'minAngle', 'targetAngle', 'targetError', 'startAngle', 'endAngle', 'radius', 'angularSpeed', 'peakAngular', 'path', 'time'],
   zigzag: ['points', 'adherence', 'deviation', 'maxDeviation', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'turns', 'turnAngle', 'templateTurn', 'time'],
   zigzagGame: ['hit', 'points', 'accuracy', 'adherence', 'deviation', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'turns', 'time'],
-  wipeGame: ['clean', 'adherence', 'points', 'deviation', 'maxDeviation', 'turns', 'turnAngle', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'time', 'pauses', 'stainsDone', 'dirtyArea', 'cleanedArea'],
+  wipeGame: ['clean', 'adherence', 'points', 'pointsTotal', 'deviation', 'maxDeviation', 'turns', 'turnAngle', 'templateLength', 'path', 'avgSpeed', 'peakSpeed', 'time', 'pauses', 'stainsDone', 'dirtyArea', 'cleanedArea'],
   elbow: ['elbowMax', 'elbowMin', 'elbowRange', 'elbowMean', 'validRatio', 'time'],
 };
 /** Phần bệnh nhân thấy ngay sau bài: ít số, dễ hiểu. Đủ chi tiết nằm trong báo cáo. */

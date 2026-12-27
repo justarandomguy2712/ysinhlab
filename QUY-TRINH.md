@@ -145,7 +145,7 @@ Mục **Trò chơi** hiển thị cả Thu hoạch trái cây, Chinh phục vòn
 
 Bấm **Chơi** để mở bảng chuẩn bị. Kiểm tra tay tập, mức độ và thời lượng. Nếu đổi tay, hãy hiệu chỉnh lại cho tay mới. Với bài hai chiều, có thể giảm kích thước đường đi trong phạm vi đã xác nhận.
 
-- Chọn 30 giây, 1, 2, 3, 5, 10 hoặc 15 phút. Chọn **Tùy chỉnh** để nhập số giây khác. Hết giờ, trò chơi tự hiện kết quả. Một lượt chưa xong vẫn được ghi riêng là lượt dở.
+- Chọn 30 giây, 1, 2, 3, 5, 10 hoặc 15 phút. Chọn **Tùy chỉnh** để nhập số giây khác. Hết giờ, trò chơi tự hiện kết quả. Với vòng tròn và lau bàn, lượt chưa xong vẫn được ghi riêng là lượt dở.
 - Chọn **Tự do đến khi kết thúc** nếu chưa muốn đặt thời gian. Khi muốn dừng, bấm **Tạm dừng** rồi **Kết thúc và lưu**. Nút lưu hiện khi đã có ít nhất một sự kiện trong bài, từ 1 giây chơi và hơn 10 mẫu.
 - Với vòng tròn và lau bàn, có thể chọn **Theo số lượt**. Nếu chơi theo giờ hoặc tự do, xong một lượt sẽ sang lượt mới. Điểm và quãng đường tiếp tục cộng. Mức độ giữ nguyên.
 - Nếu chưa đủ hệ số, vào **Thiết bị** để hiệu chuẩn trục X và thêm trục Y với tay cầm hai chiều.
@@ -384,6 +384,10 @@ Các buổi tập cũ có thể còn trò chơi **Hành trình ziczac**. Trò n�
 Góc bắp tay ban đầu cho biết bắp tay hướng đi đâu so với hướng trước cơ thể. Khi chơi, tư thế đã giữ yên làm mốc 0°. Mở ra ngoài mang dấu dương, khép vào mang dấu âm ở cả hai tay. Biên độ bằng góc lớn nhất trừ góc nhỏ nhất. Tốc độ góc cho biết góc bắp tay thay đổi bao nhiêu độ mỗi giây.
 
 Góc khuỷu gần 180° khi duỗi thẳng, gần 90° khi gập vuông. Khoảng cách vai đến cổ tay được so với chiều dài bắp tay trên ảnh lúc đặt mốc. Ví dụ 1,5 × nghĩa là dài gấp rưỡi. Các góc này chỉ là ước lượng trên ảnh phẳng. Nếu nhấc tay khỏi mặt bàn hoặc camera đổi vị trí, kết quả có thể sai.
+
+Trong WAITER SIMULATOR, đặt khăn ở điểm bắt đầu rồi đi tới điểm số 1 mới được tính mốc đầu tiên. Khi chơi nhiều bàn, thanh trên mặt bàn cho biết độ sạch của bàn này. Bảng số liệu cộng các mốc và tính độ sạch chung cho các bàn đã đặt khăn.
+
+Khi xem hoặc in kết quả, bạn có thể đối chiếu từng lượt với CSV. Bài đổi bán kính ghi riêng bán kính từng lượt. Thu hoạch trái cây chỉ ghi trúng hoặc trượt khi trái rơi tới giỏ. Thời gian và quãng đường của từng trái tính từ lúc trái xuất hiện tới lúc rơi xuống. Tổng cả trò còn gồm lúc chờ trái và lúc trái đang rơi thì hết giờ.
 
 Quãng đường trong trò chơi gồm cả đoạn tới điểm bắt đầu và giữa các lượt. Thời gian chơi loại trừ lúc tạm dừng và lấy lại tâm. Mỗi lượt có kết quả riêng. Độ sạch chung tính trên tổng số ô bẩn của các bàn đã chơi. Khi lau tự do, không có đường mẫu để tính độ bám đường.
 

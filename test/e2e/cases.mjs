@@ -77,7 +77,7 @@ export const CASES = [
 ['TC15', 'Đang chơi thì nhấn ESC', async (x) => { for (const source of ['device', 'simulated']) { const p = await x.patient({ source }); await play(p, 'wipeGame'); const n = await p.evaluate(() => __t.locks); await esc(p); await until(p, 'PAUSED'); await free(p, 'sau Esc'); await sleep(900); eq([await st(p), await p.evaluate(() => __t.locks)], ['PAUSED', n], 'không được tự khóa lại chuột'); await press(p, 'x'); await healthy(p); } }],
 ['TC16', 'Tạm dừng rồi tiếp tục nhiều lần liên tiếp', async (x) => { const p = await x.patient(), z = zig(3); await play(p, 'wipeGame'); await doWipe(p, 2);
   for (let i = 0; i < 5; i++) { await click(p); await until(p, 'PAUSED'); const a = await stat(p); await sleep(350); eq(await stat(p), a, 'số liệu đổi trong lúc nghỉ'); await begin(p); const b = await stat(p); eq([b['Điểm đã qua'], b['Mặt bàn sạch'], b['Điểm số']], [a['Điểm đã qua'], a['Mặt bàn sạch'], a['Điểm số']], 'mất tiến trình sau khi tiếp tục'); }
-  await move(p, [z[2]], 10); await sleep(420); await move(p, [z[3], z[4]], 24); eq(await result(p), 'COMPLETED', 'kết thúc'); const a = (await saved(p)).at(-1); eq([a.pauses, a.metrics.pauses, a.complete], [5, 5, 1], 'số lần tạm dừng'); await press(p, 'x'); await healthy(p); }],
+  await move(p, [z[2]], 10); await sleep(420); await move(p, [z[3], z[4]], 24); eq(await result(p), 'COMPLETED', 'kết thúc'); const a = (await saved(p)).at(-1); eq([a.pauses, a.metrics.pauses, a.rounds[0].pauses, a.complete], [5, 5, 5, 1], 'số lần tạm dừng'); await press(p, 'x'); await healthy(p); }],
 ['TC17', 'Tạm dừng rồi chuyển sang trò chơi khác', async (x) => { const p = await x.patient(); await play(p, 'circleGame'); await esc(p); await until(p, 'PAUSED'); await nav(p, 'Trò chơi'); await choose(p, 'stay'); eq(await st(p), 'PAUSED', 'chọn tiếp tục thì ở lại'); await nav(p, 'Trò chơi'); await choose(p, 'leave'); await play(p, 'game'); await leave(p, 'Trang chủ'); await healthy(p); }],
 ['TC18', 'Chơi lại ngay sau khi kết thúc', async (x) => { const p = await x.patient(); await play(p, 'circleGame'); await doCircle(p); eq(await result(p), 'COMPLETED', 'ván một'); await press(p, 'again'); await until(p, 'READY'); await begin(p); const s = await stat(p); eq([s['Điểm'], s['Vòng'], s['Tiến trình'], s['Thời gian']], ['0', '0/1', '0%', '0 giây'], 'ván mới phải bắt đầu từ 0'); await doCircle(p); eq(await result(p), 'COMPLETED', 'ván hai'); eq((await saved(p)).filter((a) => a.type === 'circleGame').length, 2, 'số bản ghi'); await press(p, 'x'); await healthy(p); }],
 ['TC19', 'Kết thúc giữa chừng rồi bắt đầu lại cùng trò chơi', async (x) => { const p = await x.patient(); await play(p, 'wipeGame'); await doWipe(p, 2); await click(p); await until(p, 'PAUSED'); await press(p, 'end'); eq(await result(p), 'CANCELLED', 'kết thúc sớm'); await press(p, 'again'); await begin(p); eq((await stat(p))['Mặt bàn sạch'], '0%', 'bàn phải bẩn lại'); await doWipe(p); eq(await result(p), 'COMPLETED', 'chơi lại'); eq((await saved(p)).map((a) => a.complete), [0, 1], 'nhãn hoàn thành'); await press(p, 'x'); await healthy(p); }],
@@ -208,6 +208,10 @@ export const CASES = [
   }
   eq(await result(p),'COMPLETED',v);
   const [a]=await saved(p);eq(a.rounds.length,count,v);ok(a.score>0 && a.metrics.path>0 && a.metrics.avgSpeed>0,'điểm và tốc độ');
+  if(v==='radius'){
+    eq(a.rounds.map(r=>r.targetRadius),[4,3,2],'bán kính từng lượt');
+    ok(a.metrics.targetRadius==null,'không lấy bán kính lượt đầu đại diện cả bài');
+  }
   eq(a.metrics.rounds,count,'số lượt');await press(p,'x');await healthy(p);
 }]),
 ...['basic','reverse','vertical','rows','columns','diagonal','zones','whole','continuous'].map((v,i)=>['LB'+i,'Lau bàn '+v,async x=>{
@@ -224,6 +228,14 @@ export const CASES = [
   if(v==='continuous'){await click(p);await until(p,'PAUSED');await press(p,'end');}
   eq(await result(p),'COMPLETED',v);
   const [a]=await saved(p);ok(a.metrics.rounds>=(v==='continuous'?2:1) && a.score>0 && a.rounds[0].clean>=70,'lượt và điểm');
+  if(v==='continuous'){
+    const h=await stat(p);
+    eq(h['Điểm đã qua'],a.metrics.points+'/'+a.metrics.pointsTotal,'tổng số mốc');
+    // Khi máy chậm, giữ ở cuối bàn thứ hai đủ lâu sẽ hạ khăn ở đầu bàn thứ ba.
+    eq(a.metrics.points,8,'hai bàn đã đi hết');
+    eq(a.metrics.pointsTotal,4*a.rounds.filter(r=>r.dirtyArea>0).length,'chỉ tính mốc của bàn đã hạ khăn');
+    eq(h['Sạch tổng cộng'],a.metrics.clean.toLocaleString('vi-VN',{maximumFractionDigits:1})+'%','tổng độ sạch');
+  }
   await press(p,'x');await healthy(p);
 }]),
 ...['game','circleGame','wipeGame'].map((type,i)=>['TD'+i,'Góc tay trong '+type,async x=>{
@@ -261,6 +273,57 @@ export const CASES = [
   eq(await result(p),'COMPLETED','hết giờ');const [a]=await saved(p);eq(a.duration,sec,'thời gian');ok(a.metrics.path>0 && a.metrics.rounds>0,'dữ liệu');
   await press(p,'x');await healthy(p);
 }]),
+['DL01','Đối chiếu ba trò từ màn hình tới báo cáo in và CSV',async x=>{
+  const p=await x.patient(),sid=K.SNAP().sid,tiles=[];
+  for(const type of ['wipeGame','circleGame','game']){
+    if(type==='game'){
+      await openTask(p,type);await p.selectOption('#duration','custom');await p.fill('#seconds','7');await begin(p);
+      await move(p,[[2,0],[-2,0]],15);await sleep(3000);
+    }else{
+      await play(p,type);
+      if(type==='wipeGame')await doWipe(p);else await doCircle(p);
+    }
+    eq(await result(p),'COMPLETED',type);
+    const h=await stat(p),a=(await saved(p)).at(-1),m=a.metrics;
+    if(type==='wipeGame'){
+      eq(h['Điểm đã qua'],m.points+'/'+m.pointsTotal,'mốc đã qua');
+      eq(h['Mặt bàn sạch'],Number(m.clean).toLocaleString('vi-VN',{maximumFractionDigits:1})+'%','độ sạch');
+    }else if(type==='circleGame')eq(parseInt(h['Vòng']),m.laps,'vòng');
+    else ok(m.rounds>0 && m.rounds===m.hit+m.miss,'số trái đã rơi');
+    eq(+(h['Điểm số'] ?? h['Điểm']),a.score,'điểm');
+    eq(a.duration,m.time,'thời lượng');
+    const motion=await p.evaluate(async sid=>(await (await import('/js/store.js')).db.motionCsv(sid))[1],sid);
+    const live=motion.split('\r\n').map(v=>v.split(',')).filter(v=>v[16]===String(a.id) && v[17]==='trong_game');
+    eq([+live.at(-1)[4],+live.at(-1)[11]],[m.time,m.path],'mẫu cuối CSV');
+    eq(Math.max(...live.map(v=>+v[12])),m.peakSpeed,'đỉnh tốc độ CSV');
+    for(const [label,k] of [['Quãng đường','path'],['Trung bình','avgSpeed'],['Cao nhất','peakSpeed']])
+      eq(h[label].split(' ')[0],m[k].toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1}),label);
+    tiles.push(await p.locator('.stage .tiles').first().textContent());
+    await p.click('.stage [data-b=x]:visible');await until(p,'IDLE');
+  }
+  await go(p,'#/p/finish','textarea[name=note]');await p.click('main form button[type=submit]');await p.waitForSelector('#pdf');
+  await p.emulateMedia({media:'print'});
+  const csvs=await p.evaluate(async sid=>{
+    const {db}=await import('/js/store.js'),{patient}=await db.session(sid);
+    return [(await db.sessionCsv(sid))[1],(await db.patientCsv(patient.id))[1]];
+  },sid);
+  for(const [i,a] of (await saved(p)).entries()){
+    const section=p.locator('#live'+i).locator('..');
+    eq(await section.locator('.tiles').first().textContent(),tiles[i],'bản in và kết quả '+a.type);
+    ok(await section.locator('details table').isVisible(),'in từng lượt '+a.type);
+    for(const csv of csvs){
+      const rows=csv.split('\r\n').map(r=>r.split(',')).filter(r=>r[16]===String(a.id));
+      for(const [key,value] of Object.entries({...a.metrics,score:a.score})){
+        if(typeof value==='number')eq(rows.find(r=>r[9]===key)?.[10],String(value),a.type+' '+key);
+      }
+      for(const r of a.rounds)eq(rows.find(v=>v[9]==='luot_score' && +v[15]===r.index)?.[10],String(r.score),'điểm lượt');
+    }
+  }
+  const pdf=await p.pdf({format:'A4'});
+  ok(pdf.length>1000,'tạo PDF');
+  await p.emulateMedia({media:'screen'});
+  await healthy(p);
+}],
 ['END01','Ba trò riêng biệt, luôn mở hai mức và chỉ in PDF sau khi kết thúc',async x=>{
   const p=await x.patient(),sid=K.SNAP().sid;
   await p.evaluate(()=>{

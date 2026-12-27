@@ -167,6 +167,10 @@ Chỉ buổi đã kết thúc và đủ ba trò mới được xuất PDF ở c�
 
 Cả ba trò chơi có các mốc 30 giây, 1, 2, 3, 5, 10 và 15 phút, thời gian tự nhập theo giây và chế độ tự do. Thu hoạch trái cây dùng thời gian mặc định theo kế hoạch của bác sĩ. Hai trò hai chiều mặc định theo số lượt để giữ cách chơi cũ. Khi chọn thời gian hoặc chơi tự do, hoàn thành một lượt sẽ mở lượt kế tiếp cùng mức độ.
 
+Ba trò dùng chung số đo khi chốt bài, lưu thời gian đến phần nghìn giây và hiển thị đến phần trăm giây. CSV chuyển động giữ mẫu có tốc độ cao nhất kể cả khi giảm mật độ mẫu. Bảng từng lượt được đưa vào bản in. Với bài đổi bán kính, xem bán kính từng lượt trong bảng và ở dòng `luot_targetRadius` của CSV.
+
+Trong WAITER SIMULATOR, điểm đặt khăn không tính là một mốc đã qua. Chỉ cộng thêm số mốc và diện tích của bàn kế tiếp khi đã đặt khăn xuống. Số lần tạm dừng mỗi lượt tính từ đầu lượt đó.
+
 Đồng hồ bắt đầu sau khi đặt tâm và đếm ngược. Quãng đường trò chơi gồm cả đoạn đi đến điểm xuất phát và giữa các lượt. Trục ngang cộng trị tuyệt đối từng bước sau lọc rung, chia cho Kx. Hai chiều dùng cả Kx và Ky theo công thức ở phần 4. Tốc độ trung bình bằng tổng quãng đường chia thời gian chơi, kể cả lúc đứng yên trong bài. Tốc độ hiện tại tính từ quãng đường tăng thêm trong khoảng 0,1 giây gần nhất chia cho thời gian thực của khoảng đó. Tốc độ lớn nhất lấy từ các khoảng này. Khi nghỉ, đồng hồ và bộ cộng quãng đường đều dừng. Tiếp tục sẽ lấy lại tâm chuột và bắt đầu một đoạn ghi mới.
 
 Trong bài đánh giá đường tròn và ziczac, chỉ đo từ khi vào đường mẫu như trước. Trong trò chơi, độ bám đường và sai lệch cũng chỉ xét các đoạn có đường mẫu đang theo. Tổng độ sạch bằng tổng số ô sạch chia tổng số ô bẩn ban đầu của các bàn đã tính. Mỗi lượt có kết quả riêng. Một cung và một lần đi nửa vòng rồi trở lại đều tính là lượt, không cộng thành vòng 360°.

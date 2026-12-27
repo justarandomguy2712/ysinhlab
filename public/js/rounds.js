@@ -12,6 +12,10 @@ export function totals(rows, circle) {
     if (valid.length) m[k] = round(valid.reduce((s, r) => s + r[k] * r.trackTime, 0) / sum(valid, 'trackTime'));
   }
   if (circle) {
+    if (rows.some(r => r.targetRadius !== m.targetRadius)) {
+      delete m.targetRadius;
+      delete m.circumference;
+    }
     const targets = sum(rows, 'targets');
     m.accuracy = targets ? round((100 * sum(rows, 'goodHits')) / targets) : null;
     m.maxRadialError = rows.reduce((n, r) => (r.maxRadialError == null ? n : Math.max(n ?? 0, r.maxRadialError)), null);
@@ -44,6 +48,10 @@ export function rounds(def, ctx, options, samples) {
     child = {
       ...ctx,
       prior,
+      previous: circle || !i ? null : {
+        dirty: sum(rows,'dirtyArea'), cleaned: sum(rows,'cleanedArea'),
+        points: sum(rows,'points'), total: sum(rows,'pointsTotal')
+      },
       events: [],
       cfg: circle
         ? circlePlan(cfg, i)
@@ -73,7 +81,7 @@ export function rounds(def, ctx, options, samples) {
     }
     if (!circle && rows.length && !child.events.length) {
       // Bàn kế tiếp chưa hạ khăn. Không cộng ô bẩn mới vào mẫu số lúc hết giờ.
-      m.dirtyArea = m.cleanedArea = 0;
+      m.dirtyArea = m.cleanedArea = m.pointsTotal = m.templateLength = 0;
       m.clean = null;
     }
     if (cfg.variant === 'whole')
@@ -81,6 +89,7 @@ export function rounds(def, ctx, options, samples) {
         m[k] = null;
     return {
       ...m,
+      pauses: ctx.pauses - child.pauses,
       trackTime: m.time,
       index: rows.length + 1,
       done,

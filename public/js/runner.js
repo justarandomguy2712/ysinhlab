@@ -52,7 +52,10 @@ export function runActivity(def, onExit) {
     watch=false; cam.stop(); st.side(false);
     const w=$('#w',st.el); if(w) w.checked=false;
   },v=>{
-    if(t-lastSample>=(sampleStep>.1?sampleStep:.001)) recordSample(v);
+    if(t===lastSample && series.at(-1)?.[3]==null) {
+      series.pop();
+      recordSample(v);
+    } else if(t-lastSample>=(sampleStep>.1?sampleStep:.001)) recordSample(v);
   });
   const side = () => {
     cam.park(); // trước khi vẽ lại cột, đưa video về khung ẩn để không bị dừng
@@ -146,8 +149,13 @@ export function runActivity(def, onExit) {
       go: connect, again: () => idle(), re: recal, end: () => finish(play && options?.settings.seconds===0), x: () => { st.set(ST.CANCELLED); st.close(); }, fs: () => st.fullscreen() }));
   };
   // Ghi cùng mốc thời gian với chuột. Chỉ gắn góc vào chính lần camera nhận diện.
+  const measured = v => v == null ? null : +v.toFixed(3);
+  const readings = () => ({
+    time: measured(t), path: measured(kin.path),
+    avgSpeed: t ? measured(kin.path/t) : null, peakSpeed: measured(peak)
+  });
   function recordSample(v){
-    const q=n=>n==null?null:+n.toFixed(3);
+    const q=measured;
     series.push([q(t),q(kin.path),q(kin.speed),q(v?.upper),q(v?.elbow),q(v?.rate),q(v?.reach),seg]);
     lastSample=t;
   }
@@ -159,7 +167,7 @@ export function runActivity(def, onExit) {
     if(play){
       if(series.at(-1)?.[0]!==+t.toFixed(3)) recordSample();
       angles ??= arm.summary(t);
-      Object.assign(m,{rounds:two?game.count:ctx.events.length, time:+t.toFixed(3),path:+kin.path.toFixed(3),avgSpeed:t?+(kin.path/t).toFixed(3):null,peakSpeed:+peak.toFixed(3),pauses:ctx.pauses});
+      Object.assign(m,{rounds:two?game.count:ctx.events.length, ...readings(),pauses:ctx.pauses});
       if(arm.consent && angles) Object.assign(m,angles);
       ended ??=new Date().toISOString();
     }
@@ -168,7 +176,7 @@ export function runActivity(def, onExit) {
       path:+e.path.toFixed(3),avgSpeed:+(e.path/(e.t1-e.t0)).toFixed(3)
     })) : null;
     if(angles && arm.consent) ctx.config.reference=arm.reference;
-    const body = { type: def.type, duration: Math.round(t * 10) / 10, complete, pauses: ctx.pauses, level: ctx.level ?? null, score, unit, metrics: m, samples, posture: ps && P.save ? { summary: ps, series: log.series } : null,
+    const body = { type: def.type, duration: play ? m.time : Math.round(t * 10) / 10, complete, pauses: ctx.pauses, level: ctx.level ?? null, score, unit, metrics: m, samples, posture: ps && P.save ? { summary: ps, series: log.series } : null,
       scale: two ? { kx: KX, ky: KY } : { kx: k },
       ...(two && { format: 'xy', dims: 2, config: ctx.config }),
       ...(play && {started,ended,config:ctx.config,series,rounds:data?.rows ?? fruitRows}) };
@@ -206,15 +214,15 @@ export function runActivity(def, onExit) {
     }
     if(watch){startCam();side();}
   };
-  const hud = () => html`${game.stat(t)}
+  const hud = (values = readings()) => html`${game.stat(t)}
     ${play && html`
-      <span><small>Thời gian</small>${Math.floor(t)} giây</span>
+      <span><small>Thời gian</small>${state==='done'?fmt(values.time,2):Math.floor(t)} giây</span>
       ${two && options?.settings.seconds>0 && html`<span><small>Còn lại</small>${Math.ceil(options.settings.seconds-t)} giây</span>`}
       ${!two && html`<span><small>Đã xong</small>${ctx.events.length} lượt</span>`}
-      <span><small>Quãng đường</small>${fmt(kin.path,d)} ${unit}</span>
-      <span><small>Tốc độ</small>${fmt(kin.speed,d)} ${unit}/s</span>
-      <span><small>Trung bình</small>${t?fmt(kin.path/t,d):'--'} ${unit}/s</span>
-      <span><small>Cao nhất</small>${fmt(peak,d)} ${unit}/s</span>`}
+      <span><small>Quãng đường</small>${fmt(values.path,d)} ${unit}</span>
+      <span><small>Tốc độ</small>${fmt(measured(kin.speed),d)} ${unit}/s</span>
+      <span><small>Trung bình</small>${t?fmt(values.avgSpeed,d):'--'} ${unit}/s</span>
+      <span><small>Cao nhất</small>${fmt(values.peakSpeed,d)} ${unit}/s</span>`}
     ${watch && html`<span><small>Tư thế</small>${['—','Đạt','Cần chỉnh'][pstate]}</span>`}
     ${!play && !def.wide && html`<span><small>Hiệu chỉnh</small>${two?'Tâm (0, 0) ✓':'Tâm 0 ✓'}</span>`}`;
 
@@ -262,7 +270,10 @@ export function runActivity(def, onExit) {
         // Đo trên cửa sổ ngắn để giảm ảnh hưởng của tần số vẽ và rung từng sự kiện.
         if(t-speedAt>=.1 || (limit && t>=limit && t-speedAt>=.025)){
           kin.speed=(kin.path-speedPath)/(t-speedAt);
-          peak=Math.max(peak,kin.speed);
+          if(kin.speed>peak){
+            peak=kin.speed;
+            recordSample();
+          }
           speedAt=t; speedPath=kin.path;
         }
         if(samples.length>=75000){
@@ -270,10 +281,11 @@ export function runActivity(def, onExit) {
           samples=samples.filter((_,i)=>i%2===0);
           game.compact?.();positionStep*=2;
         }
-        if(t-lastSample>=(arm.recording?Math.max(.45,sampleStep):sampleStep) || limit && t>=limit){
+        if(t-lastSample>=(arm.recording?Math.max(.45,sampleStep):sampleStep) || limit && t>=limit && t>lastSample){
           recordSample();
         }
-        if(series.length>=10000){series=series.filter((_,i)=>i%2===0);sampleStep*=2;}
+        if(series.length>=10000){const top=series.findIndex(v=>v[2]===measured(peak));
+          series=series.filter((_,i)=>i%2===0 || i===top);sampleStep*=2;}
       }
       if (two) {
         // Quãng đường cộng theo từng sự kiện chuột ở motion.js, ở đây chỉ lấy phần tăng thêm trong lúc đo.
