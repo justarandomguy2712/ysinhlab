@@ -180,25 +180,33 @@ export function runActivity(def, onExit) {
       scale: two ? { kx: KX, ky: KY } : { kx: k },
       ...(two && { format: 'xy', dims: 2, config: ctx.config }),
       ...(play && {started,ended,config:ctx.config,series,rounds:data?.rows ?? fruitRows}) };
+    const result = { m, score, ps };
     saving = db.addActivity(ses.id, body).then(() => {
       saved = true; if (complete) ses.done[def.type] = (ses.done[def.type] || 0) + 1; // chỉ bài làm trọn mới được tính là đã làm
-      ses.last = { ...ses.last, [def.type]: { m: Object.fromEntries((BRIEF[def.type] || []).map((x) => [x, m[x]])), unit, score, complete } }; saveSession();
+      ses.last = { ...ses.last, [def.type]: { m: Object.fromEntries((BRIEF[def.type] || []).map((x) => [x, m[x]])), unit, score, complete } };
+      // Bản ghi đã nằm trong lịch sử. Lỗi cập nhật thẻ không được làm người tập lưu lại.
+      try { saveSession(); }
+      catch {
+        result.warning = 'Kết quả đã có trong lịch sử nhưng thẻ này chưa cập nhật được tiến độ. Hãy giữ thẻ mở và xem lại lịch sử trước khi tập tiếp.';
+        if (state !== 'done') toast(result.warning);
+      }
     }, (e) => { saving = null; throw e; });
-    saving.result = { m, score, ps }; return saving;
+    saving.result = result; return saving;
   };
   const finish = (complete) => {
     if (state === 'done') return; full = complete;
     if (state === 'run') game.halt?.(t);
     state = 'done'; st.set(complete ? ST.COMPLETED : ST.CANCELLED); motion.disconnect(); st.alert(''); st.say(complete ? 'Đã hoàn thành' : 'Đã kết thúc sớm'); st.keys([]); if (complete) st.progress(1); st.stat(hud());
-    const show = ({ m, score, ps }, err) => {
+    const show = ({ m, score, ps, warning }, err) => {
       if(st.closed) return;
       if (def.wide) st.el.classList.add('review'); // quỹ đạo vừa làm vẫn hiện to bên cạnh bảng kết quả
       st.panel(html`<h2>${complete ? 'Hoàn thành!' : 'Bài chưa hoàn thành'}</h2>${!complete && html`<p>Phần đã làm được ghi là chưa hoàn thành và không tính là đã làm xong bài.</p>`}${metricTiles(def.type, play?{...m,...angles}:m, unit, score, play?SHOW[def.type].filter(k=>k in m || (angles && k in angles)):BRIEF[def.type])}${BRIEF[def.type] && html`<p class="muted small">Các thông số chi tiết có trong báo cáo buổi tập.</p>`}
       ${ps && html`<h3>Tư thế trong bài</h3>${postureTiles(ps)}`}
       ${ses.source === 'simulated' && html`<div class="note warn">Đây là dữ liệu mô phỏng, không phải kết quả đo trên bệnh nhân.</div>`}
+      ${warning && html`<div class="note warn" role="alert">${warning}</div>`}
       ${err ? html`<div class="note bad" role="alert">Chưa lưu được: ${err}</div>` : html`<div class="note good">Đã lưu vào buổi tập ${ses.code}.</div>`}
       <div class="row">${err ? html`<button class="btn p" data-b="retry">Lưu lại</button>` : html`${def.next && complete && html`<button class="btn p" data-b="next">${def.next.label}</button>`}<button class="btn ${!(def.next && complete) && 'p'}" data-b="again">${play ? 'Chơi lại' : 'Làm lại bài này'}</button><button class="btn" data-b="re">Hiệu chỉnh lại</button>`}<button class="btn plain" data-b="x">Quay về</button></div>`, {
-      retry: () => put(), next: () => { st.close(); location.hash = def.next.hash; }, again: () => idle(), re: recal, x: () => st.close() });
+      retry: () => put(), next: () => { st.close(); location.hash = def.next.hash; }, again: () => idle(), re: recal, x: () => saved ? st.close() : st.ask() });
     };
     const put = () => { const p = save(complete), r = p.result; return p.then(() => show(r), (e) => show(r, e.message)); };
     put(); cam.stop(); st.side(false);

@@ -191,6 +191,7 @@ Mọi màn hình toàn trang, từ hiệu chỉnh đến trò chơi, đều dùn
 | `ERROR` | Có lỗi. Bài dừng, chuột được nhả, có nút đóng |
 
 - **Tạm dừng:** bấm chuột, Esc, mất Pointer Lock, đổi thẻ, đổi cửa sổ, thoát toàn màn hình đều đi qua cùng một hàm `hold`. Chuột được nhả và thanh menu nổi lên trên màn hình bài để bấm được.
+- **Lỗi khi lưu bài.** Nếu ghi dữ liệu thất bại, nút Quay về cũng hỏi trước khi rời bài. Lựa chọn bỏ lưu chỉ có hiệu lực trong hộp thoại đang báo lỗi. Chọn ở lại rồi chuyển trang lần nữa sẽ thử lưu lại. Nếu lịch sử đã ghi thành công nhưng cập nhật `sessionStorage` thất bại, trang cảnh báo về tiến độ của thẻ và không ghi trùng bài.
 - **Rời bài dở:** bấm menu, nút Quay lại, Tiến tới hay Đăng xuất đều qua hàm `guard` hoặc trình nghe `hashchange` trong `app.js`. Website hỏi một lần rồi mới đi. Khi có ít nhất một sự kiện trong bài, từ 1 giây đo và hơn 10 mẫu, phần đã đo được lưu với `complete` bằng 0. Ở chế độ tự do, người tập chủ động chọn **Kết thúc và lưu** để hoàn thành, còn rời qua menu vẫn là bỏ dở.
 - **Dọn dẹp:** trình nghe sự kiện, vòng vẽ, bộ hẹn giờ đăng ký qua lớp `Scope` trong `lifecycle.js`, đóng màn hình là gỡ hết. Hàm đóng gọi nhiều lần vẫn an toàn.
 - **Việc trả lời muộn:** yêu cầu giữ chuột và mở camera đều có số thứ tự. Nếu trình duyệt trả lời khi bài đã đóng thì chuột được nhả ngay và camera được tắt ngay.

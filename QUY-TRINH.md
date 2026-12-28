@@ -486,6 +486,8 @@ Bấm vào biểu đồ hoặc dùng Tab để chọn, rồi nhấn **←** ho�
 | Trình duyệt không cho dùng camera | Bấm biểu tượng camera trên thanh địa chỉ rồi chọn **Cho phép**, hoặc xác nhận tư thế thủ công |
 | Camera không nhận ra mặt hoặc vai | Ngồi lùi ra sau cho thấy cả hai vai, bật thêm đèn, bỏ khẩu trang |
 | Đo góc khuỷu báo thiếu điểm | Chỉnh camera thấy trọn cánh tay từ vai đến cổ tay, kéo tay áo lên khỏi khuỷu |
+| Chưa lưu được kết quả | Giữ thẻ mở và chọn **Lưu lại** khi đã có chỗ trống. Nếu đã bấm Quay về, chọn **Ở lại** để giữ kết quả. Chọn **Chuyển trang, không lưu** sẽ bỏ phần chưa lưu |
+| Đã ghi vào lịch sử nhưng thẻ chưa cập nhật tiến độ | Giữ thẻ mở và kiểm tra **Lịch sử** trước khi tập tiếp. Không cần lưu lại bài đã ghi |
 | Báo bộ nhớ trình duyệt đã đầy | Tải tệp sao lưu về, rồi xóa bớt hồ sơ cũ |
 | Tay cầm không phản hồi | Rút tay cầm ra, cắm lại vào cổng USB rồi làm lại bước 1 |
 

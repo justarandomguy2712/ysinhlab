@@ -189,13 +189,16 @@ export class Stage {
   ask(next) {
     this.next = next; if (this.asking) return;
     this.handlers.hold?.('Bạn vừa chọn chức năng khác.'); motion.disconnect();
-    const d = this.asking = dialog(html`<div class="stack"><h2>Bài tập chưa hoàn thành</h2><p>Bạn đang thực hiện một bài tập chưa hoàn thành. Bạn có muốn kết thúc bài tập hiện tại để chuyển sang chức năng khác không?</p>${this.handlers.keep?.() && html`<p class="muted small">${this.handlers.keep()}</p>`}<div class="err"></div><div class="row"><button class="btn p" data-a="stay" autofocus>Tiếp tục bài tập</button><button class="btn" data-a="leave">Kết thúc và chuyển trang</button></div></div>`);
+    const unsaved = this.handlers.unsaved?.();
+    const d = this.asking = dialog(html`<div class="stack"><h2>${unsaved?'Kết quả chưa được lưu':'Bài tập chưa hoàn thành'}</h2><p>${unsaved?'Bạn muốn ở lại xem kết quả hay thử lưu lại trước khi rời bài?':'Bạn đang thực hiện một bài tập chưa hoàn thành. Bạn có muốn kết thúc bài tập hiện tại để chuyển sang chức năng khác không?'}</p>${this.handlers.keep?.() && html`<p class="muted small">${this.handlers.keep()}</p>`}<div class="err"></div><div class="row"><button class="btn p" data-a="stay" autofocus>${unsaved?'Ở lại':'Tiếp tục bài tập'}</button><button class="btn" data-a="leave">${unsaved?'Thử lưu và rời bài':'Kết thúc và chuyển trang'}</button></div></div>`);
     d.addEventListener('close', () => { this.asking = null; if (this.panelEl) $('.btn.p', this.panelEl)?.focus({ preventScroll: true }); });
     $('[data-a=stay]', d).onclick = () => d.close();
+    // Chỉ bỏ lưu khi bấm lần hai trong chính hộp thoại đang báo lỗi.
+    let discard = false;
     $('[data-a=leave]', d).onclick = async (e) => {
       const b = e.currentTarget; b.disabled = true;
-      try { await this.handlers.leave?.(); }
-      catch (x) { mount($('.err', d), html`<div class="note bad" role="alert">Chưa lưu được phần đã làm: ${x.message}</div>`); this.handlers.leave = null; b.textContent = 'Chuyển trang, không lưu'; b.disabled = false; return; }
+      try { if (!discard) await this.handlers.leave?.(); }
+      catch (x) { mount($('.err', d), html`<div class="note bad" role="alert">Chưa lưu được phần đã làm: ${x.message}</div>`); discard = true; b.textContent = 'Chuyển trang, không lưu'; b.disabled = false; return; }
       const go = this.next; this.set(ST.CANCELLED); this.close(); go?.();
     };
   }

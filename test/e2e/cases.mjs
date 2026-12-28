@@ -25,7 +25,7 @@ const result = async (p) => { await p.waitForFunction(() => ['COMPLETED', 'CANCE
 const pixels = (p, f, arg) => p.evaluate(`(async () => { const c = document.querySelector('.stage .main > canvas'), g = c.getContext('2d'), w = c.width, h = c.height, d = g.getImageData(0, 0, w, h).data, at = (x, y) => { const i = 4 * (Math.round(y) * w + Math.round(x)); return [d[i], d[i + 1], d[i + 2]]; }; return (${f})({ w, h, d, at }, ${JSON.stringify(arg)}); })()`);
 const cloth = (p) => pixels(p, `({ w, h, d }) => { let n = 0, X = 0, Y = 0; for (let y = 66; y < h; y += 2) for (let x = 0; x < w; x += 2) { const i = 4 * (y * w + x); if (d[i + 2] > 140 && d[i] < 120 && d[i + 2] - d[i] > 70) { n++; X += x; Y += y; } } return { x: X / n, y: Y / n, n }; }`);
 /** Đo vòng tròn trên ảnh thật: tìm mép ngoài cùng của đường mẫu xanh lá, hoặc của quỹ đạo xanh dương nằm trùng lên nó, theo bốn hướng. */
-const circleSize = (p) => pixels(p, `({ w, h, at }) => { const green = (x, y) => { const [r, g, b] = at(x, y), is = (R, G, B) => Math.abs(r - R) < 26 && Math.abs(g - G) < 26 && Math.abs(b - B) < 26; return is(29, 127, 73) || is(31, 111, 196); }, cx = Math.round(w / 2), cy = Math.round(h / 2); const far = (dx, dy) => { let last = 0; for (let k = 30; k < Math.max(w, h); k++) { const x = cx + dx * k, y = cy + dy * k; if (x < 0 || y < 0 || x >= w || y >= h) break; if (green(x, y)) last = k; } return last; }; const c = Math.cos(.14), s = Math.sin(.14); return { w, h, R: far(c, s), L: far(-c, -s), D: far(-s, c), U: far(s, -c) }; }`); // lệch 8° để tránh ngôi sao và mũi tên
+const circleSize = (p) => pixels(p, `({ w, h, at }) => { const green = (x, y) => { const [r, g, b] = at(x, y), is = (R, G, B) => Math.abs(r - R) < 26 && Math.abs(g - G) < 26 && Math.abs(b - B) < 26; return is(29, 127, 73) || is(31, 111, 196); }, cx = Math.round(w / 2), cy = Math.round(h / 2); const far = (dx, dy) => { let last = 0; for (let k = 30; k < Math.max(w, h); k++) { const x = cx + dx * k, y = cy + dy * k; if (x < 0 || y < 0 || x >= w || y >= h) break; if (green(x, y)) last = k; } return last; }; const c = Math.cos(.24), s = Math.sin(.24); return { w, h, R: far(c, s), L: far(-c, -s), D: far(-s, c), U: far(s, -c) }; }`); // lệch gần 14° để tránh cả vòng sáng nhấp nháy ở điểm bắt đầu, ngôi sao và mũi tên
 
 export const CASES = [
 ['XY02', 'Trang Trò chơi mở đúng hai trò sau hiệu chỉnh', async x => {
@@ -160,7 +160,12 @@ export const CASES = [
   const [f] = await Promise.all([p.waitForEvent('download'), p.click('#csv1')]), csv = await (await import('node:fs/promises')).readFile(await f.path(), 'utf8'); for (const k of ['clean', 'dirtyArea', 'cleanedArea', 'points', 'turns', 'path', 'avgSpeed', 'peakSpeed', 'turnAngle', 'deviation', 'adherence', 'time', 'pauses']) ok(new RegExp(`wipeGame,1,1,[\\d.]+,${k},[\\d.]+`).test(csv), 'CSV thiếu ' + k); ok(/circleGame,0,/.test(csv), 'CSV phải ghi bài dở là chưa hoàn tất'); await healthy(p, { page: 'Bệnh nhân', h1: 'Bệnh nhân' }); }],
 
 // ── NHÓM F – ĐƯỜNG TRÒN VÀ LAU BÀN
-['TC46', 'Đường tròn hiển thị đầy đủ ở các độ phân giải', async (x) => { const p = await x.patient({ source: 'simulated' }), log = [], check = async (w, h, where) => { const s = await circleSize(p), d = 2 * s.R, side = Math.min(s.w, s.h), q = d / (side - 28); ok(q >= .79 && q <= .91, `${where} ${w}×${h}: đường kính ${d}, bằng ${(100 * q).toFixed(0)}% cạnh ngắn`); near(s.R, s.L, 3, 'lệch tâm ngang'); near(s.R, s.D, 4, 'méo thành elip'); near(s.U, s.D, 4, 'lệch tâm dọc'); ok(s.h / 2 - s.D > 0 && s.w / 2 - s.R > 0, 'bị cắt'); const seen = await p.evaluate((R) => { const c = document.querySelector('.stage .main > canvas'), b = c.getBoundingClientRect(), X = b.x + b.width / 2, Y = b.y + b.height / 2; return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => document.elementFromPoint(X + i * R, Y + j * R) === c); }, s.R); if (where !== 'xem lại') ok(seen, 'bị nút hoặc bảng che'); return d; };
+['TC46', 'Đường tròn hiển thị đầy đủ ở các độ phân giải', async (x) => { const p = await x.patient({ source: 'simulated' }), log = [], check = async (w, h, where) => { await p.waitForFunction(()=>{
+      const c=document.querySelector('.stage .main > canvas');
+      return c && c.width===Math.round(c.clientWidth*devicePixelRatio) && c.height===Math.round(c.clientHeight*devicePixelRatio);
+    });
+    const info = where+' '+w+'×'+h+' '+await st(p);
+    const s = await circleSize(p), d = 2 * s.R, side = Math.min(s.w, s.h), q = d / (side - 28); ok(q >= .79 && q <= .91, `${where} ${w}×${h}: đường kính ${d}, bằng ${(100 * q).toFixed(0)}% cạnh ngắn`); near(s.R, s.L, 3, 'lệch tâm ngang'); near(s.R, s.D, 4, 'méo thành elip'); near(s.U, s.D, 4, info+' lệch tâm dọc'); ok(s.h / 2 - s.D > 0 && s.w / 2 - s.R > 0, 'bị cắt'); const seen = await p.evaluate((R) => { const c = document.querySelector('.stage .main > canvas'), b = c.getBoundingClientRect(), X = b.x + b.width / 2, Y = b.y + b.height / 2; return [[1, 0], [-1, 0], [0, 1], [0, -1]].every(([i, j]) => document.elementFromPoint(X + i * R, Y + j * R) === c); }, s.R); if (where !== 'xem lại') ok(seen, info+' bị nút hoặc bảng che'); return d; };
   for (const t of ['circle', 'circleGame']) { await play(p, t); for (const [w, h] of [[1280, 720], [1366, 768], [1536, 864], [1920, 1080]]) { await p.setViewportSize({ width: w, height: h }); await sleep(180); log.push(`${w}×${h}: ${await check(w, h, t)}px`); ok(await p.evaluate(() => getComputedStyle(document.body).overflow === 'hidden' && document.querySelector('.stage').getBoundingClientRect().bottom <= innerHeight + 1), 'phải cuộn trang'); } await leave(p, 'Kiểm tra'); }
   await p.setViewportSize({ width: 1366, height: 768 }); await openTask(p, 'circle'); await press(p, 'fs'); await p.waitForFunction(() => !!document.fullscreenElement); await begin(p); await sleep(150); await check(0, 0, 'toàn màn hình'); await doCircle(p); await result(p); await sleep(150); await check(0, 0, 'xem lại'); await press(p, 'x'); await cal2(p, 'circle'); await centre(p, 'TRÁI'); await fourWays(p); await say(p, 'vòng tròn'); await sleep(150); await check(0, 0, 'hiệu chỉnh'); await leave(p, 'Trang chủ'); await healthy(p); return log.slice(0, 4).join(', '); }, 60],
 ['TC47', 'Phóng to đường tròn không làm đổi khoảng cách vật lý', async (x) => { const out = await Promise.all([[1280, 720], [1920, 1080]].map(async ([width, height]) => { const p = await x.patient({ viewport: { width, height } }); await play(p, 'circle'); await sleep(100); const s = await circleSize(p); await doCircle(p, { n: 6 }); await result(p); await press(p, 'x'); const a = (await saved(p))[0]; await healthy(p); return [s.R, a.config.targetRadius, a.metrics.meanRadius, a.metrics.path, a.metrics.sweep]; })); const [a, b] = out; ok(b[0] > a[0] * 1.3, 'vòng tròn phải to hơn trên màn hình lớn'); eq([a[1], b[1]], [4, 4], 'bán kính yêu cầu'); near(a[2], b[2], .05, 'bán kính đo được'); near(a[3], b[3], .8, 'quãng đường'); near(a[4], b[4], 8, 'góc quét'); return `${2 * a[0]}px và ${2 * b[0]}px, cùng bán kính ${a[2]} cm và ${b[2]} cm`; }],
@@ -180,6 +185,57 @@ export const CASES = [
 ['BS04', 'Đang hỏi quyền camera thì bấm Back', async (x) => { const p = await x.patient(); await nav(p, 'Tư thế'); await p.click('#camb'); await p.waitForSelector('dialog[open]'); await p.evaluate(() => history.back()); await title(p, 'Xin chào'); await healthy(p); }],
 ['BS05', 'Bỏ dở kiểm tra thiết bị không làm mất chiều chuột đã lưu', async (x) => { const p = await x.patient(); await p.evaluate(async () => { const { motion } = await import('/js/motion.js'); Object.assign(motion, { axis: 'y', sign: -1, vsign: 1 }); motion.save(); }); const m = await mem(p); await go(p, '#/p/device', '#test'); await p.click('#test'); await press(p, 'go'); await until(p, 'CALIBRATING'); await p.evaluate(() => { for (let i = 0; i < 12; i++) document.dispatchEvent(new MouseEvent('mousemove', { movementX: 10 })); }); await say(p, 'TRÁI'); await click(p); await until(p, 'PAUSED'); await press(p, 'go'); await say(p, 'TRÁI'); await leave(p, 'Lịch sử'); eq((await mem(p)).dir, m.dir, 'trục và chiều'); await healthy(p); }],
 ['BS06', 'Bài gặp lỗi bất ngờ vẫn có lối thoát', async (x) => { const p = await x.patient(); await play(p, 'circle'); await doCircle(p, { part: .6, n: 7 }); await p.evaluate(() => { CanvasRenderingContext2D.prototype.arc = () => { throw new Error('lỗi thử'); }; }); await until(p, 'ERROR'); await free(p, 'khi gặp lỗi'); eq((await saved(p)).map((a) => a.complete), [0], 'phần đã làm phải được lưu'); await nav(p, 'Lịch sử'); await title(p, 'Lịch sử'); p.bad.length = 0; await healthy(p, { page: 'Cá nhân', h1: 'Thông tin cá nhân' }); }],
+['LU01','Chọn ở lại sau lỗi lưu rồi chuyển trang lần nữa',async x=>{
+  const p=await x.patient();
+  await play(p,'wipeGame');await doWipe(p,2);await click(p);await until(p,'PAUSED');
+  await p.evaluate(()=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k.startsWith('armotion.samples')){Storage.prototype.setItem=set;throw new Error('đầy');}
+      return set.call(this,k,v);
+    };
+  });
+  await nav(p,'Trang chủ');await p.click('dialog[open] [data-a=leave]');
+  await p.waitForSelector('dialog[open] .err .bad');await choose(p,'stay');
+  await nav(p,'Trang chủ');await choose(p,'leave');await until(p,'IDLE');
+  eq((await saved(p)).map(a=>a.complete),[0],'phải thử lưu lại bài dở');
+  await healthy(p);
+}],
+['LU02','Bản ghi đã lưu nhưng bộ nhớ tạm của thẻ đầy',async x=>{
+  const p=await x.patient();
+  await play(p,'wipeGame');
+  await p.evaluate(()=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k.startsWith('armotion.open.')){Storage.prototype.setItem=set;throw new Error('đầy');}
+      return set.call(this,k,v);
+    };
+  });
+  await doWipe(p);await p.waitForSelector('.stage .panel .note');
+  eq((await saved(p)).map(a=>a.complete),[1],'đã ghi đúng một lần');
+  eq(await p.locator('.stage [data-b=retry]').count(),0,'không yêu cầu lưu lại kết quả đã ghi');
+  await p.waitForSelector('.stage .panel .note.warn');
+  await press(p,'x');await healthy(p);
+}],
+['LU03','Quay về khi chưa ghi được kết quả cần xác nhận',async x=>{
+  const p=await x.patient();
+  await play(p,'wipeGame');
+  await p.evaluate(()=>{
+    const set=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k.startsWith('armotion.samples'))throw new Error('đầy');
+      return set.call(this,k,v);
+    };
+    window.restoreStorage=()=>{Storage.prototype.setItem=set;};
+  });
+  await doWipe(p);await p.waitForSelector('.stage .panel .note.bad');
+  await press(p,'x');await p.waitForSelector('dialog[open]');
+  await p.click('dialog[open] [data-a=leave]');await p.waitForSelector('dialog[open] .err .bad');
+  await choose(p,'stay');await p.evaluate(()=>restoreStorage());
+  await press(p,'retry');await p.waitForSelector('.stage .panel .note.good');
+  eq((await saved(p)).map(a=>a.complete),[1],'ghi đúng một lượt sau khi thử lại');
+  await press(p,'x');await healthy(p);
+}],
 ['BS07', 'Bộ nhớ đầy khi lưu: báo lỗi, lưu lại được, không mất kết quả', async (x) => { const p = await x.patient(); await play(p, 'circle'); await p.evaluate(() => { window.__set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('armotion.samples')) throw new Error('đầy'); return __set.call(this, k, v); }; }); await doCircle(p); await p.waitForSelector('.panel .note.bad'); await nav(p, 'Trang chủ'); await choose(p, 'stay'); await p.evaluate(() => { Storage.prototype.setItem = __set; }); await press(p, 'retry'); await p.waitForSelector('.panel .note.good'); eq((await saved(p)).map((a) => a.complete), [1], 'bản ghi'); await press(p, 'x'); await healthy(p); }],
 ['BS08', 'Hiệu chỉnh đường tròn, ziczac trọn vẹn, có tạm dừng giữa chừng', async (x) => { const p = await x.patient(); await cal2(p, 'circle'); await centre(p, 'TRÁI'); await fourWays(p); await say(p, 'THEO CHIỀU'); await move(p, [[0, 4.2], ...ring(4.2, 1, -1)], 4); await say(p, 'NGƯỢC'); await click(p); await until(p, 'PAUSED'); await press(p, 'go'); await until(p, 'CALIBRATING'); await p.keyboard.press('Space'); await say(p, 'NGƯỢC'); await move(p, [[0, 4.2], ...ring(4.2, 1, 1)], 4); await press(p, 'ok'); await until(p, 'IDLE');
   await cal2(p, 'zigzag'); await centre(p, 'TRÁI'); await fourWays(p); await say(p, 'Bắt đầu'); await move(p, zig(3, 9.6, 7.2), 12); await press(p, 'ok'); await until(p, 'IDLE'); const c = (await mem(p)).ses.cal2; near(c.circle.ext.L, 8, .2, 'trái'); near(c.circle.ext.U, 6, .2, 'lên'); ok(c.circle.test.cw.done && c.circle.test.ccw.done && c.circle.radius <= 6, 'đường tròn'); ok(c.zigzag.test.zz.done && c.zigzag.width <= 16.2 && c.zigzag.height <= 12.2, 'ziczac'); await play(p, 'wipeGame'); await leave(p, 'Trang chủ'); await healthy(p); }, 40],
